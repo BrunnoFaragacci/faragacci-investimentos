@@ -15768,6 +15768,8 @@ svg text{font-family:'Inter','Segoe UI',sans-serif;}
 .in-crit:focus{outline:none;border-color:var(--ink);}
 .form-crit select,table.tb select{padding:7px 9px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-size:12.5px;background:#fff;}
 table.tb input.in-crit{width:100%;min-width:160px;}
+table.tb.tb-div input.in-crit{width:64px;min-width:64px;padding:5px 7px;font-size:12px;text-align:right;}
+table.tb.tb-div th{white-space:normal;vertical-align:bottom;}
 table.tb.tb-fii{font-size:11.5px;}
 table.tb.tb-fii th,table.tb.tb-fii td{padding-left:5px;padding-right:5px;}
 table.tb.tb-fii th{white-space:normal;vertical-align:bottom;line-height:1.25;}
@@ -16915,7 +16917,7 @@ function salvarCarteira() {
     cliente_id: CLI.id || null, cliente_nome: nomeClienteAtual() || null, conta: D.cab.conta || null, data_ref: iso,
     patrimonio: D.kpi.patrimonio, patrimonio_outras: outrasTot,
     rent_ano: D.kpi.per.ano ? D.kpi.per.ano.rent : null, rent_12m: D.kpi.per.m12 ? D.kpi.per.m12.rent : null,
-    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO }
+    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV }
   };
   dizer('Salvando...', false);
   var busca = iso ? sb.from('consolidacao_carteiras').select('id').eq('conta', D.cab.conta || '').eq('data_ref', iso) : null;
@@ -16939,7 +16941,7 @@ function abrirRegistro(id) {
   sb.from('consolidacao_carteiras').select('dados,cliente_id,cliente_nome,data_ref').eq('id', id).single().then(function (r) {
     var dd = r && r.data && r.data.dados;
     if (!r || r.error || !dd || !dd.D) { alert('Não foi possível abrir o registro' + (r && r.error ? ': ' + r.error.message : '.')); return; }
-    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; msgInst = { t: '', erro: false };
+    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; msgInst = { t: '', erro: false };
     D.inst = D.inst || INST_PADRAO;
     CLI = r.data.cliente_id ? { id: r.data.cliente_id, nome: r.data.cliente_nome || '' } : { id: '', nome: '' };
     DONO = CLI.id;
@@ -18304,7 +18306,7 @@ function entrarModoCliente(row) {
 function sairModoCliente() {
   MODO_CLIENTE = false;
   document.body.classList.remove('modo-cliente');
-  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; CLI = { id: '', nome: '' };
+  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; CLI = { id: '', nome: '' };
   zerarPerfis('');
   document.getElementById('in-cliente').value = '';
   document.getElementById('painel').hidden = true;
@@ -18341,7 +18343,7 @@ function atualizarRotuloCarregar() {
 }
 function limparCarteira() {
   clearTimeout(tGravar);
-  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {};
+  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; IMPDIV = {};
   zerarPerfis('');
   msgInst = { t: '', erro: false }; ESTADO_GRAV = { t: '', erro: false };
   document.getElementById('painel').hidden = true;
@@ -18369,7 +18371,7 @@ function gravarConsolidacao() {
   var id = CLI.id, nome = CLI.nome;
   DONO = id;
   return enviarArquivos().catch(function () {}).then(function () {
-    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
+    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
   }).then(function (r) {
     ESTADO_GRAV = r.error ? { t: 'Não foi possível salvar a consolidação: ' + r.error.message, erro: true } : { t: 'Consolidação salva automaticamente para ' + nome + ' em ' + dataHoraBR(new Date().toISOString()) + '.' + avisoEnvioArq(), erro: avisoEnvioArq() !== '' };
     atualizarIndicadorGravacao();
@@ -18389,7 +18391,7 @@ function retomarUltimoCliente() {
   carregarConsolidacaoCliente(c.id, true);
 }
 function restaurarConsolidacao(dd) {
-  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; DONO = CLI.id || ''; msgInst = { t: '', erro: false };
+  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; DONO = CLI.id || ''; msgInst = { t: '', erro: false };
   if (!D.vazia) D.inst = D.inst || INST_PADRAO;
   if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else { zerarPerfis(CLI.id); if (CLI.id) carregarPerfilCliente(CLI.id); }
   if (dd.cambio) ST.cambio = dd.cambio;
@@ -19307,6 +19309,7 @@ document.addEventListener('change', function (ev) {
   }
 });
 var EMPRESAS = {};   // nome da empresa por código (cobertura da XP)
+var IMPDIV = {};   // alíquota de imposto sobre dividendos informada pelo usuário, por símbolo internacional
 var PMEDIO = {};   // preço médio informado pelo usuário, por código (usado na análise detalhada dos fundos imobiliários)
 var TETOS = {}, XPALVO = {}, XPALVO_EM = '';   // preço teto informado pelo usuário (por código) e preço alvo da carteira recomendada da XP
 // O preço teto é o mesmo da aba Ações (e Ações Internacionais) da carteira recomendada: o valor gravado em uma tela aparece na outra
@@ -19513,6 +19516,7 @@ function variacao12m(diario) {
 function pendentesR12() {
   var m = {};
   R.itens.filter(ehInternacional).forEach(function (p) { var sim = simboloR12(p); if (sim && !R12_TENT[sim]) m[sim] = 1; });
+  if (Object.keys(m).length && !R12_TENT['USDBRL=X']) m['USDBRL=X'] = 1;
   return Object.keys(m);
 }
 function carregarR12() {
@@ -19524,7 +19528,7 @@ function carregarR12() {
     var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 25000);
     return fetch(SB_URL + '/functions/v1/cotacoes-yahoo?historico=1&s=' + encodeURIComponent(l.join(',')), { signal: ctrl.signal }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.historico) return;
-      Object.keys(j.historico).forEach(function (k) { var v = variacao12m(j.historico[k].diario); if (v) R12[k] = v; });
+      Object.keys(j.historico).forEach(function (k) { var v = variacao12m(j.historico[k].diario); if (v) R12[k] = v; var dv = dividendos12m(j.historico[k]); if (dv) DIVI[k] = dv; var dia = j.historico[k].diario; if (k === 'USDBRL=X' && dia && dia.length) DOLAR_ATUAL = dia[dia.length - 1][1]; });
     }).catch(function () {}).then(function () { clearTimeout(timer); l.forEach(function (x) { R12_TENT[x] = true; }); });
   })).then(function () { R12_PEND = null; if (D && R && ST.aba === 'intl') render(); });
   return R12_PEND;
@@ -19538,6 +19542,76 @@ function rent12(p) {
   return null;
 }
 var NOTA_R12 = '12 meses: variação do preço na moeda de negociação, sem dividendos e sem variação cambial; fundos pelas cotas informadas à CVM.';
+// Dividendos dos ativos internacionais: proventos com data ex nos últimos 12 meses (Yahoo Finance) aplicados à posição atual
+var DIVI = {}, DOLAR_ATUAL = 0;   // dólar do último fechamento, para posições internacionais registradas apenas em reais
+var ADR_BR = ['PBR', 'PBR-A', 'VALE', 'ITUB', 'BBD', 'BBDO', 'ABEV', 'BSBR', 'SBS', 'ELP', 'CIG', 'CIG-C', 'GGB', 'SID', 'SUZ', 'VIV', 'TIMB', 'UGP', 'EBR', 'EBR-B', 'ERJ', 'BAK', 'BRFS'];
+function dividendos12m(h) {
+  if (!h || !h.dividendos || !h.diario || !h.diario.length) return null;
+  var ult = h.diario[h.diario.length - 1], lista = h.dividendos.filter(function (x) { return x[0] > ult[0] - 10000 && x[0] <= ult[0] && x[1] > 0; });
+  if (!lista.length || !(ult[1] > 0)) return null;
+  var porCota = soma(lista, function (x) { return x[1]; });
+  return { porCota: porCota, dy: porCota / ult[1], n: lista.length, ultimo: lista[lista.length - 1], moeda: h.moeda || '' };
+}
+// padrão: 30% retidos na fonte nos Estados Unidos; 15% para ADRs de empresas brasileiras (retenção na origem e complemento no Brasil)
+function impostoDiv(sim) { return typeof IMPDIV[sim] === 'number' ? IMPDIV[sim] : (ADR_BR.indexOf(sim) !== -1 ? 15 : 30); }
+function linhasDividendos(lista) {
+  var m = {}, ord = [];
+  lista.forEach(function (p) {
+    var sim = simboloR12(p), d = sim ? DIVI[sim] : null;
+    if (!d) return;
+    var o = m[sim];
+    if (!o) { o = m[sim] = { sim: sim, nome: p.nome, tk: sim.replace('.SA', ''), d: d, saldo: 0, usd: 0, temUsd: false, insts: [] }; ord.push(o); }
+    o.saldo += p.saldo;
+    if (p.inst && o.insts.indexOf(p.inst) === -1) o.insts.push(p.inst);
+    if (d.moeda === 'USD') {
+      var vu = valorUS(p), us = p.qtd > 0 ? p.qtd * d.porCota : (vu !== null ? vu * d.dy : (DOLAR_ATUAL > 0 ? p.saldo * d.dy / DOLAR_ATUAL : null));
+      if (us !== null) { o.usd += us; o.temUsd = true; } else o.semUsd = true;
+    }
+  });
+  ord.forEach(function (o) {
+    o.imp = impostoDiv(o.sim);
+    o.bruto = o.saldo * o.d.dy; o.liq = o.bruto * (1 - o.imp / 100);
+    o.brutoUS = o.temUsd && !o.semUsd ? o.usd : null; o.liqUS = o.brutoUS === null ? null : o.brutoUS * (1 - o.imp / 100);
+  });
+  return ord.sort(function (a, b) { return b.bruto - a.bruto; });
+}
+function dataAAAAMMDD(n) { var t = String(n); return t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4); }
+function quadroDividendos(todos, lista) {
+  var geral = linhasDividendos(todos), consultando = todos.some(function (p) { var sim = simboloR12(p); return sim && !R12_TENT[sim]; });
+  var semCod = todos.filter(function (p) { return !simboloR12(p); }).length;
+  var h = '';
+  if (!geral.length) {
+    h = '<p class="vazio">' + (consultando ? 'Consultando os dividendos…' : 'Nenhum pagamento de dividendos nos últimos 12 meses foi localizado para os ativos internacionais.') + '</p>';
+    return tile('t12', 'Dividendos dos ativos internacionais', h);
+  }
+  var bruto = soma(geral, function (o) { return o.bruto; }), liq = soma(geral, function (o) { return o.liq; }), saldo = soma(geral, function (o) { return o.saldo; });
+  var comUS = geral.filter(function (o) { return o.brutoUS !== null; }), brutoUS = soma(comUS, function (o) { return o.brutoUS; }), liqUS = soma(comUS, function (o) { return o.liqUS; });
+  h = '<div class="kpis">' + kpi('Dividendo bruto (12 meses)', fmtBRL(bruto), comUS.length ? fmtUS(brutoUS) : '') +
+    kpi('Dividendo líquido (12 meses)', fmtBRL(liq), (comUS.length ? fmtUS(liqUS) + ' · ' : '') + 'imposto de ' + fmtBRL(bruto - liq)) +
+    kpi('Média mensal líquida', fmtBRL(liq / 12), comUS.length ? fmtUS(liqUS / 12) : '') +
+    kpi('Dividend yield bruto', fmtP(saldo > 0 ? bruto / saldo * 100 : 0, 2), 'líquido ' + fmtP(saldo > 0 ? liq / saldo * 100 : 0, 2) + ' · ' + geral.length + ' ativo(s) pagador(es)') + '</div>';
+  var vis = linhasDividendos(lista);
+  h += '<div class="tabela-wrap"><table class="tb tb-div"><thead><tr><th class="e">Ativo</th><th class="e">Instituição</th><th>Pagamentos (12m)</th><th>Último por cota</th><th>Data ex</th><th>DY (12m)</th><th>Bruto (US$)</th><th>Líquido (US$)</th><th>Bruto (R$)</th><th>Imposto (%)</th><th>Líquido (R$)</th></tr></thead><tbody>';
+  vis.forEach(function (o, i) {
+    var campo = MODO_CLIENTE || ST.imprimir ? fmtP(o.imp, 1) : '<input type="text" class="in-crit in-teto" data-impdiv="' + esc(o.sim) + '" value="' + celNum(o.imp, 1) + '" inputmode="decimal" autocomplete="off" aria-label="Imposto sobre os dividendos de ' + esc(o.tk) + '">';
+    var porCota = (o.d.moeda === 'USD' ? 'US$ ' : o.d.moeda === 'BRL' ? 'R$ ' : o.d.moeda + ' ') + celNum(o.d.ultimo[1], 4);
+    h += '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e"><b>' + esc(o.tk) + '</b>' + (compacto(o.nome) !== compacto(o.tk) ? '<br><small>' + esc(o.nome) + '</small>' : '') + '</td><td class="e">' + esc(o.insts.join(', ')) + '</td><td>' + o.d.n + '</td><td>' + esc(porCota) + '</td><td>' + dataAAAAMMDD(o.d.ultimo[0]) + '</td><td>' + fmtP(o.d.dy * 100, 2) + '</td>' +
+      '<td>' + (o.brutoUS === null ? '—' : fmtUS(o.brutoUS)) + '</td><td>' + (o.liqUS === null ? '—' : fmtUS(o.liqUS)) + '</td><td>' + fmtBRL(o.bruto) + '</td><td>' + campo + '</td><td><b>' + fmtBRL(o.liq) + '</b></td></tr>';
+  });
+  var vUS = vis.filter(function (o) { return o.brutoUS !== null; });
+  h += '<tr class="total"><td class="e">Total (' + vis.length + ')</td><td></td><td></td><td></td><td></td><td></td><td>' + (vUS.length ? fmtUS(soma(vUS, function (o) { return o.brutoUS; })) : '—') + '</td><td>' + (vUS.length ? fmtUS(soma(vUS, function (o) { return o.liqUS; })) : '—') + '</td><td>' + fmtBRL(soma(vis, function (o) { return o.bruto; })) + '</td><td></td><td>' + fmtBRL(soma(vis, function (o) { return o.liq; })) + '</td></tr></tbody></table></div>';
+  h += '<p class="resumo" style="font-size:12px;margin-top:8px;">Proventos com data ex nos últimos 12 meses (Yahoo Finance) aplicados à posição atual; não representam o valor efetivamente recebido nem garantem pagamentos futuros. Líquido = bruto menos o imposto informado, sem tarifas de custódia ou de câmbio. Padrão: 30% retidos na fonte nos Estados Unidos, sem imposto complementar no Brasil (alíquota de 15%, com compensação); 15% para ADRs de empresas brasileiras. A alíquota pode variar conforme o país de origem e o tipo de provento: confirme no informe da corretora. Em posições sem quantidade e sem valor em dólar, a coluna em US$ usa o dólar do último fechamento' + (DOLAR_ATUAL > 0 ? ' (R$ ' + celNum(DOLAR_ATUAL, 2) + ')' : '') + '.' + (consultando ? ' Consultando os demais ativos…' : '') + (semCod ? ' ' + semCod + ' posição(ões) sem código de negociação (fundos e notas) não entram neste quadro.' : '') + '</p>';
+  return tile('t12', 'Dividendos dos ativos internacionais (últimos 12 meses)', h);
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target, sim = t && t.getAttribute ? t.getAttribute('data-impdiv') : null;
+  if (!sim || MODO_CLIENTE) return;
+  var txt = String(t.value).replace('%', '').trim(), v = txt === '' ? null : numExtrato(txt);
+  if (txt !== '' && !(typeof v === 'number' && v >= 0 && v <= 100)) { if (D && R) render(); return; }
+  if (v === null) delete IMPDIV[sim]; else IMPDIV[sim] = Math.round(v * 10) / 10;
+  agendarGravacao();
+  if (D && R) render();
+});
 PAGINAS.intl = function () {
   if (!ST.imprimir && !R12_PEND && pendentesR12().length) setTimeout(carregarR12, 0);
   var todos = R.itens.filter(ehInternacional), q = compacto(ST.busca), lista = filtrados(null).filter(ehInternacional), pi = perfilAtualIdx();
@@ -19562,7 +19636,7 @@ PAGINAS.intl = function () {
   var totL = soma(lista, function (p) { return p.saldo; });
   t += '<tr class="total"><td class="e">Total (' + lista.length + ')</td><td></td><td></td><td></td><td></td><td>' + fmtUS(soma(lista, function (p) { return valorUS(p) || 0; })) + '</td><td>' + fmtBRL(totL) + '</td><td>' + fmtP(R.total > 0 ? totL / R.total * 100 : 0) + '</td><td></td><td></td></tr></tbody></table></div>';
   t += '<p class="resumo" style="font-size:12px;margin-top:8px;">' + NOTA_R12 + ' † Percentual informado no arquivo da carteira.</p>';
-  return h + tile('t12', 'Ativos internacionais (' + lista.length + ')', t) + '</div>';
+  return h + tile('t12', 'Ativos internacionais (' + lista.length + ')', t) + quadroDividendos(todos, lista) + '</div>';
 };
 // ── Análise de ativos: os mesmos indicadores da Análise de Carteira por planilha, aplicados aos ativos listados da consolidação ──
 var AN = { dados: {}, tentados: {}, carregando: false, feitos: 0, total: 0, em: null, ia: { texto: '', carregando: false, erro: '' } };
