@@ -293,6 +293,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
           <button type="button" class="nav-dropdown-item" id="link-nav-focus">Boletim Focus (BCB) ↗</button>
           <button type="button" class="nav-dropdown-item" id="link-nav-basileia">Índice de Basileia (Bancos) ↗</button>
           <button type="button" class="nav-dropdown-item" id="link-nav-credito-privado">Análise de Crédito Privado ↗</button>
+          <button type="button" class="nav-dropdown-item" id="link-nav-oportunidades-rf">Oportunidades de Renda Fixa ↗</button>
           <button type="button" class="nav-dropdown-item" id="link-nav-mam-duration">Marcação a Mercado (Duration) ↗</button>
         </div>
       </div>
@@ -25347,6 +25348,566 @@ document.getElementById('nota-limpar').addEventListener('click', function () {
 </html>`);
   }
 
+  function abrirOportunidadesRF() {
+    var win = window.open('', '_blank');
+    if (!win) { alert('Permita pop-ups para este site e tente novamente.'); return; }
+    escreverConteudoJanela(win, `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oportunidades de Renda Fixa — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2/dist/umd/supabase.min.js" referrerpolicy="no-referrer"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--ink-mute:#9A9A9A;--line:#E2E2E2;--green:#16A34A;--red:#DC2626;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none!important;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;font-size:14px;}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:60;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.container{max-width:none;margin:0 auto;padding:30px 20px 80px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;margin-bottom:14px;}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--ink);display:inline-block;}
+h1{font-size:26px;font-weight:700;margin-bottom:8px;}
+.sub{font-size:13px;color:var(--ink-soft);margin-bottom:22px;line-height:1.55;max-width:900px;}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin-bottom:18px;}
+.card-titulo{font-size:15px;font-weight:700;margin-bottom:4px;}
+.card-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;line-height:1.5;}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 16px;border-radius:8px;font-weight:600;font-size:13px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;}
+.btn:hover{background:var(--bg-soft);}
+.btn-primary{background:var(--ink);color:#fff;}
+.btn-primary:hover{background:#000;}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px;}
+.slot{border:1.5px dashed var(--line);border-radius:12px;padding:14px 16px;}
+.slot.ok{border-style:solid;border-color:var(--ink);}
+.slot b{display:block;font-size:13px;margin-bottom:4px;}
+.slot span{font-size:12px;color:var(--ink-soft);line-height:1.45;display:block;}
+.zona{margin-top:14px;border:1.5px dashed var(--ink-mute);border-radius:12px;padding:16px;text-align:center;font-size:12.5px;color:var(--ink-soft);}
+.zona.sobre{background:#ECECEC;border-color:var(--ink);}
+#status{font-size:12.5px;color:var(--ink-soft);margin-top:10px;min-height:18px;}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px 22px;}
+.fg label.rot,.fg .rot{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);margin-bottom:7px;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{padding:5px 11px;border-radius:999px;border:1.5px solid var(--ink);background:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink);}
+.chip.on{background:var(--ink);color:#fff;}
+.in{padding:8px 11px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);width:100%;}
+.in:focus{outline:none;border-color:var(--ink);}
+.par{display:flex;gap:8px;align-items:center;}
+.par .in{width:90px;}
+.marca{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:8px;cursor:pointer;}
+.marca input{accent-color:#111;width:15px;height:15px;}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px;}
+.kpi{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:#fff;}
+.kpi-rot{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-mute);margin-bottom:8px;}
+.kpi-val{font-size:22px;font-weight:700;line-height:1.1;}
+.kpi-sub{font-size:11.5px;color:var(--ink-soft);margin-top:6px;}
+.tit-sec{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 12px;padding-left:10px;border-left:4px solid #111;}
+.melhores{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:22px;}
+.mel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;}
+.mel h4{font-size:13px;margin-bottom:2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;}
+.mel h4 button{border:none;background:none;font-family:inherit;font-size:11px;font-weight:700;color:var(--ink-soft);cursor:pointer;text-decoration:underline;}
+.mel small.n{display:block;color:var(--ink-soft);font-size:11.5px;margin-bottom:8px;}
+.mel .it{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line);}
+.mel .pos{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.mel .nm{font-size:12.5px;font-weight:600;line-height:1.3;}
+.mel .dt{font-size:11px;color:var(--ink-soft);margin-top:2px;line-height:1.4;}
+.mel .tx{text-align:right;font-size:13px;font-weight:700;white-space:nowrap;}
+.mel .tx small{display:block;font-size:10.5px;font-weight:500;color:var(--ink-soft);}
+.tb-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);}
+table.tb{width:100%;border-collapse:collapse;min-width:1500px;}
+table.tb thead th{background:var(--ink);color:#fff;text-align:right;padding:12px 12px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;position:relative;cursor:pointer;user-select:none;}
+table.tb thead th.e{text-align:left;}
+table.tb thead th.on::after{content:" ▾";}
+table.tb thead th.on.asc::after{content:" ▴";}
+table.tb tbody td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;text-align:right;white-space:nowrap;}
+table.tb tbody td.e{text-align:left;}
+table.tb tbody tr:hover td{background:var(--bg-soft);}
+table.tb tbody tr.grp td{background:#F1F1F1;font-weight:700;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+.nome{font-weight:600;}
+.nome small{display:block;font-weight:400;color:var(--ink-soft);font-size:11px;margin-top:1px;}
+.eq{font-weight:700;}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid var(--ink);font-size:11px;font-weight:700;}
+.tag.in-iso{background:var(--ink);color:#fff;}
+.st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid;white-space:nowrap;}
+.st.ok{color:var(--green);border-color:var(--green);}
+.st.nao{color:var(--red);border-color:var(--red);}
+.st.pend{color:var(--ink-soft);border-color:var(--line);}
+.th-tip{cursor:help;}
+.th-tip::after{content:"?";display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.3);color:#fff;font-size:9px;font-weight:700;margin-left:5px;vertical-align:middle;}
+.th-tip-box{display:none;position:absolute;top:100%;right:0;margin-top:6px;width:270px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow);z-index:50;text-transform:none;font-weight:400;letter-spacing:normal;white-space:normal;text-align:left;cursor:auto;font-size:12px;line-height:1.5;}
+.th-tip:hover .th-tip-box{display:block;}
+.th-tip-box b{display:block;margin-bottom:4px;font-size:12.5px;}
+.mais{display:flex;justify-content:center;margin:16px 0;}
+.nota{font-size:12px;color:var(--ink-soft);line-height:1.6;margin-top:16px;max-width:1100px;}
+.vazio{padding:30px;text-align:center;color:var(--ink-soft);font-size:13px;}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+</header>
+
+<div class="container">
+  <span class="eyebrow">Renda Fixa</span>
+  <h1>Oportunidades de Renda Fixa</h1>
+  <p class="sub">Carregue as planilhas de produtos de renda fixa (emissão bancária, crédito privado e títulos públicos). O site identifica cada arquivo, reúne os ativos e destaca as melhores taxas disponíveis, com filtros por categoria, indexador, prazo, rating e tributação.</p>
+
+  <div class="card" id="area-envio">
+    <div class="card-titulo">Planilhas de produtos</div>
+    <p class="card-sub">Envie um ou mais arquivos (.xlsx). Cada arquivo substitui a base anterior da respectiva categoria e permanece salvo neste navegador até o próximo envio.</p>
+    <label for="arq" class="btn btn-primary" style="cursor:pointer;">⬆ Carregar planilhas</label>
+    <input type="file" id="arq" accept=".xlsx,.xls,.csv" multiple hidden>
+    <div class="zona" id="zona">ou arraste os arquivos para esta área</div>
+    <div class="slots" id="slots"></div>
+    <div id="status"></div>
+  </div>
+
+  <div id="painel" hidden>
+    <div class="card">
+      <div class="card-titulo">Filtros</div>
+      <p class="card-sub">Sem seleção em um grupo de opções, todas as opções do grupo são consideradas.</p>
+      <div class="filtros">
+        <div class="fg"><span class="rot">Categoria</span><div class="chips" id="f-cat"></div></div>
+        <div class="fg"><span class="rot">Indexador</span><div class="chips" id="f-idx"></div></div>
+        <div class="fg"><span class="rot">Tipo de ativo</span><div class="chips" id="f-tok"></div></div>
+        <div class="fg"><span class="rot">Público</span><div class="chips" id="f-pub"></div></div>
+        <div class="fg"><label class="rot" for="f-trib">Tributação</label>
+          <select class="in" id="f-trib"><option value="">Isentos e tributados</option><option value="S">Somente isentos de IR</option><option value="N">Somente tributados</option></select></div>
+        <div class="fg"><label class="rot" for="f-juros">Pagamento de juros</label>
+          <select class="in" id="f-juros"><option value="">Qualquer</option><option value="per">Periódico (mensal a anual)</option><option value="venc">Somente no vencimento</option></select></div>
+        <div class="fg"><span class="rot">Prazo até o vencimento (anos)</span>
+          <div class="par"><input class="in" type="text" inputmode="decimal" id="f-pmin" placeholder="mínimo" autocomplete="off"><span>a</span><input class="in" type="text" inputmode="decimal" id="f-pmax" placeholder="máximo" autocomplete="off"></div></div>
+        <div class="fg"><label class="rot" for="f-rating">Rating mínimo</label>
+          <select class="in" id="f-rating"></select>
+          <label class="marca"><input type="checkbox" id="f-semrating"> Incluir ativos sem rating</label></div>
+        <div class="fg" id="g-cred" hidden><label class="rot" for="f-cred">Análise de crédito da casa</label>
+          <select class="in" id="f-cred"><option value="">Todos</option><option value="ok">Somente aprovados</option><option value="semnao">Excluir reprovados</option></select></div>
+        <div class="fg"><label class="rot" for="f-busca">Buscar ativo ou emissor</label>
+          <input class="in" type="text" id="f-busca" placeholder="Ex.: Banco XP, Sabesp, NTN-B" autocomplete="off"></div>
+      </div>
+      <div class="barra">
+        <button type="button" class="btn" id="btn-limpar">Limpar filtros</button>
+        <button type="button" class="btn" id="btn-excel">⬇ Exportar Excel</button>
+        <span style="font-size:12.5px;color:var(--ink-soft);" id="contagem"></span>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+    <div class="tit-sec">Melhores oportunidades por indexador</div>
+    <div class="melhores" id="melhores"></div>
+    <div class="tit-sec">Todos os ativos</div>
+    <div class="tb-wrap"><table class="tb"><thead id="cab"></thead><tbody id="corpo"></tbody></table></div>
+    <div class="mais" id="mais" hidden><button type="button" class="btn" id="btn-mais">Mostrar mais</button></div>
+    <p class="nota">As melhores oportunidades são definidas pela maior taxa equivalente (gross-up) informada na planilha, comparada somente entre ativos do mesmo indexador, após a aplicação dos filtros. A taxa equivalente permite comparar ativos isentos e tributados na mesma base. A classificação não considera o risco de crédito do emissor: utilize o rating e a análise de crédito para avaliar a qualidade. As taxas são indicativas e variam conforme o volume e a disponibilidade; confirme as condições na plataforma antes de ofertar ao cliente.</p>
+  </div>
+</div>
+
+<script>
+var SESSAO_INICIAL = ${JSON.stringify(sessaoAtual)};
+var SB_URL = 'https://segeufywrjmstfmfscdi.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI';
+var sbRF = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+
+var CHAVE_LS = 'rf-oportunidades-v1';
+var HOJE = new Date().getTime();
+var DIA = 86400000;
+var BASES = { banc: null, priv: null, pub: null };
+var ROT_CAT = { banc: 'Emissão bancária', priv: 'Crédito privado', pub: 'Títulos públicos' };
+var PREF_CAT = {
+  banc: ['CDB', 'LCA', 'LCI', 'LCD', 'LC', 'LF', 'LIG', 'RDB', 'LFS', 'DPGE', 'CDB-S'],
+  priv: ['DEB', 'CRA', 'CRI', 'CPRF', 'CDCA', 'NC', 'NCE', 'CCB', 'CCI', 'FIDC'],
+  pub: ['NTN-B', 'NTN-F', 'NTN-C', 'LFT', 'LTN', 'TESOURO']
+};
+var ROT_IDX = { pct: 'Pós-fixado (% do CDI)', cdim: 'CDI + taxa', pre: 'Prefixado', ipca: 'IPCA + taxa', igpm: 'IGP-M + taxa', lft: 'Selic (LFT)', outro: 'Outros' };
+var ORD_IDX = ['pct', 'cdim', 'pre', 'ipca', 'igpm', 'lft', 'outro'];
+var ROT_PUB = { geral: 'Investidor geral', qual: 'Investidor qualificado', prof: 'Investidor profissional' };
+var ESCALA = ['AAA', 'AA+', 'AA', 'AA-', 'A+', 'A', 'A-', 'BBB+', 'BBB', 'BBB-', 'BB+', 'BB', 'BB-', 'B+', 'B', 'B-', 'CCC', 'CC', 'C', 'D'];
+var F = null, ORDEM = { k: 'grupo', d: -1 }, LIM = 200, CRIT = null;
+
+function esc(t) { return String(t === undefined || t === null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function compacto(t) { return String(t === undefined || t === null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function fmt(v, d) { return v === null || v === undefined || isNaN(v) ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function fmtData(ms) { if (!ms) return '—'; var d = new Date(ms); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear(); }
+function num(v) {
+  if (typeof v === 'number') return isNaN(v) ? null : v;
+  var m = /-?\\d+(?:[.,]\\d+)?/.exec(String(v === undefined || v === null ? '' : v));
+  if (!m) return null;
+  var n = Number(m[0].replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+function txt(v) { var s = String(v === undefined || v === null ? '' : v).trim(); return /^nan$/i.test(s) ? '' : s; }
+function dataMs(v) {
+  if (v instanceof Date) return Math.round(v.getTime() / DIA) * DIA;
+  if (typeof v === 'number') return Math.round((v - 25569) * DIA / DIA) * DIA;
+  var s = String(v || '').trim(), m;
+  if ((m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(s))) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  if ((m = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})/.exec(s))) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
+  return null;
+}
+function ratingNorm(r) {
+  var s = String(r || '').trim().toUpperCase();
+  if (!s || s === 'NAN') return '';
+  s = s.replace(/^BR/, '').replace(/\\.BR$/, '').replace(/\\.$/, '').trim();
+  return ESCALA.indexOf(s) !== -1 ? s : '';
+}
+function indexador(t) {
+  var s = String(t || '').trim();
+  if (/^%/.test(s)) return 'pct';
+  if (/cdi\\s*\\+/i.test(s)) return 'cdim';
+  if (/^pr./i.test(s)) return 'pre';
+  if (/ipc/i.test(s)) return 'ipca';
+  if (/igp/i.test(s)) return 'igpm';
+  if (/lft|selic/i.test(s)) return 'lft';
+  return 'outro';
+}
+function publicoChave(t) { var s = compacto(t); return /profissional/.test(s) ? 'prof' : (/qualificado/.test(s) ? 'qual' : 'geral'); }
+function emissorDe(nome) { return String(nome || '').replace(/^\\S+\\s+/, '').replace(/\\s+-\\s+[A-Za-zÇç]{3}\\/\\d{4}\\s*$/, '').trim(); }
+
+// ── Leitura das planilhas ──
+function detectarCategoria(objs, nomeArq) {
+  var voto = { banc: 0, priv: 0, pub: 0 };
+  objs.slice(0, 400).forEach(function (o) {
+    var k = Object.keys(o).filter(function (x) { return compacto(x) === 'ativo'; })[0];
+    var tk = String(o[k] || '').trim().split(/\\s+/)[0].toUpperCase();
+    ['banc', 'priv', 'pub'].forEach(function (c) { if (PREF_CAT[c].indexOf(tk) !== -1) voto[c]++; });
+  });
+  var melhor = ['banc', 'priv', 'pub'].sort(function (a, b) { return voto[b] - voto[a]; })[0];
+  if (voto[melhor] > 0) return melhor;
+  var n = compacto(nomeArq);
+  if (/publico|titulo|tesouro/.test(n)) return 'pub';
+  if (/banc|emissao/.test(n)) return 'banc';
+  if (/privado|credito/.test(n)) return 'priv';
+  return null;
+}
+function montarLinhas(objs, cat) {
+  var out = [];
+  objs.forEach(function (o) {
+    var c = {};
+    Object.keys(o).forEach(function (k) { c[compacto(k)] = o[k]; });
+    var nome = txt(c.ativo);
+    if (!nome) return;
+    var nmax = num(c.taxmax), nmin = num(c.taxmin), emax = num(c.grossuptaxmax), emin = num(c.grossuptaxmin);
+    out.push({
+      cat: cat, nome: nome, tok: nome.split(/\\s+/)[0].toUpperCase(), emis: emissorDe(nome), instr: txt(c.instrumento),
+      idx: indexador(c.indexador), isento: txt(c.isento).toUpperCase() === 'S',
+      rat: ratingNorm(c.rating), ratRaw: txt(c.rating), risco: num(c.risco), venc: dataMs(c.vencimento),
+      dur: num(c.duration), juros: txt(c.juros), pub: publicoChave(c.publico), roa: num(c.roaeaprox), qtd: num(c.qtdmin),
+      tmin: txt(c.taxmin), tmax: txt(c.taxmax), nmax: nmax, nmin: nmin,
+      emin: emin, emax: emax, eqTxt: txt(c.grossuptaxmax) || txt(c.taxmax),
+      eq: emax !== null ? emax : nmax
+    });
+  });
+  return out;
+}
+function lerArquivo(arq) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function (e) {
+      try {
+        var wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+        var objs = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true });
+        var cat = detectarCategoria(objs, arq.name);
+        if (!cat) { res({ erro: arq.name + ': não foi possível identificar a categoria (emissão bancária, crédito privado ou títulos públicos).' }); return; }
+        var linhas = montarLinhas(objs, cat);
+        if (!linhas.length) { res({ erro: arq.name + ': nenhum ativo foi encontrado na planilha.' }); return; }
+        res({ cat: cat, base: { arq: arq.name, data: arq.lastModified || Date.now(), linhas: linhas } });
+      } catch (err) { res({ erro: arq.name + ': não foi possível ler o arquivo.' }); }
+    };
+    r.onerror = function () { res({ erro: arq.name + ': falha de leitura.' }); };
+    r.readAsArrayBuffer(arq);
+  });
+}
+function receber(lista) {
+  var arqs = Array.prototype.slice.call(lista || []);
+  if (!arqs.length) return;
+  var st = document.getElementById('status');
+  st.style.color = 'var(--ink-soft)'; st.textContent = 'Lendo ' + arqs.length + (arqs.length > 1 ? ' arquivos' : ' arquivo') + '...';
+  Promise.all(arqs.map(lerArquivo)).then(function (rs) {
+    var erros = [], ok = [];
+    rs.forEach(function (r) { if (r.erro) erros.push(r.erro); else { BASES[r.cat] = r.base; ok.push(ROT_CAT[r.cat] + ' (' + r.base.linhas.length + ' ativos)'); } });
+    salvar();
+    iniciarFiltros(true);
+    desenharSlots();
+    desenhar();
+    st.style.color = erros.length ? 'var(--red)' : 'var(--green)';
+    st.textContent = (ok.length ? '✓ ' + ok.join(' · ') + '. ' : '') + erros.join(' ');
+  });
+}
+function salvar() { try { localStorage.setItem(CHAVE_LS, JSON.stringify(BASES)); } catch (e) {} }
+function restaurar() {
+  try {
+    var j = JSON.parse(localStorage.getItem(CHAVE_LS) || 'null');
+    if (j) ['banc', 'priv', 'pub'].forEach(function (c) { if (j[c] && j[c].linhas && j[c].linhas.length) BASES[c] = j[c]; });
+  } catch (e) {}
+}
+function desenharSlots() {
+  document.getElementById('slots').innerHTML = ['banc', 'priv', 'pub'].map(function (c) {
+    var b = BASES[c];
+    return '<div class="slot' + (b ? ' ok' : '') + '"><b>' + ROT_CAT[c] + '</b><span>' + (b ? esc(b.arq) + '<br>' + b.linhas.length + ' ativos · arquivo de ' + new Date(b.data).toLocaleDateString('pt-BR') + ' ' + new Date(b.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Nenhum arquivo carregado.') + '</span></div>';
+  }).join('');
+  document.getElementById('painel').hidden = !todas().length;
+}
+function todas() {
+  var t = [];
+  ['banc', 'priv', 'pub'].forEach(function (c) { if (BASES[c]) t = t.concat(BASES[c].linhas); });
+  return t;
+}
+
+// ── Análise de crédito da casa (mesma regra da Consolidação de Carteira, sem o limite de exposição) ──
+function chaveEmissor(n) {
+  var STOP = { banco: 1, bco: 1, sa: 1, s: 1, a: 1, cia: 1, companhia: 1, participacoes: 1, holding: 1, concessionaria: 1, da: 1, do: 1, de: 1, dos: 1, das: 1, ltda: 1, financeira: 1 };
+  var toks = String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+  var r = toks.filter(function (x) { return x && !STOP[x]; });
+  return r.join('') || toks.join('');
+}
+function acharChaveEmissor(mapa, nome) {
+  var ch = compacto(nome), ks = Object.keys(mapa), i, k;
+  if (!ch) return null;
+  if (mapa[ch]) return ch;
+  for (i = 0; i < ks.length; i++) {
+    k = ks[i];
+    if (k.length >= 3 && ch.length >= 3 && (ch.indexOf(k) !== -1 || k.indexOf(ch) !== -1)) return k;
+  }
+  var ce = chaveEmissor(nome);
+  if (ce.length >= 4) {
+    for (i = 0; i < ks.length; i++) {
+      var ck = chaveEmissor(mapa[ks[i]].nome);
+      if (ck.length >= 4 && (ck === ce || ck.indexOf(ce) !== -1 || ce.indexOf(ck) !== -1)) return ks[i];
+    }
+  }
+  return null;
+}
+function statusCredito(r) {
+  if (!CRIT) return null;
+  if (r.cat === 'pub') return 'ok';
+  if (r.cat === 'banc') {
+    var kb = acharChaveEmissor(CRIT.bancos, r.emis), b = kb ? CRIT.bancos[kb] : null;
+    if (!b || (!b.segmento && (b.aprovado === null || b.aprovado === undefined))) return 'pend';
+    if (b.aprovado === true) return 'ok';
+    if (b.aprovado === false) return 'nao';
+    return CRIT.seg.indexOf(b.segmento) !== -1 ? 'ok' : 'nao';
+  }
+  var kc = acharChaveEmissor(CRIT.privado, r.emis), c = kc ? CRIT.privado[kc] : null;
+  if (!c || c.aprovado === null || c.aprovado === undefined) return 'pend';
+  return c.aprovado ? 'ok' : 'nao';
+}
+function carregarCriterios() {
+  if (!sbRF || !SESSAO_INICIAL || !SESSAO_INICIAL.access_token) return Promise.resolve();
+  return sbRF.auth.setSession({ access_token: SESSAO_INICIAL.access_token, refresh_token: SESSAO_INICIAL.refresh_token }).then(function (r) {
+    if (r.error) throw r.error;
+    return sbRF.from('criterios_credito').select('categoria,chave,nome,segmento,aprovado,valor,observacao');
+  }).then(function (r) {
+    if (!r || r.error) return;
+    var novo = { seg: ['S1', 'S2', 'S3'], bancos: {}, privado: {} };
+    (r.data || []).forEach(function (x) {
+      if (x.categoria === 'banco') novo.bancos[x.chave] = { nome: x.nome, segmento: x.segmento || '', aprovado: x.aprovado };
+      else if (x.categoria === 'credito_privado') novo.privado[x.chave] = { nome: x.nome, aprovado: x.aprovado };
+      else if (x.chave === 'segmentos_aceitos' && Array.isArray(x.valor)) novo.seg = x.valor;
+    });
+    CRIT = novo;
+    todas().forEach(function (l) { l.cred = statusCredito(l); });
+    document.getElementById('g-cred').hidden = false;
+    desenhar();
+  }).catch(function () { /* sem sessão: a análise de crédito da casa não é exibida */ });
+}
+
+// ── Filtros ──
+function novoFiltro() { return { cat: {}, idx: {}, tok: {}, pub: { geral: true }, trib: '', juros: '', pmin: '', pmax: '', rating: '', semrating: false, cred: '', busca: '' }; }
+function chips(id, grupo, itens) {
+  document.getElementById(id).innerHTML = itens.map(function (it) {
+    return '<button type="button" class="chip' + (F[grupo][it[0]] ? ' on' : '') + '" data-g="' + grupo + '" data-v="' + esc(it[0]) + '">' + esc(it[1]) + '</button>';
+  }).join('');
+}
+function iniciarFiltros(manter) {
+  if (!F || !manter) F = novoFiltro();
+  var t = todas();
+  var cats = ['banc', 'priv', 'pub'].filter(function (c) { return BASES[c]; }).map(function (c) { return [c, ROT_CAT[c]]; });
+  var idxs = ORD_IDX.filter(function (i) { return t.some(function (l) { return l.idx === i; }); }).map(function (i) { return [i, ROT_IDX[i]]; });
+  var toks = {};
+  t.forEach(function (l) { toks[l.tok] = (toks[l.tok] || 0) + 1; });
+  var tokL = Object.keys(toks).sort(function (a, b) { return toks[b] - toks[a]; }).map(function (k) { return [k, k]; });
+  chips('f-cat', 'cat', cats); chips('f-idx', 'idx', idxs); chips('f-tok', 'tok', tokL);
+  chips('f-pub', 'pub', [['geral', ROT_PUB.geral], ['qual', ROT_PUB.qual], ['prof', ROT_PUB.prof]]);
+  var sel = document.getElementById('f-rating');
+  sel.innerHTML = '<option value="">Qualquer rating</option>' + ESCALA.slice(0, 11).map(function (r, i) { return '<option value="' + i + '">' + r + ' ou superior</option>'; }).join('');
+  sel.value = F.rating; document.getElementById('f-semrating').checked = F.semrating;
+  document.getElementById('f-trib').value = F.trib; document.getElementById('f-juros').value = F.juros;
+  document.getElementById('f-pmin').value = F.pmin; document.getElementById('f-pmax').value = F.pmax;
+  document.getElementById('f-busca').value = F.busca; document.getElementById('f-cred').value = F.cred;
+}
+function passa(l) {
+  var f = F;
+  if (Object.keys(f.cat).some(function (k) { return f.cat[k]; }) && !f.cat[l.cat]) return false;
+  if (Object.keys(f.idx).some(function (k) { return f.idx[k]; }) && !f.idx[l.idx]) return false;
+  if (Object.keys(f.tok).some(function (k) { return f.tok[k]; }) && !f.tok[l.tok]) return false;
+  if (Object.keys(f.pub).some(function (k) { return f.pub[k]; }) && !f.pub[l.pub]) return false;
+  if (f.trib && (l.isento ? 'S' : 'N') !== f.trib) return false;
+  if (f.juros) { var per = !!l.juros && !/^venc/i.test(l.juros); if ((f.juros === 'per') !== per) return false; }
+  var anos = l.venc ? (l.venc - HOJE) / (365.25 * DIA) : null;
+  var pmin = num(f.pmin), pmax = num(f.pmax);
+  if (pmin !== null && (anos === null || anos < pmin)) return false;
+  if (pmax !== null && (anos === null || anos > pmax)) return false;
+  if (f.rating !== '') {
+    if (l.cat !== 'pub') {
+      var ri = ESCALA.indexOf(l.rat);
+      if (ri === -1) { if (!f.semrating) return false; }
+      else if (ri > Number(f.rating)) return false;
+    }
+  }
+  if (f.cred && CRIT) { var s = l.cred === undefined ? statusCredito(l) : l.cred; if (f.cred === 'ok' && s !== 'ok') return false; if (f.cred === 'semnao' && s === 'nao') return false; }
+  if (f.busca) { var q = compacto(f.busca); if (compacto(l.nome + ' ' + l.instr + ' ' + l.tok).indexOf(q) === -1) return false; }
+  return true;
+}
+function anosDe(l) { return l.venc ? (l.venc - HOJE) / (365.25 * DIA) : null; }
+function ratIdx(l) { var i = ESCALA.indexOf(l.rat); return l.cat === 'pub' ? -1 : (i === -1 ? 99 : i); }
+function porEq(a, b) {
+  var ea = a.eq === null ? -1e9 : a.eq, eb = b.eq === null ? -1e9 : b.eq;
+  if (eb !== ea) return eb - ea;
+  if (ratIdx(a) !== ratIdx(b)) return ratIdx(a) - ratIdx(b);
+  return (a.venc || 0) - (b.venc || 0);
+}
+
+// ── Exibição ──
+var COLS = [
+  ['nome', 'Ativo', 'e', 'Nome do ativo conforme a planilha.'],
+  ['idx', 'Indexador', 'e', ''],
+  ['taxa', 'Taxa (mín. a máx.)', '', 'Faixa de taxas informada na planilha; a taxa máxima é a considerada na classificação.'],
+  ['eq', 'Taxa equivalente', '', 'Taxa equivalente (gross-up): taxa de um ativo tributado que entregaria o mesmo retorno líquido. Permite comparar ativos isentos e tributados na mesma base. Valor informado na planilha.'],
+  ['isento', 'Isento de IR', '', 'Indica se o rendimento é isento de Imposto de Renda para pessoa física.'],
+  ['venc', 'Vencimento', '', ''],
+  ['anos', 'Prazo (anos)', '', 'Prazo, em anos, entre a data de hoje e o vencimento.'],
+  ['dur', 'Duration', '', 'Prazo médio ponderado dos fluxos de pagamento, em anos (informado para crédito privado e títulos públicos).'],
+  ['juros', 'Juros', '', 'Periodicidade do pagamento de juros. Em branco ou no vencimento: sem pagamentos periódicos.'],
+  ['rat', 'Rating', '', 'Nota de crédito da planilha, exibida na escala nacional. Títulos públicos não possuem rating.'],
+  ['risco', 'Risco', '', 'Indicador de risco informado na planilha pela plataforma de distribuição.'],
+  ['pub', 'Público', '', ''],
+  ['roa', 'ROA estimado', '', 'Receita aproximada do assessor sobre o valor alocado, informada na planilha.'],
+  ['cred', 'Análise da casa', '', 'Resultado da análise de crédito cadastrada no site para o emissor (bancos por segmento; crédito privado por aprovação).'],
+  ['qtd', 'Qtd. mín.', '', 'Quantidade mínima de compra informada na planilha.']
+];
+function valorOrd(l, k) {
+  switch (k) {
+    case 'nome': return l.nome; case 'idx': return ORD_IDX.indexOf(l.idx); case 'taxa': return l.nmax; case 'eq': return l.eq;
+    case 'isento': return l.isento ? 1 : 0; case 'venc': return l.venc; case 'anos': return anosDe(l); case 'dur': return l.dur;
+    case 'juros': return l.juros; case 'rat': return ratIdx(l); case 'risco': return l.risco; case 'pub': return l.pub; case 'roa': return l.roa;
+    case 'cred': return { ok: 0, pend: 1, nao: 2 }[l.cred] === undefined ? 3 : { ok: 0, pend: 1, nao: 2 }[l.cred]; case 'qtd': return l.qtd;
+  }
+  return null;
+}
+function ordenar(lista) {
+  var a = lista.slice();
+  if (ORDEM.k === 'grupo') {
+    a.sort(function (x, y) { var gx = ORD_IDX.indexOf(x.idx), gy = ORD_IDX.indexOf(y.idx); return gx !== gy ? gx - gy : porEq(x, y); });
+    return a;
+  }
+  var k = ORDEM.k, d = ORDEM.d;
+  a.sort(function (x, y) {
+    var vx = valorOrd(x, k), vy = valorOrd(y, k);
+    if (vx === null || vx === undefined || vx === '') return 1;
+    if (vy === null || vy === undefined || vy === '') return -1;
+    var r = typeof vx === 'string' ? vx.localeCompare(vy, 'pt-BR') : vx - vy;
+    return r * d || porEq(x, y);
+  });
+  return a;
+}
+function celTaxa(l) { return l.tmin && l.tmin !== l.tmax ? esc(l.tmin) + ' a <b>' + esc(l.tmax) + '</b>' : '<b>' + esc(l.tmax || l.tmin || '—') + '</b>'; }
+function rotSt(s) { return s === 'ok' ? '<span class="st ok">Passa</span>' : (s === 'nao' ? '<span class="st nao">Não passa</span>' : (s === 'pend' ? '<span class="st pend">Sem classificação</span>' : '—')); }
+function linhaHtml(l) {
+  var anos = anosDe(l);
+  return '<tr><td class="e nome">' + esc(l.nome) + '<small>' + esc(l.instr || ROT_CAT[l.cat]) + '</small></td><td class="e">' + esc(ROT_IDX[l.idx]) + '</td><td>' + celTaxa(l) + '</td><td class="eq">' + esc(l.eqTxt || '—') + '</td>' +
+    '<td>' + (l.isento ? '<span class="tag in-iso">Isento</span>' : '<span class="tag">Tributado</span>') + '</td><td>' + fmtData(l.venc) + '</td><td>' + fmt(anos, 1) + '</td><td>' + fmt(l.dur, 2) + '</td>' +
+    '<td>' + esc(l.juros || 'No vencimento') + '</td><td>' + (l.cat === 'pub' ? 'Soberano' : esc(l.rat || '—')) + '</td><td>' + fmt(l.risco, 0) + '</td><td>' + esc(ROT_PUB[l.pub]) + '</td><td>' + (l.roa === null ? '—' : fmt(l.roa, 2) + '%') + '</td>' +
+    '<td>' + rotSt(l.cred === undefined ? statusCredito(l) : l.cred) + '</td><td>' + fmt(l.qtd, 0) + '</td></tr>';
+}
+function desenharCab() {
+  document.getElementById('cab').innerHTML = '<tr>' + COLS.filter(function (c) { return c[0] !== 'cred' || CRIT; }).map(function (c) {
+    var on = ORDEM.k === c[0];
+    return '<th class="' + (c[2] ? 'e ' : '') + (c[3] ? 'th-tip ' : '') + (on ? 'on' + (ORDEM.d > 0 ? ' asc' : '') : '') + '" data-ord="' + c[0] + '">' + c[1] + (c[3] ? '<div class="th-tip-box"><b>' + c[1] + '</b>' + esc(c[3]) + '</div>' : '') + '</th>';
+  }).join('') + '</tr>';
+}
+function kpi(r, v, s) { return '<div class="kpi"><div class="kpi-rot">' + r + '</div><div class="kpi-val">' + v + '</div>' + (s ? '<div class="kpi-sub">' + s + '</div>' : '') + '</div>'; }
+function desenhar() {
+  var tudo = todas();
+  if (!F || !tudo.length) return;
+  var lista = tudo.filter(passa), ord = ordenar(lista);
+  document.getElementById('contagem').textContent = lista.length + ' de ' + tudo.length + ' ativos atendem aos filtros.';
+  var iso = lista.filter(function (l) { return l.isento; }).length;
+  document.getElementById('kpis').innerHTML = kpi('Ativos carregados', tudo.length.toLocaleString('pt-BR'), ['banc', 'priv', 'pub'].filter(function (c) { return BASES[c]; }).map(function (c) { return ROT_CAT[c] + ': ' + BASES[c].linhas.length; }).join(' · ')) +
+    kpi('Atendem aos filtros', lista.length.toLocaleString('pt-BR'), fmt(tudo.length ? lista.length / tudo.length * 100 : 0, 1) + '% do total') +
+    kpi('Isentos de IR', iso.toLocaleString('pt-BR'), (lista.length - iso) + ' tributados') +
+    kpi('Emissores distintos', Object.keys(lista.reduce(function (m, l) { if (l.cat !== 'pub') m[compacto(l.emis)] = 1; return m; }, {})).length.toLocaleString('pt-BR'), 'exclui títulos públicos');
+  // melhores por indexador
+  var h = '';
+  ORD_IDX.forEach(function (i) {
+    var g = lista.filter(function (l) { return l.idx === i && l.eq !== null; }).sort(porEq);
+    if (!g.length) return;
+    h += '<div class="mel"><h4>' + ROT_IDX[i] + '<button type="button" data-so="' + i + '">filtrar este indexador</button></h4><small class="n">' + g.length + ' ativo(s) · ordenados pela taxa equivalente</small>' +
+      g.slice(0, 3).map(function (l, n) {
+        return '<div class="it"><span class="pos">' + (n + 1) + '</span><div><div class="nm">' + esc(l.nome) + '</div><div class="dt">' + esc(l.instr || ROT_CAT[l.cat]) + ' · vence em ' + fmtData(l.venc) + ' (' + fmt(anosDe(l), 1) + ' anos) · ' + (l.cat === 'pub' ? 'soberano' : 'rating ' + esc(l.rat || '—')) + (l.isento ? ' · isento de IR' : '') + '</div></div>' +
+          '<div class="tx">' + esc(l.eqTxt || '—') + '<small>taxa ' + esc(l.tmax || '—') + '</small></div></div>';
+      }).join('') + '</div>';
+  });
+  document.getElementById('melhores').innerHTML = h || '<div class="vazio">Nenhum ativo atende aos filtros selecionados.</div>';
+  desenharCab();
+  var corpo = '', ult = null;
+  ord.slice(0, LIM).forEach(function (l) {
+    if (ORDEM.k === 'grupo' && l.idx !== ult) { ult = l.idx; corpo += '<tr class="grp"><td colspan="' + (CRIT ? 15 : 14) + '">' + ROT_IDX[l.idx] + '</td></tr>'; }
+    corpo += linhaHtml(l);
+  });
+  document.getElementById('corpo').innerHTML = corpo || '<tr><td colspan="15" class="vazio">Nenhum ativo atende aos filtros selecionados.</td></tr>';
+  document.getElementById('mais').hidden = ord.length <= LIM;
+  document.getElementById('btn-mais').textContent = 'Mostrar mais (' + (ord.length - LIM) + ' restantes)';
+}
+function exportar() {
+  var l = ordenar(todas().filter(passa));
+  if (!l.length) return;
+  var linhas = l.map(function (x) {
+    return { 'Categoria': ROT_CAT[x.cat], 'Ativo': x.nome, 'Tipo': x.instr, 'Indexador': ROT_IDX[x.idx], 'Taxa mínima': x.tmin, 'Taxa máxima': x.tmax, 'Taxa equivalente (gross-up)': x.eqTxt,
+      'Isento de IR': x.isento ? 'Sim' : 'Não', 'Vencimento': fmtData(x.venc), 'Prazo (anos)': anosDe(x) === null ? '' : Math.round(anosDe(x) * 10) / 10, 'Duration': x.dur === null ? '' : x.dur, 'Juros': x.juros || 'No vencimento',
+      'Rating': x.cat === 'pub' ? 'Soberano' : x.rat, 'Risco': x.risco === null ? '' : x.risco, 'Público': ROT_PUB[x.pub], 'ROA estimado (%)': x.roa === null ? '' : x.roa, 'Quantidade mínima': x.qtd === null ? '' : x.qtd };
+  });
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(linhas), 'Oportunidades');
+  XLSX.writeFile(wb, 'oportunidades-renda-fixa.xlsx');
+}
+
+// ── Eventos ──
+document.getElementById('arq').addEventListener('change', function (e) { receber(e.target.files); e.target.value = ''; });
+var zona = document.getElementById('zona');
+['dragenter', 'dragover'].forEach(function (n) { zona.addEventListener(n, function (e) { e.preventDefault(); zona.classList.add('sobre'); }); });
+['dragleave', 'drop'].forEach(function (n) { zona.addEventListener(n, function (e) { e.preventDefault(); zona.classList.remove('sobre'); }); });
+zona.addEventListener('drop', function (e) { receber(e.dataTransfer.files); });
+document.addEventListener('click', function (e) {
+  var c = e.target.closest ? e.target.closest('.chip') : null;
+  if (c) { var g = c.getAttribute('data-g'), v = c.getAttribute('data-v'); F[g][v] = !F[g][v]; c.classList.toggle('on', !!F[g][v]); LIM = 200; desenhar(); return; }
+  var s = e.target.closest ? e.target.closest('[data-so]') : null;
+  if (s) { F.idx = {}; F.idx[s.getAttribute('data-so')] = true; iniciarFiltros(true); LIM = 200; desenhar(); return; }
+  var th = e.target.closest ? e.target.closest('th[data-ord]') : null;
+  if (th) { var k = th.getAttribute('data-ord'); if (ORDEM.k === k) { if (ORDEM.d === -1 && k !== 'nome') ORDEM.d = 1; else if (ORDEM.d === 1) ORDEM = { k: 'grupo', d: -1 }; else ORDEM.d = -1; } else ORDEM = { k: k, d: (k === 'nome' || k === 'venc' || k === 'anos' || k === 'rat' || k === 'risco' || k === 'idx' || k === 'cred') ? 1 : -1 }; desenhar(); }
+});
+function ligar(id, campo, evento) { document.getElementById(id).addEventListener(evento || 'change', function (e) { F[campo] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; LIM = 200; desenhar(); }); }
+ligar('f-trib', 'trib'); ligar('f-juros', 'juros'); ligar('f-rating', 'rating'); ligar('f-semrating', 'semrating'); ligar('f-cred', 'cred');
+ligar('f-pmin', 'pmin', 'input'); ligar('f-pmax', 'pmax', 'input'); ligar('f-busca', 'busca', 'input');
+document.getElementById('btn-limpar').addEventListener('click', function () { F = novoFiltro(); iniciarFiltros(true); LIM = 200; ORDEM = { k: 'grupo', d: -1 }; desenhar(); });
+document.getElementById('btn-excel').addEventListener('click', exportar);
+document.getElementById('btn-mais').addEventListener('click', function () { LIM += 300; desenhar(); });
+
+restaurar();
+iniciarFiltros(false);
+desenharSlots();
+desenhar();
+carregarCriterios();
+<\/script>
+</body>
+</html>`);
+  }
+
   function abrirCreditoPrivado() {
     var win = window.open('', '_blank');
     if (!win) { alert('Permita pop-ups para este site e tente novamente.'); return; }
@@ -29696,6 +30257,7 @@ if (btnExportarExcelPesquisa) {
   document.getElementById('link-nav-focus').addEventListener('click', abrirFocus);
   document.getElementById('link-nav-basileia').addEventListener('click', abrirBasileia);
   document.getElementById('link-nav-credito-privado').addEventListener('click', abrirCreditoPrivado);
+  document.getElementById('link-nav-oportunidades-rf').addEventListener('click', abrirOportunidadesRF);
   document.getElementById('link-nav-mam-duration').addEventListener('click', abrirMarcacaoMercadoDuration);
 
   document.addEventListener('DOMContentLoaded', function() {
