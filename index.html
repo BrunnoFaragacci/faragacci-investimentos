@@ -25952,7 +25952,7 @@ function gerarImagem() {
     var y = HH, x0 = M, tw = W - 2 * M;
     ctx.fillStyle = OURO; ctx.fillRect(x0, y, tw, TH);
     var cab = ['Ativo', 'Indexador', 'Rating', 'Vencimento'];
-    if (mod === 'ambas') cab.push('Tax. Mín.', 'Tax. Máx.'); else cab.push(mod === 'min' ? 'Tax. Mín.' : 'Tax. Máx.');
+    if (mod === 'ambas') cab.push('Tax. Mín.', 'Tax. Máx.'); else cab.push('Taxa');
     ctx.fillStyle = '#000'; ctx.font = '700 19px ' + F1;
     var x = x0;
     cab.forEach(function (c, k) { if (k === 0) { ctx.textAlign = 'left'; ctx.fillText(c, x + 16, y + 32); } else { ctx.textAlign = 'center'; ctx.fillText(c, x + COLS[k] / 2, y + 32); } x += COLS[k]; });
