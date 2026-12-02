@@ -25923,7 +25923,9 @@ function quebra(ctx, t, max, n) {
 function gerarImagem() {
   var lista = todas().filter(passa), n = Number(document.getElementById('img-n').value) || 5, grupos = [];
   ORD_IDX.forEach(function (i) {
-    var g = lista.filter(function (l) { return l.idx === i && l.eq !== null; }).sort(porEq).slice(0, n);
+    var vistos = {}, g = lista.filter(function (l) { return l.idx === i && l.eq !== null; }).sort(porEq).filter(function (l) {
+      var k = compacto(l.emis); if (vistos[k]) return false; vistos[k] = 1; return true;
+    }).slice(0, n);
     if (g.length) grupos.push([i, g]);
   });
   if (!grupos.length) { alert('Nenhum ativo atende aos filtros selecionados.'); return; }
@@ -25990,9 +25992,18 @@ function gerarImagem() {
 function mostrarImagem(cv) {
   var url = cv.toDataURL('image/png'), m = document.createElement('div');
   m.className = 'modal';
-  m.innerHTML = '<div class="modal-box"><div class="modal-bar"><a class="btn btn-primary" id="img-baixar" download="oportunidades-renda-fixa-' + new Date().toISOString().slice(0, 10) + '.png" href="' + url + '">⬇ Baixar imagem (PNG)</a><button type="button" class="btn" id="img-fechar">Fechar</button></div><img alt="Oportunidades de renda fixa do dia" src="' + url + '"></div>';
+  m.innerHTML = '<div class="modal-box"><div class="modal-bar"><span id="img-msg" style="align-self:center;font-size:12.5px;color:var(--ink-soft);"></span><button type="button" class="btn btn-primary" id="img-copiar">Copiar imagem</button><button type="button" class="btn" id="img-fechar">Fechar</button></div><img alt="Oportunidades de renda fixa do dia" src="' + url + '"></div>';
   document.body.appendChild(m);
-  m.addEventListener('click', function (e) { if (e.target === m || e.target.id === 'img-fechar') document.body.removeChild(m); });
+  m.addEventListener('click', function (e) {
+    if (e.target === m || e.target.id === 'img-fechar') { document.body.removeChild(m); return; }
+    if (e.target.id === 'img-copiar') copiarImagem(cv, document.getElementById('img-msg'));
+  });
+}
+function copiarImagem(cv, msg) {
+  function res(t, ok) { msg.style.color = ok ? 'var(--green)' : 'var(--red)'; msg.textContent = t; }
+  if (!(navigator.clipboard && window.ClipboardItem)) { res('Este navegador não permite copiar imagens. Clique com o botão direito sobre a imagem e escolha Copiar imagem.', false); return; }
+  var p = new Promise(function (ok, no) { cv.toBlob(function (b) { if (b) ok(b); else no(new Error('blob')); }, 'image/png'); });
+  navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]).then(function () { res('Imagem copiada.', true); }).catch(function () { res('Não foi possível copiar. Clique com o botão direito sobre a imagem e escolha Copiar imagem.', false); });
 }
 
 // ── Eventos ──
