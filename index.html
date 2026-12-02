@@ -25503,7 +25503,7 @@ table.tb tbody tr.grp td{background:#F1F1F1;font-weight:700;text-align:left;font
       <div class="barra">
         <button type="button" class="btn" id="btn-limpar">Limpar filtros</button>
         <button type="button" class="btn" id="btn-excel">⬇ Exportar Excel</button>
-        <span style="display:inline-flex;gap:8px;align-items:center;"><select class="in" id="img-n" style="width:auto;"><option value="3">3 por indexador</option><option value="5" selected>5 por indexador</option><option value="8">8 por indexador</option><option value="10">10 por indexador</option></select><button type="button" class="btn btn-primary" id="btn-img">🖼 Gerar imagem</button></span>
+        <span style="display:inline-flex;gap:8px;align-items:center;"><select class="in" id="img-n" style="width:auto;"><option value="3">3 por indexador</option><option value="5" selected>5 por indexador</option><option value="8">8 por indexador</option><option value="10">10 por indexador</option></select><select class="in" id="img-tx" style="width:auto;"><option value="ambas" selected>Taxa mínima e máxima</option><option value="max">Somente taxa máxima</option><option value="min">Somente taxa mínima</option></select><button type="button" class="btn btn-primary" id="btn-img">🖼 Gerar imagem</button></span>
         <span style="font-size:12.5px;color:var(--ink-soft);" id="contagem"></span>
       </div>
     </div>
@@ -25925,11 +25925,11 @@ function gerarImagem() {
   ORD_IDX.forEach(function (i) {
     var vistos = {}, g = lista.filter(function (l) { return l.idx === i && l.eq !== null; }).sort(porEq).filter(function (l) {
       var k = compacto(l.emis); if (vistos[k]) return false; vistos[k] = 1; return true;
-    }).slice(0, n);
+    }).slice(0, n).sort(function (a, b) { return (a.venc || 9e15) - (b.venc || 9e15); });
     if (g.length) grupos.push([i, g]);
   });
   if (!grupos.length) { alert('Nenhum ativo atende aos filtros selecionados.'); return; }
-  var W = 1200, M = 30, COLS = [380, 170, 100, 150, 160, 180], RH = 66, SH = 46, HH = 140, TH = 50, FH = 100;
+  var mod = document.getElementById('img-tx').value, W = 1200, M = 30, COLS = mod === 'ambas' ? [380, 170, 100, 150, 160, 180] : [440, 190, 120, 170, 220], RH = 66, SH = 46, HH = 140, TH = 50, FH = 100;
   var H = HH + TH + grupos.reduce(function (a, g) { return a + SH + g[1].length * RH; }, 0) + FH;
   var OURO = '#D4AF37', cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -25951,7 +25951,8 @@ function gerarImagem() {
     ctx.textAlign = 'left';
     var y = HH, x0 = M, tw = W - 2 * M;
     ctx.fillStyle = OURO; ctx.fillRect(x0, y, tw, TH);
-    var cab = ['Ativo', 'Indexador', 'Rating', 'Vencimento', 'Tax. Mín.', 'Tax. Máx.'];
+    var cab = ['Ativo', 'Indexador', 'Rating', 'Vencimento'];
+    if (mod === 'ambas') cab.push('Tax. Mín.', 'Tax. Máx.'); else cab.push(mod === 'min' ? 'Tax. Mín.' : 'Tax. Máx.');
     ctx.fillStyle = '#000'; ctx.font = '700 19px ' + F1;
     var x = x0;
     cab.forEach(function (c, k) { if (k === 0) { ctx.textAlign = 'left'; ctx.fillText(c, x + 16, y + 32); } else { ctx.textAlign = 'center'; ctx.fillText(c, x + COLS[k] / 2, y + 32); } x += COLS[k]; });
@@ -25977,9 +25978,12 @@ function gerarImagem() {
         ctx.font = '500 17px ' + F1; ctx.fillStyle = '#fff';
         ctx.fillText(l.cat === 'pub' ? 'Soberano' : (l.rat || '—'), cx + COLS[2] / 2, y + 40); cx += COLS[2];
         ctx.fillText(fmtData(l.venc), cx + COLS[3] / 2, y + 40); cx += COLS[3];
-        ctx.fillText(l.tmin || '—', cx + COLS[4] / 2, y + 40); cx += COLS[4];
-        ctx.font = '700 19px ' + F1; ctx.fillStyle = OURO;
-        ctx.fillText(l.tmax || '—', cx + COLS[5] / 2, y + 40);
+        if (mod === 'min') { ctx.font = '700 19px ' + F1; ctx.fillStyle = OURO; ctx.fillText(l.tmin || '—', cx + COLS[4] / 2, y + 40); }
+        else {
+          if (mod === 'ambas') { ctx.fillText(l.tmin || '—', cx + COLS[4] / 2, y + 40); cx += COLS[4]; }
+          ctx.font = '700 19px ' + F1; ctx.fillStyle = OURO;
+          ctx.fillText(l.tmax || '—', cx + COLS[mod === 'ambas' ? 5 : 4] / 2, y + 40);
+        }
         y += RH;
       });
     });
