@@ -25444,6 +25444,11 @@ table.tb tbody tr.grp td{background:#F1F1F1;font-weight:700;text-align:left;font
 .th-tip-box b{display:block;margin-bottom:4px;font-size:12.5px;}
 .mais{display:flex;justify-content:center;margin:16px 0;}
 .nota{font-size:12px;color:var(--ink-soft);line-height:1.6;margin-top:16px;max-width:1100px;}
+.exc-lista{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 16px;}
+.modal-box{background:#fff;border-radius:var(--radius);padding:18px;max-width:960px;width:100%;}
+.modal-box img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line);}
+.modal-bar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap;}
 .vazio{padding:30px;text-align:center;color:var(--ink-soft);font-size:13px;}
 </style>
 </head>
@@ -25489,12 +25494,16 @@ table.tb tbody tr.grp td{background:#F1F1F1;font-weight:700;text-align:left;font
           <label class="marca"><input type="checkbox" id="f-semrating"> Incluir ativos sem rating</label></div>
         <div class="fg" id="g-cred" hidden><label class="rot" for="f-cred">Análise de crédito da casa</label>
           <select class="in" id="f-cred"><option value="">Todos</option><option value="ok">Somente aprovados</option><option value="semnao">Excluir reprovados</option></select></div>
+        <div class="fg"><label class="rot" for="f-exc">Excluir emissores</label>
+          <div class="par"><input class="in" type="text" id="f-exc" placeholder="Ex.: Banco Digimais" autocomplete="off" style="width:100%"><button type="button" class="btn" id="btn-exc">Excluir</button></div>
+          <div class="exc-lista" id="exc-lista"></div></div>
         <div class="fg"><label class="rot" for="f-busca">Buscar ativo ou emissor</label>
           <input class="in" type="text" id="f-busca" placeholder="Ex.: Banco XP, Sabesp, NTN-B" autocomplete="off"></div>
       </div>
       <div class="barra">
         <button type="button" class="btn" id="btn-limpar">Limpar filtros</button>
         <button type="button" class="btn" id="btn-excel">⬇ Exportar Excel</button>
+        <span style="display:inline-flex;gap:8px;align-items:center;"><select class="in" id="img-n" style="width:auto;"><option value="3">3 por indexador</option><option value="5" selected>5 por indexador</option><option value="8">8 por indexador</option><option value="10">10 por indexador</option></select><button type="button" class="btn btn-primary" id="btn-img">🖼 Gerar imagem</button></span>
         <span style="font-size:12.5px;color:var(--ink-soft);" id="contagem"></span>
       </div>
     </div>
@@ -25745,6 +25754,7 @@ function iniciarFiltros(manter) {
 }
 function passa(l) {
   var f = F;
+  if (EXC.length && l.cat !== 'pub') { var tx = compacto(l.emis + ' ' + l.nome); if (EXC.some(function (t) { return tx.indexOf(t) !== -1; })) return false; }
   if (Object.keys(f.cat).some(function (k) { return f.cat[k]; }) && !f.cat[l.cat]) return false;
   if (Object.keys(f.idx).some(function (k) { return f.idx[k]; }) && !f.idx[l.idx]) return false;
   if (Object.keys(f.tok).some(function (k) { return f.tok[k]; }) && !f.tok[l.tok]) return false;
@@ -25883,6 +25893,108 @@ function exportar() {
   XLSX.writeFile(wb, 'oportunidades-renda-fixa.xlsx');
 }
 
+
+// ── Exclusão de emissores ──
+var EXC = [], EXC_RAW = [];
+function recalcExc() { EXC = EXC_RAW.map(compacto).filter(Boolean); }
+function salvarExc() { try { localStorage.setItem('rf-oport-exc', JSON.stringify(EXC_RAW)); } catch (e) {} }
+function restaurarExc() {
+  try { var j = JSON.parse(localStorage.getItem('rf-oport-exc') || '[]'); if (Array.isArray(j)) EXC_RAW = j.filter(function (x) { return typeof x === 'string' && x; }); } catch (e) {}
+  recalcExc();
+}
+function desenharExc() {
+  document.getElementById('exc-lista').innerHTML = EXC_RAW.map(function (t, i) { return '<button type="button" class="chip on" data-exc="' + i + '" title="Remover da exclusão">' + esc(t) + ' ✕</button>'; }).join('');
+}
+function addExc() {
+  var el = document.getElementById('f-exc');
+  el.value.split(',').forEach(function (v) { v = v.trim(); if (v && EXC_RAW.indexOf(v) === -1) EXC_RAW.push(v); });
+  el.value = ''; recalcExc(); salvarExc(); desenharExc(); LIM = 200; desenhar();
+}
+
+// ── Imagem dos melhores ativos ──
+var ROT_CURTO = { pct: '% CDI', cdim: 'CDI +', pre: 'Pré-fixado', ipca: 'IPC-A', igpm: 'IGP-M', lft: 'Selic', outro: 'Outros' };
+function quebra(ctx, t, max, n) {
+  var p = String(t).split(' '), ls = [], l = '';
+  p.forEach(function (w) { var x = l ? l + ' ' + w : w; if (ctx.measureText(x).width > max && l) { ls.push(l); l = w; } else l = x; });
+  if (l) ls.push(l);
+  if (ls.length > n) { ls = ls.slice(0, n); ls[n - 1] = ls[n - 1].replace(/.{0,2}$/, '') + '…'; }
+  return ls;
+}
+function gerarImagem() {
+  var lista = todas().filter(passa), n = Number(document.getElementById('img-n').value) || 5, grupos = [];
+  ORD_IDX.forEach(function (i) {
+    var g = lista.filter(function (l) { return l.idx === i && l.eq !== null; }).sort(porEq).slice(0, n);
+    if (g.length) grupos.push([i, g]);
+  });
+  if (!grupos.length) { alert('Nenhum ativo atende aos filtros selecionados.'); return; }
+  var W = 1200, M = 30, COLS = [380, 170, 100, 150, 160, 180], RH = 66, SH = 46, HH = 140, TH = 50, FH = 100;
+  var H = HH + TH + grupos.reduce(function (a, g) { return a + SH + g[1].length * RH; }, 0) + FH;
+  var OURO = '#D4AF37', cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var ctx = cv.getContext('2d');
+  var fontes = [document.fonts.load('700 30px Inter'), document.fonts.load('400 20px Inter')];
+  Promise.all(fontes).catch(function () {}).then(function () {
+    var F1 = 'Inter, Segoe UI, Arial, sans-serif';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.font = '700 54px ' + F1; ctx.fillStyle = '#fff';
+    var t1 = 'Oportunidades ';
+    ctx.fillText(t1, M, 70);
+    var w1 = ctx.measureText(t1).width;
+    ctx.fillStyle = OURO; ctx.fillText('do Dia', M + w1, 70);
+    ctx.font = '500 28px ' + F1; ctx.fillStyle = '#fff';
+    ctx.fillText('Renda Fixa — ' + new Date().toLocaleDateString('pt-BR'), M, 114);
+    ctx.font = '700 22px ' + F1; ctx.fillStyle = OURO; ctx.textAlign = 'right';
+    ctx.fillText('Faragacci Investimentos', W - M, 70);
+    ctx.textAlign = 'left';
+    var y = HH, x0 = M, tw = W - 2 * M;
+    ctx.fillStyle = OURO; ctx.fillRect(x0, y, tw, TH);
+    var cab = ['Ativo', 'Indexador', 'Rating', 'Vencimento', 'Tax. Mín.', 'Tax. Máx.'];
+    ctx.fillStyle = '#000'; ctx.font = '700 19px ' + F1;
+    var x = x0;
+    cab.forEach(function (c, k) { if (k === 0) { ctx.textAlign = 'left'; ctx.fillText(c, x + 16, y + 32); } else { ctx.textAlign = 'center'; ctx.fillText(c, x + COLS[k] / 2, y + 32); } x += COLS[k]; });
+    y += TH;
+    grupos.forEach(function (g) {
+      ctx.fillStyle = '#2b2b2b'; ctx.fillRect(x0, y, tw, SH);
+      ctx.fillStyle = OURO; ctx.font = '700 21px ' + F1; ctx.textAlign = 'left';
+      ctx.fillText(ROT_IDX[g[0]].toUpperCase(), x0 + 16, y + 31);
+      y += SH;
+      g[1].forEach(function (l, r) {
+        ctx.fillStyle = r % 2 ? '#1c1c1c' : '#121212'; ctx.fillRect(x0, y, tw, RH);
+        ctx.fillStyle = '#333'; ctx.fillRect(x0, y + RH - 1, tw, 1);
+        var cx = x0;
+        ctx.font = '500 17px ' + F1; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+        var ls = quebra(ctx, l.nome, COLS[0] - 28, 2), oy = ls.length > 1 ? y + 28 : y + 40;
+        ls.forEach(function (tl, q) { ctx.fillText(tl, cx + 16, oy + q * 21); });
+        cx += COLS[0];
+        ctx.textAlign = 'center';
+        ctx.font = '500 17px ' + F1; ctx.fillStyle = '#fff';
+        if (l.isento) { ctx.fillText(ROT_CURTO[l.idx], cx + COLS[1] / 2, y + 29); ctx.font = '500 13px ' + F1; ctx.fillStyle = OURO; ctx.fillText('Isento de IR', cx + COLS[1] / 2, y + 49); }
+        else ctx.fillText(ROT_CURTO[l.idx], cx + COLS[1] / 2, y + 40);
+        cx += COLS[1];
+        ctx.font = '500 17px ' + F1; ctx.fillStyle = '#fff';
+        ctx.fillText(l.cat === 'pub' ? 'Soberano' : (l.rat || '—'), cx + COLS[2] / 2, y + 40); cx += COLS[2];
+        ctx.fillText(fmtData(l.venc), cx + COLS[3] / 2, y + 40); cx += COLS[3];
+        ctx.fillText(l.tmin || '—', cx + COLS[4] / 2, y + 40); cx += COLS[4];
+        ctx.font = '700 19px ' + F1; ctx.fillStyle = OURO;
+        ctx.fillText(l.tmax || '—', cx + COLS[5] / 2, y + 40);
+        y += RH;
+      });
+    });
+    ctx.fillStyle = '#9A9A9A'; ctx.font = '400 14px ' + F1; ctx.textAlign = 'left';
+    ctx.fillText('Taxas indicativas, sujeitas à disponibilidade e ao volume. Confirme as condições na plataforma antes de ofertar.', M, y + 40);
+    ctx.fillText('Rentabilidade passada não garante rentabilidade futura. Ativos de crédito privado e bancário estão sujeitos ao risco de crédito do emissor.', M, y + 62);
+    mostrarImagem(cv);
+  });
+}
+function mostrarImagem(cv) {
+  var url = cv.toDataURL('image/png'), m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = '<div class="modal-box"><div class="modal-bar"><a class="btn btn-primary" id="img-baixar" download="oportunidades-renda-fixa-' + new Date().toISOString().slice(0, 10) + '.png" href="' + url + '">⬇ Baixar imagem (PNG)</a><button type="button" class="btn" id="img-fechar">Fechar</button></div><img alt="Oportunidades de renda fixa do dia" src="' + url + '"></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click', function (e) { if (e.target === m || e.target.id === 'img-fechar') document.body.removeChild(m); });
+}
+
 // ── Eventos ──
 document.getElementById('arq').addEventListener('change', function (e) { receber(e.target.files); e.target.value = ''; });
 var zona = document.getElementById('zona');
@@ -25902,9 +26014,15 @@ ligar('f-trib', 'trib'); ligar('f-juros', 'juros'); ligar('f-rating', 'rating');
 ligar('f-pmin', 'pmin', 'input'); ligar('f-pmax', 'pmax', 'input'); ligar('f-busca', 'busca', 'input');
 document.getElementById('btn-limpar').addEventListener('click', function () { F = novoFiltro(); iniciarFiltros(true); LIM = 200; ORDEM = { k: 'grupo', d: -1 }; desenhar(); });
 document.getElementById('btn-excel').addEventListener('click', exportar);
+document.getElementById('btn-img').addEventListener('click', gerarImagem);
+document.getElementById('btn-exc').addEventListener('click', addExc);
+document.getElementById('f-exc').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addExc(); } });
+document.getElementById('exc-lista').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-exc]') : null; if (!b) return; EXC_RAW.splice(Number(b.getAttribute('data-exc')), 1); recalcExc(); salvarExc(); desenharExc(); LIM = 200; desenhar(); });
 document.getElementById('btn-mais').addEventListener('click', function () { LIM += 300; desenhar(); });
 
 restaurar();
+restaurarExc();
+desenharExc();
 iniciarFiltros(false);
 desenharSlots();
 desenhar();
