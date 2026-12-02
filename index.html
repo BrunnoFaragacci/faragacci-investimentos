@@ -25481,7 +25481,8 @@ table.tb tbody tr.grp td{background:#F1F1F1;font-weight:700;text-align:left;font
           <select class="in" id="f-trib"><option value="">Isentos e tributados</option><option value="S">Somente isentos de IR</option><option value="N">Somente tributados</option></select></div>
         <div class="fg"><label class="rot" for="f-juros">Pagamento de juros</label>
           <select class="in" id="f-juros"><option value="">Qualquer</option><option value="per">Periódico (mensal a anual)</option><option value="venc">Somente no vencimento</option></select></div>
-        <div class="fg"><span class="rot">Prazo até o vencimento (anos)</span>
+        <div class="fg"><span class="rot">Vencimento</span><div class="chips" id="f-ven"></div></div>
+        <div class="fg"><span class="rot">Prazo personalizado (anos)</span>
           <div class="par"><input class="in" type="text" inputmode="decimal" id="f-pmin" placeholder="mínimo" autocomplete="off"><span>a</span><input class="in" type="text" inputmode="decimal" id="f-pmax" placeholder="máximo" autocomplete="off"></div></div>
         <div class="fg"><label class="rot" for="f-rating">Rating mínimo</label>
           <select class="in" id="f-rating"></select>
@@ -25718,7 +25719,7 @@ function carregarCriterios() {
 }
 
 // ── Filtros ──
-function novoFiltro() { return { cat: {}, idx: {}, tok: {}, pub: { geral: true }, trib: '', juros: '', pmin: '', pmax: '', rating: '', semrating: false, cred: '', busca: '' }; }
+function novoFiltro() { return { cat: {}, idx: {}, tok: {}, pub: { geral: true }, ven: {}, trib: '', juros: '', pmin: '', pmax: '', rating: '', semrating: false, cred: '', busca: '' }; }
 function chips(id, grupo, itens) {
   document.getElementById(id).innerHTML = itens.map(function (it) {
     return '<button type="button" class="chip' + (F[grupo][it[0]] ? ' on' : '') + '" data-g="' + grupo + '" data-v="' + esc(it[0]) + '">' + esc(it[1]) + '</button>';
@@ -25733,6 +25734,7 @@ function iniciarFiltros(manter) {
   t.forEach(function (l) { toks[l.tok] = (toks[l.tok] || 0) + 1; });
   var tokL = Object.keys(toks).sort(function (a, b) { return toks[b] - toks[a]; }).map(function (k) { return [k, k]; });
   chips('f-cat', 'cat', cats); chips('f-idx', 'idx', idxs); chips('f-tok', 'tok', tokL);
+  chips('f-ven', 'ven', [['1', 'Até 1 ano'], ['2', '1 a 2 anos'], ['3', '2 a 3 anos'], ['4', '3 a 4 anos'], ['5', '4 a 5 anos'], ['6', 'Acima de 5 anos']]);
   chips('f-pub', 'pub', [['geral', ROT_PUB.geral], ['qual', ROT_PUB.qual], ['prof', ROT_PUB.prof]]);
   var sel = document.getElementById('f-rating');
   sel.innerHTML = '<option value="">Qualquer rating</option>' + ESCALA.slice(0, 11).map(function (r, i) { return '<option value="' + i + '">' + r + ' ou superior</option>'; }).join('');
@@ -25750,6 +25752,10 @@ function passa(l) {
   if (f.trib && (l.isento ? 'S' : 'N') !== f.trib) return false;
   if (f.juros) { var per = !!l.juros && !/^venc/i.test(l.juros); if ((f.juros === 'per') !== per) return false; }
   var anos = l.venc ? (l.venc - HOJE) / (365.25 * DIA) : null;
+  if (Object.keys(f.ven).some(function (k) { return f.ven[k]; })) {
+    var fx = anos === null ? '' : String(Math.min(6, Math.max(1, Math.ceil(anos))));
+    if (!f.ven[fx]) return false;
+  }
   var pmin = num(f.pmin), pmax = num(f.pmax);
   if (pmin !== null && (anos === null || anos < pmin)) return false;
   if (pmax !== null && (anos === null || anos > pmax)) return false;
