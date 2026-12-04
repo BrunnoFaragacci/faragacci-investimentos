@@ -17725,7 +17725,7 @@ function dgSlide(o) {
   return '<section class="slide" data-sub="' + esc(o.sub) + '"><header class="topo"><span>Assessoria de investimentos</span><span class="logo"><i>FI</i><b>Faragacci Investimentos</b></span></header>' +
     '<h1>DIAGNÓSTICO</h1><h2>' + esc(o.sub) + '</h2>' + (o.resumo ? '<p class="resumo">' + o.resumo + '</p>' : '') +
     '<div class="corpo">' + o.corpo + '</div>' + (o.seguinte ? '<p class="seguinte">A seguir: ' + esc(o.seguinte) + '</p>' : '') +
-    '<footer class="rodape"><span>' + esc(o.cliente) + ' · ' + fmtRS(o.tot) + ' · ' + esc(o.perfil) + '</span><span>Faragacci Investimentos · ' + o.data + ' · página @@N@@ de @@T@@</span></footer></section>';
+    '<footer class="rodape"><span>' + esc(o.cliente) + ' · ' + fmtRS(o.tot) + (o.perfil ? ' · ' + esc(o.perfil) : '') + '</span><span>Faragacci Investimentos · ' + o.data + ' · página @@N@@ de @@T@@</span></footer></section>';
 }
 function dgSecao(t, dir) { return '<div class="sec"><span><i></i>' + esc(t) + '</span>' + (dir ? '<em>' + esc(dir) + '</em>' : '') + '</div>'; }
 function dgMi(v) {
@@ -17813,7 +17813,47 @@ function dgTabelaFundos(arr, tot) {
   if (linhas.some(function (l) { return l.r12 === null || l.r24 === null; })) notas.push('— indica período sem histórico disponível. Rentabilidade passada não representa garantia de resultados futuros.');
   return h + (notas.length ? '<p class="nt">' + notas.join(' ') + '</p>' : '');
 }
-// Backtest do diagnóstico: carteira atual x mesma alocação em ETFs x alocação-alvo do perfil em ETFs (12 meses, cotações mensais da B3)
+// CDI mensal (Banco Central, série 4391), usado no backtest do diagnóstico
+function carregarCDI() {
+  if (BT.cdi) return Promise.resolve();
+  if (BT.cdiPromessa) return BT.cdiPromessa;
+  var h = new Date(), fimTxt = ('0' + h.getDate()).slice(-2) + '/' + ('0' + (h.getMonth() + 1)).slice(-2) + '/' + h.getFullYear();
+  BT.cdiPromessa = fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4391/dados?formato=json&dataInicial=01/01/' + (h.getFullYear() - 8) + '&dataFinal=' + fimTxt)
+    .then(function (r) { return r.json(); }).then(function (lista) {
+      var mp = {};
+      lista.forEach(function (x) { mp[Number(x.data.slice(6)) * 100 + Number(x.data.slice(3, 5))] = Number(x.valor); });
+      BT.cdi = mp;
+    }).catch(function () {}).then(function () { BT.cdiPromessa = null; });
+  return BT.cdiPromessa;
+}
+// índice acumulado do CDI (base 100 no primeiro mês); null se faltar algum mês
+function idxCdiBT(meses) {
+  if (!BT.cdi) return null;
+  var idx = [100];
+  for (var i = 1; i < meses.length; i++) {
+    var r = BT.cdi[meses[i]];
+    if (typeof r !== 'number' || isNaN(r)) return null;
+    idx.push(idx[i - 1] * (1 + r / 100));
+  }
+  return idx;
+}
+// retorno de ponta a ponta em prazo longo: o que importa são as cotações inicial e final; falhas no meio do período
+// não alteram o acumulado, mas ponta parada ou salto incompatível (desdobramento sem ajuste) invalidam a série
+function retLongoBT(sym, m, grupo) {
+  var n = m.length - 1, ini = fechBT(sym, m[0]), fim = fechBT(sym, m[n]);
+  if (!ini || !fim) return null;
+  var depois = fechBT(sym, m[1]), antes = fechBT(sym, m[n - 1]);
+  if (!depois || !antes || Math.abs(depois / ini - 1) < 1e-9 || Math.abs(fim / antes - 1) < 1e-9) return null;
+  var lim = grupo === 'Renda fixa' ? 0.15 : (grupo === 'Alternativos' ? 0.6 : 0.35), ant = ini;
+  for (var i = 1; i <= n; i++) {
+    var v = fechBT(sym, m[i]);
+    if (!v) continue;
+    if (Math.abs(v / ant - 1) > lim) return null;
+    ant = v;
+  }
+  return (fim / ini - 1) * 100;
+}
+// Backtest do diagnóstico: carteira atual x mesma alocação em ETFs x CDI (12 meses, 2 anos e 5 anos)
 function dgBacktest() {
   if (!Object.keys(BT.dados).length) return null;
   var antes = ST.btPer, B = null;
@@ -17821,29 +17861,56 @@ function dgBacktest() {
   try { B = construirBT(); } catch (e) { B = null; }
   ST.btPer = antes;
   if (!B || !B.atual) return null;
-  var at = B.real || B.atual, pf = B.perfil, ca = B.etfsCart && B.etfsCart.nEtf ? B.etfsCart : null, sug = pf || ca, N = B.N;
-  if (!sug) return null;
-  var nomePerfil = R.matriz.perfis[perfilAtualIdx()].nome, rotSug = pf ? nomePerfil + ' em ETFs' : 'Mesma alocação em ETFs';
-  var lf = B.etfs.filter(function (e) { return e.rot === 'LFTS11' && e.idx; })[0];
-  var rotAt = B.real ? 'Carteira atual (XPerformance)' : 'Carteira atual';
-  var linhas = [{ rot: rotAt, idx: at.idx, cor: '#9A9A9A', larg: 2.8 }];
-  if (ca && pf) linhas.push({ rot: 'Mesma alocação em ETFs', idx: ca.idx, cor: '#3D3936', larg: 2.2, tr: '7 4' });
-  linhas.push({ rot: rotSug, idx: sug.idx, cor: '#BC863E', larg: 3.4 });
-  if (lf) linhas.push({ rot: 'Tesouro Selic (LFTS11)', idx: lf.idx, cor: '#BFBFBF', larg: 1.8, tr: '2 3' });
+  var at = B.real || B.atual, ca = B.etfsCart && B.etfsCart.nEtf ? B.etfsCart : null, N = B.N, fim = B.meses[N];
+  function janela(n) { var m = []; for (var i = n; i >= 0; i--) m.push(mesMaisBT(fim, -i)); return m; }
+  function retCdi(n) { var i = idxCdiBT(janela(n)); return i ? i[n] - 100 : null; }
+  // carteira atual: série mensal do relatório; sem a série completa, o acumulado informado para o período
+  function retCarteira(n) {
+    if (n === 12) return at.m.ret;
+    if (!D || D.vazia || D.semRent) return null;
+    var mp = {}, acum = 1, m = janela(n), ok = true;
+    (D.evol || []).forEach(function (e) { mp[e.ano * 100 + e.mes] = e.rent; });
+    for (var i = 1; i <= n; i++) { var r = mp[m[i]]; if (typeof r !== 'number' || isNaN(r)) { ok = false; break; } acum *= 1 + r / 100; }
+    if (ok) return (acum - 1) * 100;
+    var k = n === 24 && D.kpi && D.kpi.per ? D.kpi.per.m24 : null;
+    return k && typeof k.rent === 'number' ? k.rent : null;
+  }
+  // mesma composição em ETFs nos prazos longos: classes sem ETF e o LFTS11 sem histórico seguem o CDI
+  var semHist = [];
+  function retEtfs(n) {
+    if (!ca) return null;
+    if (n === 12) return ca.m.ret;
+    var m = janela(n), cdi = retCdi(n), total = 0, peso = 0, falta = false;
+    ca.comp.forEach(function (c) {
+      var sim = c.rot.split(' ')[0], etf = ETFS_BT.filter(function (e) { return e.s === sim; })[0], ret = null;
+      if (etf && c.rot.indexOf('(mantida)') === -1) {
+        ret = retLongoBT(sim + '.SA', m, etf.g);
+        if (ret === null && sim === 'LFTS11') ret = cdi;
+        else if (ret === null && semHist.indexOf(sim) === -1) semHist.push(sim);
+      } else ret = cdi;
+      if (ret === null) falta = true; else { total += c.peso * ret; peso += c.peso; }
+    });
+    return falta || peso <= 0 ? null : total / peso;
+  }
+  var periodos = [['12 meses', 12], ['2 anos', 24], ['5 anos', 60]].map(function (x) { return { rot: x[0], atual: retCarteira(x[1]), etfs: retEtfs(x[1]), cdi: retCdi(x[1]) }; });
+  var cdiIdx = idxCdiBT(B.meses);
+  var linhas = [{ rot: B.real ? 'Carteira atual (XPerformance)' : 'Carteira atual', idx: at.idx, cor: '#9A9A9A', larg: 2.8 }];
+  if (ca) linhas.push({ rot: 'Mesma alocação em ETFs', idx: ca.idx, cor: '#BC863E', larg: 3.4 });
+  if (cdiIdx) linhas.push({ rot: 'CDI', idx: cdiIdx, cor: '#3D3936', larg: 1.8, tr: '2 3' });
   var leg = '<div class="leg-lin">' + linhas.map(function (l) { return '<span><i style="background:' + l.cor + '"></i>' + esc(l.rot) + '</span>'; }).join('') + '</div>';
-  var cols = [['Carteira atual', at.m]];
-  if (ca && pf) cols.push(['Mesma alocação em ETFs', ca.m]);
-  cols.push([rotSug, sug.m]);
-  function lin(r, f) { return '<tr><td class="e">' + r + '</td>' + cols.map(function (c, i) { return '<td' + (i === cols.length - 1 ? ' class="b"' : '') + '>' + f(c[1]) + '</td>'; }).join('') + '</tr>'; }
-  var dif = (sug.m.ret - at.m.ret) / 100 * R.total;
-  var tabR = '<table class="tab-dg"><thead><tr><th class="e">Indicador</th>' + cols.map(function (c) { return '<th>' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-    lin('Retorno', function (m) { return fmtP(m.ret, 1); }) + lin('Ao ano', function (m) { return fmtP(m.aa, 1); }) +
-    lin('Volatilidade', function (m) { return m.vol === null ? '—' : fmtP(m.vol, 1); }) + lin('Queda máx.', function (m) { return fmtP(m.mdd, 1); }) +
-    '<tr class="sub"><td class="e" colspan="' + cols.length + '"><b>Diferença em R$ sobre o patrimônio de ' + esc(fmtRS(R.total)) + '</b></td><td><b>' + (dif >= 0 ? '+' : '-') + esc(fmtRS(Math.abs(dif))) + '</b></td></tr></tbody></table>';
-  var tabC = '<table class="tab-dg"><thead><tr><th class="e">Composição · ' + esc(rotSug) + '</th><th>Peso</th></tr></thead><tbody>' + sug.comp.slice(0, 5).map(function (c) { return '<tr><td class="e">' + esc(c.rot) + '</td><td>' + fmtP(c.peso * 100, 1) + '</td></tr>'; }).join('') + '</tbody></table>';
-  var corpo = '<div class="duas"><div>' + dgSecao('Evolução de 100 investidos · ' + fmtMesBT(B.meses[0], true) + ' a ' + fmtMesBT(B.meses[N], true)) + leg + svgLinhasBT(B.meses, linhas).replace('<svg ', '<svg class="graf-dg larga" ') + '</div><div>' + dgSecao('Resultado no período') + tabR + '<div style="height:3mm"></div>' + tabC + '</div></div>' +
-    '<p class="nt">Cotações mensais de fechamento dos ETFs (Yahoo Finance), sem proventos, impostos, custos e rebalanceamento. Carteira atual conforme o XPerformance. Classes sem ETF usam o Tesouro Selic (LFTS11). Rentabilidade passada não garante resultados futuros.</p>';
-  var resumo = 'Em 12 meses, até ' + fmtMesLongoBT(B.meses[N]) + ', a carteira atual rendeu ' + dgPct(at.m.ret, 1) + '; ' + (pf ? 'a alocação-alvo do ' + esc(nomePerfil) + ' implementada em ETFs' : 'a mesma alocação implementada em ETFs') + ' teria rendido ' + dgPct(sug.m.ret, 1) + '.';
+  function pc(v) { return v === null || v === undefined ? '—' : fmtP(v, 1); }
+  var p12 = periodos[0], dif = ca ? (ca.m.ret - at.m.ret) / 100 * R.total : null;
+  var tabR = '<table class="tab-dg"><thead><tr><th class="e">Período</th><th>Carteira atual</th>' + (ca ? '<th>Mesma alocação em ETFs</th>' : '') + '<th>CDI</th></tr></thead><tbody>' +
+    periodos.map(function (p) { return '<tr><td class="e">' + p.rot + '</td><td>' + pc(p.atual) + '</td>' + (ca ? '<td class="b">' + pc(p.etfs) + '</td>' : '') + '<td>' + pc(p.cdi) + '</td></tr>'; }).join('') +
+    (ca ? '<tr class="sub"><td class="e" colspan="2"><b>Diferença em R$ em 12 meses, sobre ' + esc(fmtRS(R.total)) + '</b></td><td><b>' + (dif >= 0 ? '+' : '-') + esc(fmtRS(Math.abs(dif))) + '</b></td><td></td></tr>' : '') + '</tbody></table>';
+  var tabC = ca ? '<table class="tab-dg"><thead><tr><th class="e">Composição · mesma alocação em ETFs</th><th>Peso</th></tr></thead><tbody>' + ca.comp.slice(0, 6).map(function (c) { return '<tr><td class="e">' + esc(c.rot) + '</td><td>' + fmtP(c.peso * 100, 1) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+  var notas = 'Retornos acumulados até ' + fmtMesLongoBT(fim) + '. ETFs: cotações mensais (Yahoo Finance), sem proventos, impostos, custos e rebalanceamento. CDI: Banco Central. Nos prazos de 2 e 5 anos, a composição atual é mantida, e as parcelas sem ETF (e o LFTS11, quando sem histórico) seguem o CDI. “—” indica histórico indisponível' + (semHist.length ? ' (' + semHist.join(', ') + ')' : '') + '. Rentabilidade passada não garante resultados futuros.';
+  var corpo = '<div class="duas"><div>' + dgSecao('Evolução de 100 investidos · ' + fmtMesBT(B.meses[0], true) + ' a ' + fmtMesBT(fim, true)) + leg + svgLinhasBT(B.meses, linhas).replace('<svg ', '<svg class="graf-dg larga" ') + '</div><div>' + dgSecao('Rentabilidade acumulada') + tabR + '<div style="height:3mm"></div>' + tabC + '</div></div>' +
+    '<p class="nt">' + esc(notas) + '</p>';
+  var partes = ['a carteira atual rendeu ' + dgPct(at.m.ret, 1)];
+  if (ca) partes.push('a mesma alocação em ETFs, ' + dgPct(ca.m.ret, 1));
+  if (p12.cdi !== null) partes.push('o CDI, ' + dgPct(p12.cdi, 1));
+  var resumo = 'Em 12 meses, até ' + fmtMesLongoBT(fim) + ', ' + partes.join('; ') + '.';
   return { resumo: resumo, corpo: corpo };
 }
 function dgSlides(d) {
@@ -18130,7 +18197,7 @@ function dgSlides(d) {
 
   // backtest da carteira de ETFs
   var btSl = null; try { btSl = dgBacktest(); } catch (eBt) { btSl = null; }
-  if (btSl) add('BACKTEST DA CARTEIRA DE ETFS', btSl.resumo, btSl.corpo, 'o resumo do diagnóstico.');
+  if (btSl) S.push(dgSlide({ sub: 'BACKTEST DA CARTEIRA DE ETFS', resumo: btSl.resumo, corpo: btSl.corpo, seguinte: 'o resumo do diagnóstico.', cliente: base.cliente, tot: base.tot, perfil: '', data: base.data }));
 
   // resumo do diagnóstico (pontos de atenção)
   var al = R.alertas || [], nAlto = al.filter(function (a) { return a.n === 'alto'; }).length, nMed = al.filter(function (a) { return a.n === 'medio'; }).length;
@@ -18274,10 +18341,10 @@ function dgRotulo(k) {
 }
 function abrirDiagnostico(jaConsultou) {
   if (!D || !R) { alert('Carregue a carteira antes de gerar o diagnóstico.'); return; }
-  if (jaConsultou !== true && (R12_PEND || pendentesR12().length || simbolosBT().some(function (x) { return !BT.tentados[x]; }))) {
+  if (jaConsultou !== true && (R12_PEND || pendentesR12().length || !BT.cdi || simbolosBT().some(function (x) { return !BT.tentados[x]; }))) {
     var btD = document.getElementById('btn-diagnostico'), rotuloD = btD.textContent;
     btD.disabled = true; btD.textContent = 'Consultando rentabilidades…';
-    Promise.all([carregarR12(), carregarBacktest()]).then(function () { btD.disabled = false; btD.textContent = rotuloD; abrirDiagnostico(true); });
+    Promise.all([carregarR12(), carregarBacktest(), carregarCDI()]).then(function () { btD.disabled = false; btD.textContent = rotuloD; abrirDiagnostico(true); });
     return;
   }
   var d = dgDados(), slides = dgSlides(d), grupos = [], porChave = {}, fora = [];
