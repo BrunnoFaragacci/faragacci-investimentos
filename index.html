@@ -16187,7 +16187,7 @@ function lerRelatorio(brutas) {
 
 // ── Análise ──
 var LIQ = [
-  { k: 'd0', r: 'D+0 (liquidez imediata)' }, { k: 'bolsa', r: 'D+2 (bolsa)' }, { k: 'fundo', r: 'Fundos abertos (D+1 a D+30)' },
+  { k: 'd0', r: 'D+0 (liquidez imediata)' }, { k: 'd1', r: 'D+1 (títulos públicos)' }, { k: 'bolsa', r: 'D+2 (bolsa)' }, { k: 'fundo', r: 'Fundos abertos (D+1 a D+30)' },
   { k: 'venc', r: 'No vencimento (renda fixa)' }, { k: 'sem', r: 'Sem liquidez diária' }
 ];
 var TRIB = [
@@ -16231,13 +16231,23 @@ function rotuloInstrumento(p) {
   if (p.tipo === 'rf') return p.publico ? 'Título público (' + (p.papel || 'Tesouro') + ')' : (/^(CRA|CRI|DEB)/.test(p.papel || '') ? 'Crédito privado (' : 'Crédito bancário (') + (p.papel || 'RF') + ')';
   return 'Fundo de investimento';
 }
+// título do Tesouro Direto (não se aplica a fundos) e, entre eles, o Tesouro Selic
+function ehTituloPublico(p) {
+  if (p.tipo === 'outro') return p.instr === 'Tesouro Direto';
+  if (p.tipo !== 'rf') return false;
+  var ini = ['NTN', 'LTN', 'LFT', 'TESOURO'], nome = String(p.nome || '').toUpperCase(), papel = String(p.papel || '').toUpperCase();
+  return !!p.publico || ini.some(function (x) { return nome.indexOf(x) === 0 || papel.indexOf(x) === 0; });
+}
+function ehTesouroSelic(p) { return ehTituloPublico(p) && tzFamilia(p.nome + ' ' + (p.papel || '')) === 'selic'; }
 function classificar(p) {
-  if (p.tipo === 'outro') return { liq: p.liq, trib: p.trib };
+  // o Tesouro Direto recompra os títulos diariamente: Selic com liquidez imediata; os demais, em um dia útil (a preço de mercado)
+  var publico = ehTituloPublico(p) ? (ehTesouroSelic(p) ? 'd0' : 'd1') : '';
+  if (p.tipo === 'outro') return { liq: publico || p.liq, trib: p.trib };
   var up = p.nome.toUpperCase(), liq = 'sem', trib = 'trib';
   if (p.tipo === 'caixa') liq = 'd0';
   else if (p.tipo === 'acao' || p.tipo === 'etf' || p.tipo === 'fii') liq = 'bolsa';
   else if (p.tipo === 'fii_nl' || p.tipo === 'coe') liq = 'sem';
-  else if (p.tipo === 'rf') liq = p.liqFixa || 'venc';
+  else if (p.tipo === 'rf') liq = p.liqFixa || publico || 'venc';
   else if (p.tipo === 'prev') liq = 'fundo';
   else liq = /\\bDI\\b|SIMPLES|REFERENCIADO|SOBERANO|CASH|LIQUIDEZ/.test(up) ? 'd0' : 'fundo';
   if (p.tipo === 'fii' || p.tipo === 'fii_nl') trib = 'fii';
@@ -16333,7 +16343,7 @@ function analisar(d) {
     e.valor += p.saldo; e.papeis[p.papel] = true;
     if (/^(LCA|LCI|LCD|CDB|LC|LF|RDB|LIG)$/.test(p.papel || '')) e.fgc += p.saldo; else e.sem += p.saldo;
   });
-  A.ativos10 = A.itens.filter(function (p) { return p.tipo !== 'caixa' && p.pct > 10; });
+  A.ativos10 = A.itens.filter(function (p) { return p.tipo !== 'caixa' && p.pct > 10 && !ehTesouroSelic(p); });
   A.alertas = montarAlertas(A, d);
   return A;
 }
@@ -16357,13 +16367,15 @@ function montarAlertas(A, d) {
   var pf = A.total > 0 ? fii / A.total * 100 : 0;
   add(pf > 30 ? 'alto' : (pf > 15 ? 'medio' : 'baixo'), 'Fundos imobiliários', fmtP(pf, 1) + ' do patrimônio em fundos imobiliários (' + fmtRS(fii) + '), expostos ao mesmo setor ainda que distribuídos entre diferentes classes no relatório.');
 
-  var d0 = A.total > 0 ? (A.liq.d0 || 0) / A.total * 100 : 0, sem = A.total > 0 ? (A.liq.sem || 0) / A.total * 100 : 0;
-  add(d0 < 5 ? 'alto' : (d0 < 10 ? 'medio' : 'baixo'), 'Liquidez', 'Apenas ' + fmtP(d0, 1) + ' com liquidez imediata (' + fmtRS(A.liq.d0 || 0) + ') e ' + fmtP(sem, 1) + ' em ativos sem liquidez diária.');
+  var vDisp = (A.liq.d0 || 0) + (A.liq.d1 || 0), vPreso = (A.liq.venc || 0) + (A.liq.sem || 0);
+  var disp = A.total > 0 ? vDisp / A.total * 100 : 0, preso = A.total > 0 ? vPreso / A.total * 100 : 0;
+  add(disp < 5 ? 'alto' : (disp < 10 ? 'medio' : 'baixo'), 'Liquidez', (disp < 10 ? 'Apenas ' : '') + fmtP(disp, 1) + ' com liquidez em até um dia útil (' + fmtRS(vDisp) + ') e ' + fmtP(preso, 1) + ' em renda fixa até o vencimento ou sem liquidez diária.');
 
   var n10 = A.ativos10.length, soma10 = soma(A.ativos10, function (p) { return p.pct; });
-  var maior = A.itens.filter(function (p) { return p.tipo !== 'caixa'; })[0];
+  var maior = A.itens.filter(function (p) { return p.tipo !== 'caixa' && !ehTesouroSelic(p); })[0];
+  var pSelic = soma(A.itens.filter(ehTesouroSelic), function (p) { return p.pct; });
   add(n10 >= 3 || (maior && maior.pct > 20) ? 'alto' : (n10 >= 1 ? 'medio' : 'baixo'), 'Concentração por ativo',
-    n10 ? n10 + ' ativo(s) acima de 10% do patrimônio, somando ' + fmtP(soma10, 1) + '. O maior é ' + maior.nome + ', com ' + fmtP(maior.pct, 1) + '.' : 'Nenhum ativo acima de 10% do patrimônio.');
+    (n10 ? (n10 === 1 ? '1 ativo acima' : n10 + ' ativos acima') + ' de 10% do patrimônio, somando ' + fmtP(soma10, 1) + '. O maior é ' + maior.nome + ', com ' + fmtP(maior.pct, 1) + '.' : 'Nenhum ativo acima de 10% do patrimônio' + (pSelic > 10 ? ', desconsiderado o Tesouro Selic (' + fmtP(pSelic, 1) + ')' : '') + '.'));
 
   var acoes = soma(A.itens.filter(function (p) { return p.tipo === 'acao'; }), function (p) { return p.saldo; });
   var pa = A.total > 0 ? acoes / A.total * 100 : 0;
