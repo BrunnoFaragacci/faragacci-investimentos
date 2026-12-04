@@ -15897,6 +15897,7 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
 
   <div class="card" id="area-envio">
     <div class="controles">
+      <div class="campo" style="position:relative;"><label for="busca-cliente">Pesquisar cliente</label><input type="search" id="busca-cliente" placeholder="Digite o nome do cliente" autocomplete="off" disabled><div id="busca-res" hidden style="position:absolute;top:100%;left:0;min-width:100%;max-height:320px;overflow:auto;z-index:50;background:#fff;border:1.5px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);margin-top:4px;"></div></div>
       <div class="campo"><label for="sel-cliente">Cliente cadastrado</label><select id="sel-cliente" disabled><option value="">— sem cliente cadastrado —</option></select></div>
       <div class="campo"><label for="in-cliente">Nome do cliente (opcional, aparece no painel)</label><input type="text" id="in-cliente" placeholder="Ex.: Maria da Silva" autocomplete="off"></div>
     </div>
@@ -16897,6 +16898,8 @@ function renderSelCliente() {
   if (logado) h += '<option value="__novo__">+ Cadastrar novo cliente...</option>';
   sel.innerHTML = h;
   sel.disabled = !logado;
+  var bc = document.getElementById('busca-cliente');
+  if (bc) bc.disabled = !logado;
   sel.value = CLI.id && CLIENTES.some(function (c) { return c.id === CLI.id; }) ? CLI.id : '';
 }
 function carregarClientes() {
@@ -16980,13 +16983,66 @@ function tabelaSalvas(lista) {
   });
   return t + '</tbody></table></div>';
 }
+// ── Pesquisa por nome do cliente (sem diferenciar maiúsculas nem acentos) ──
+function semAcento(t) {
+  return String(t || '').normalize('NFD').split('').filter(function (c) { var n = c.charCodeAt(0); return n < 768 || n > 879; }).join('').toLowerCase().trim();
+}
+function casaNome(texto, busca) {
+  var alvo = semAcento(texto);
+  return semAcento(busca).split(' ').every(function (parte) { return alvo.indexOf(parte) !== -1; });
+}
+function salvasFiltradas() {
+  var filtro = ST.filtroSalvas || '', busca = ST.buscaSalvas || '';
+  return SALVAS.filter(function (x) { return (!filtro || x.cliente_id === filtro) && (!busca || casaNome((x.cliente_nome || '') + ' ' + (x.conta || ''), busca)); });
+}
+function fecharBuscaCliente() { var r = document.getElementById('busca-res'); if (r) { r.hidden = true; r.innerHTML = ''; } }
+function mostrarBuscaCliente() {
+  var campo = document.getElementById('busca-cliente'), res = document.getElementById('busca-res'), t = campo.value;
+  if (!semAcento(t)) { fecharBuscaCliente(); return; }
+  var estilo = 'display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;font-family:inherit;font-size:13px;color:var(--ink);cursor:pointer;';
+  var achados = CLIENTES.filter(function (c) { return casaNome(c.nome, t); }).slice(0, 12);
+  // registros salvos sem cliente cadastrado, encontrados pelo nome informado ou pela conta
+  var avulsos = SALVAS.filter(function (x) { return !x.cliente_id && casaNome((x.cliente_nome || '') + ' ' + (x.conta || ''), t); }).slice(0, 8);
+  var h = achados.map(function (c) { return '<button type="button" data-busca-cli="' + esc(c.id) + '" style="' + estilo + '">' + esc(c.nome) + '</button>'; }).join('') +
+    avulsos.map(function (x) { return '<button type="button" data-busca-reg="' + esc(x.id) + '" style="' + estilo + '">' + esc(x.cliente_nome || x.conta || 'Sem nome') + ' <span style="color:var(--ink-soft);">· carteira salva de ' + fmtDataISO(x.data_ref) + '</span></button>'; }).join('');
+  res.innerHTML = h || '<div style="padding:9px 12px;font-size:13px;color:var(--ink-soft);">Nenhum cliente encontrado.</div>';
+  res.hidden = false;
+}
+function escolherBuscaCliente(botao) {
+  var idCli = botao.getAttribute('data-busca-cli'), idReg = botao.getAttribute('data-busca-reg');
+  document.getElementById('busca-cliente').value = '';
+  fecharBuscaCliente();
+  if (idReg) { abrirRegistro(idReg); return; }
+  var sel = document.getElementById('sel-cliente');
+  sel.value = idCli;
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+document.addEventListener('input', function (ev) {
+  var t = ev.target;
+  if (!t) return;
+  if (t.id === 'busca-cliente') mostrarBuscaCliente();
+  if (t.id === 'busca-salvas') {
+    ST.buscaSalvas = t.value;
+    var tab = document.getElementById('salvas-tabela');
+    if (tab) tab.innerHTML = tabelaSalvas(salvasFiltradas());
+  }
+});
+document.addEventListener('keydown', function (ev) {
+  if (!ev.target || ev.target.id !== 'busca-cliente') return;
+  if (ev.key === 'Escape') fecharBuscaCliente();
+  if (ev.key === 'Enter') { ev.preventDefault(); var b = document.querySelector('#busca-res button'); if (b) escolherBuscaCliente(b); }
+});
+document.addEventListener('click', function (ev) {
+  var alvo = ev.target, b = alvo && alvo.closest ? alvo.closest('#busca-res button') : null;
+  if (b) { escolherBuscaCliente(b); return; }
+  if (alvo && alvo.id !== 'busca-cliente' && !(alvo.closest && alvo.closest('#busca-res'))) fecharBuscaCliente();
+});
 function renderSalvas() {
   var el = document.getElementById('salvas-corpo');
   if (!el) return;
   var filtro = ST.filtroSalvas || '';
   var opts = '<option value="">Todos os clientes</option>' + CLIENTES.map(function (c) { return '<option value="' + esc(c.id) + '"' + (filtro === c.id ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join('');
-  var lista = filtro ? SALVAS.filter(function (x) { return x.cliente_id === filtro; }) : SALVAS;
-  el.innerHTML = '<div class="controles" style="margin-bottom:12px;"><div class="campo"><label for="sel-filtro-salvas">Filtrar por cliente</label><select id="sel-filtro-salvas">' + opts + '</select></div></div>' + tabelaSalvas(lista);
+  el.innerHTML = '<div class="controles" style="margin-bottom:12px;"><div class="campo"><label for="busca-salvas">Pesquisar por nome ou conta</label><input type="search" id="busca-salvas" value="' + esc(ST.buscaSalvas || '') + '" placeholder="Digite o nome do cliente" autocomplete="off"></div><div class="campo"><label for="sel-filtro-salvas">Filtrar por cliente</label><select id="sel-filtro-salvas">' + opts + '</select></div></div><div id="salvas-tabela">' + tabelaSalvas(salvasFiltradas()) + '</div>';
 }
 function abrirSalvas(abrir) {
   var c = document.getElementById('area-salvas');
