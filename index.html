@@ -16929,6 +16929,8 @@ function carregarSalvas() {
     if (D && R && ST.aba === 'hist') render();
   });
 }
+// nome para exibição: sem o número da conta que antecede a barra vertical (ex.: 123456|Maria da Silva)
+function nomeSemConta(n) { var partes = String(n || '').split('|'); return partes[partes.length - 1].trim(); }
 function nomeClienteAtual() { return CLI.id ? CLI.nome : (document.getElementById('in-cliente').value || '').trim(); }
 function salvarCarteira() {
   if (!D || !R || MODO_CLIENTE) return;
@@ -16967,7 +16969,7 @@ function abrirRegistro(id) {
     D.inst = D.inst || INST_PADRAO;
     CLI = r.data.cliente_id ? { id: r.data.cliente_id, nome: r.data.cliente_nome || '' } : { id: '', nome: '' };
     DONO = CLI.id;
-    document.getElementById('in-cliente').value = r.data.cliente_nome || '';
+    document.getElementById('in-cliente').value = nomeSemConta(r.data.cliente_nome);
     renderSelCliente();
     if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else { zerarPerfis(CLI.id); if (CLI.id) carregarPerfilCliente(CLI.id); }
     R = analisar(D); recalcularCredito();
@@ -17089,7 +17091,7 @@ document.addEventListener('change', function (ev) {
         CLIENTES.push(r.data); CLIENTES.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
         CLI = { id: r.data.id, nome: r.data.nome };
         vincularPerfis(CLI.id);
-        document.getElementById('in-cliente').value = CLI.nome;
+        document.getElementById('in-cliente').value = nomeSemConta(CLI.nome);
         lembrarCliente(CLI.id);
         renderSelCliente(); if (D && R) { render(); agendarGravacao(); }
       }).catch(function (e) { alert('Não foi possível cadastrar o cliente: ' + (e && e.message ? e.message : e)); renderSelCliente(); });
@@ -17106,7 +17108,7 @@ document.addEventListener('change', function (ev) {
       CLI = c ? { id: c.id, nome: c.nome } : { id: '', nome: '' };
       vincularPerfis(CLI.id);
       lembrarCliente(c ? c.id : '');
-      if (c) { document.getElementById('in-cliente').value = c.nome; carregarConsolidacaoCliente(c.id, false); }
+      if (c) { document.getElementById('in-cliente').value = nomeSemConta(c.nome); carregarConsolidacaoCliente(c.id, false); }
       else if (!D) document.getElementById('in-cliente').value = '';
       atualizarRotuloCarregar();
       if (D && R) render();
@@ -17755,7 +17757,7 @@ function dgAgrupar(itens, fn) {
 function dgDados() {
   var pi = perfilAtualIdx(), perfis = R.matriz.perfis, tot = R.total;
   var d = { pi: pi, perfil: perfis[pi] ? perfis[pi].nome : 'Perfil', tot: tot, n: R.itens.filter(function (p) { return p.tipo !== 'caixa'; }).length };
-  d.cliente = (document.getElementById('in-cliente').value || '').trim() || (CLI && CLI.nome) || 'Cliente';
+  d.cliente = nomeSemConta(document.getElementById('in-cliente').value || (CLI && CLI.nome)) || 'Cliente';
   d.rotPerfil = perfilSel === null ? d.perfil + ' (mais próximo)' : d.perfil;
   d.ader = 100 - (R.realocar[pi] || 0);
   d.dataExt = dgDataExtenso(R.ref);
@@ -18813,7 +18815,7 @@ function entrarModoCliente(row) {
   MODO_CLIENTE = true;
   document.body.classList.add('modo-cliente');
   CLI = { id: '', nome: row.cliente_nome || '' };
-  document.getElementById('in-cliente').value = row.cliente_nome || '';
+  document.getElementById('in-cliente').value = nomeSemConta(row.cliente_nome);
   restaurarConsolidacao(row.dados);
   ESTADO_GRAV = { t: '', erro: false };
   renderFaixaCliente();
@@ -18902,7 +18904,7 @@ function retomarUltimoCliente() {
   if (!c || CLI.id || D) return;
   CLI = { id: c.id, nome: c.nome };
   vincularPerfis(c.id);
-  document.getElementById('in-cliente').value = c.nome;
+  document.getElementById('in-cliente').value = nomeSemConta(c.nome);
   renderSelCliente();
   carregarConsolidacaoCliente(c.id, true);
 }
@@ -21455,7 +21457,7 @@ function htmlFiltros() {
 function render() {
   if (!D || !R) return;
   var foco = document.activeElement && document.activeElement.id === 'in-busca' ? document.activeElement.selectionStart : null;
-  var cliente = (document.getElementById('in-cliente').value || '').trim();
+  var cliente = nomeSemConta(document.getElementById('in-cliente').value);
   document.getElementById('cab').innerHTML = '<div><h2 id="tit-cliente">' + esc(cliente ? 'Carteira de ' + cliente : 'Carteira do cliente') + '</h2></div>' + htmlIndicadoresCab();
   if (!abasVisiveis().some(function (a) { return a[0] === ST.aba; }) && (ST.aba === 'tesouro' || ST.aba === 'troca')) ST.aba = 'geral';
   document.getElementById('abas').innerHTML = abasVisiveis().map(function (a) { return '<button type="button" class="aba' + (ST.aba === a[0] ? ' on' : '') + '" data-aba="' + a[0] + '" draggable="true" title="Arraste para reordenar">' + a[1] + (a[0] === 'alertas' ? ' <span class="badge">' + R.alertas.filter(function (x) { return x.n === 'alto'; }).length + '</span>' : '') + '</button>'; }).join('') + '<button type="button" class="aba-reset" data-aba-reset="1" title="Restaurar a ordem padrão das abas">↺ Ordem padrão</button>';
@@ -21540,7 +21542,7 @@ function renomearCliente() {
     var st = document.getElementById('status');
     if (CLI.id === c.id) {
       CLI = { id: c.id, nome: nome };
-      document.getElementById('in-cliente').value = nome;
+      document.getElementById('in-cliente').value = nomeSemConta(nome);
       if (D && R) { render(); agendarGravacao(); }
     }
     renderSelCliente();
