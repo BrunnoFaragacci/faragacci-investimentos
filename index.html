@@ -20701,6 +20701,12 @@ function trBase(p) {
   }
   return { custo: p.saldo, liquido: p.saldo, tesouro: false };
 }
+// vencimento padronizado em mm/aaaa (aceita dd/mm/aaaa, mm/aaaa ou aaaa)
+function trLerVenc(t) {
+  var x = String(t || '').trim().split('/'), a = Number(x[x.length - 1]), m = x.length > 1 ? Number(x[x.length - 2]) : 0;
+  if (x.length > 3 || !(a >= 2000 && a <= 2100) || (x.length > 1 && !(m >= 1 && m <= 12))) return null;
+  return { m: m, a: a, texto: (m ? (m < 10 ? '0' : '') + m + '/' : '') + a };
+}
 function trCalcular(c) {
   var anos = c.meses / 12, dias = anos * 365;
   function manter() { var f = c.saldo * Math.pow(1 + c.rk, anos); return f - (c.isK ? 0 : trAliquota(dias) * Math.max(0, f - c.custo)); }
@@ -20752,6 +20758,7 @@ PAGINAS.troca = function () {
       kIdx: v.kIdx || (atual.tx ? atual.tx.idx : 'pct'), kTaxa: v.kTaxa !== undefined ? v.kTaxa : (atual.tx ? trTxt(atual.tx.v, 2) : ''),
       custo: v.custo !== undefined ? v.custo : trTxt(b.custo, 2), liquido: v.liquido !== undefined ? v.liquido : trTxt(b.liquido, 2),
       meses: v.meses !== undefined ? v.meses : (m0 > 0 ? String(m0) : ''),
+      kVenc: v.kVenc !== undefined ? v.kVenc : fmtVenc(p), nVenc: v.nVenc || '',
       nNome: v.nNome || '', nIdx: v.nIdx || 'pct', nTaxa: v.nTaxa !== undefined ? v.nTaxa : '', nIsento: v.nIsento || 'N'
     };
     var ops = trOportunidades(m0);
@@ -20760,12 +20767,13 @@ PAGINAS.troca = function () {
       trCampo('Taxa se mantido a partir de hoje (%)', 'kTaxa', vi.kTaxa, 'Em título marcado a mercado, use a taxa de resgate de hoje, não a contratada.') +
       trCampo('Valor investido (R$)', 'custo', vi.custo, b.tesouro ? 'Dos dados do Tesouro.' : 'Informe o valor aplicado, para o cálculo do imposto.') +
       trCampo('Valor líquido se resgatado hoje (R$)', 'liquido', vi.liquido, b.tesouro ? 'Dos dados do Tesouro.' : 'Informe o valor líquido de imposto e deságio.') +
-      trCampo('Prazo da comparação (meses)', 'meses', vi.meses, 'Padrão: até o vencimento do ativo atual.') + '</div>' +
+      trCampo('Prazo da comparação (meses)', 'meses', vi.meses, 'Padrão: até o vencimento do ativo atual.') +
+      trCampo('Vencimento do ativo atual', 'kVenc', vi.kVenc, 'mm/aaaa') + '</div>' +
       '<div style="font-size:12px;font-weight:700;text-transform:uppercase;margin:16px 0 8px;">Novo ativo</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">' +
       (ops.length ? trSelect('Escolher das Oportunidades de Renda Fixa', 'op', '', [['', 'Selecionar...']].concat(ops.map(function (o, i) { return [i, o.nome + ' · ' + o.tmax + (o.isento ? ' · isento' : '')]; }))) : '') +
       trCampo('Nome do novo ativo', 'nNome', vi.nNome) + trSelect('Indexador', 'nIdx', vi.nIdx, TR_IDX) + trCampo('Taxa (%)', 'nTaxa', vi.nTaxa) +
-      trSelect('Imposto de Renda', 'nIsento', vi.nIsento, [['N', 'Tributado'], ['S', 'Isento']]) + '</div>' +
+      trCampo('Vencimento do novo ativo', 'nVenc', vi.nVenc, 'mm/aaaa') + trSelect('Imposto de Renda', 'nIsento', vi.nIsento, [['N', 'Tributado'], ['S', 'Isento']]) + '</div>' +
       (ops.length ? '' : '<p class="nota">Carregue as planilhas em Renda Fixa, Oportunidades de Renda Fixa, para escolher o novo ativo a partir delas.</p>');
     h += tile('t12', 'Simulação: ' + esc(p.nome), form);
     var c = { saldo: p.saldo, custo: trNum(vi.custo), liquido: trNum(vi.liquido), meses: trNum(vi.meses), isK: trIsento(p), isN: vi.nIsento === 'S' };
@@ -20779,11 +20787,13 @@ PAGINAS.troca = function () {
       if (usados.indexOf('selic') !== -1) premis.push('Selic de ' + trTxt(pr.selic, 2) + '% ao ano');
       if (!premis.length) premis.push('taxa prefixada nos dois ativos');
       var fim = R.ref.m - 1 + Math.round(c.meses), mesFim = fim % 12 + 1;
-      TR.res = { cliente: dgDados().cliente, meses: c.meses, ate: (mesFim < 10 ? '0' : '') + mesFim + '/' + (R.ref.a + Math.floor(fim / 12)), liquido: c.liquido, manter: res.manter, trocar: res.trocar,
+      var vencK = trLerVenc(vi.kVenc), vencN = trLerVenc(vi.nVenc);
+      TR.res = { vencK: vencK ? vencK.texto : '', vencN: vencN ? vencN.texto : '', cliente: dgDados().cliente, meses: c.meses, ate: (mesFim < 10 ? '0' : '') + mesFim + '/' + (R.ref.a + Math.floor(fim / 12)), liquido: c.liquido, manter: res.manter, trocar: res.trocar,
         nomeK: p.nome, taxaK: trRotTaxa(vi.kIdx, kv), isK: c.isK, nomeN: vi.nNome || 'Novo ativo', taxaN: trRotTaxa(vi.nIdx, nv), isN: c.isN, minima: trRotTaxa(vi.nIdx, minimo), premissas: premis.join(', ') };
       h += tile('t12', 'Resultado em ' + c.meses + ' meses', '<div style="text-align:right;"><button type="button" class="btn btn-primary btn-peq" data-tr-img="1">📱 Gerar imagem</button></div><div class="kpis">' + kpi('Manter o ativo atual', fmtBRL(res.manter), esc(trRotTaxa(vi.kIdx, kv))) + kpi('Resgatar e reinvestir', fmtBRL(res.trocar), esc((vi.nNome ? vi.nNome + ' · ' : '') + trRotTaxa(vi.nIdx, nv))) +
         kpi('Diferença líquida', '<span class="' + clsv(dif) + '">' + (dif >= 0 ? '+' : '-') + fmtBRL(Math.abs(dif)) + '</span>', fmtP(res.manter > 0 ? dif / res.manter * 100 : 0, 2) + ' sobre manter') + kpi('Taxa mínima para compensar', esc(trRotTaxa(vi.nIdx, minimo)), 'no novo ativo, ' + (c.isN ? 'isento' : 'tributado')) + '</div>' +
         '<p class="resumo" style="margin-top:10px;">' + (dif > 0 ? 'Com estas premissas, a troca resulta em ' + fmtBRL(dif) + ' a mais ao fim do prazo.' : 'Com estas premissas, a troca não compensa: manter o ativo resulta em ' + fmtBRL(-dif) + ' a mais ao fim do prazo.') + '</p>' +
+        (vencN && vencN.a * 12 + (vencN.m || 12) < R.ref.a * 12 + R.ref.m + c.meses - 1 ? '<p class="nota" style="color:var(--red);font-weight:700;">Atenção: o novo ativo vence em ' + vencN.texto + ', antes do fim do prazo simulado (' + TR.res.ate + '). O cálculo presume que a mesma taxa continuaria disponível até lá.</p>' : '') +
         '<p class="nota">Simulação ilustrativa, com taxas constantes no período, valores líquidos de Imposto de Renda pela tabela regressiva (prazo contado a partir de hoje), sem IOF, taxa de custódia e risco de reinvestimento. Considere também o risco de crédito, a liquidez, o prazo do novo ativo e a cobertura do FGC. Não constitui recomendação de investimento.</p>');
     } else {
       h += tile('t12', 'Resultado', '<p class="nota">Preencha a taxa atual, os valores, o prazo e a taxa do novo ativo para ver o comparativo.</p>');
@@ -20810,7 +20820,7 @@ function desenharTroca(s) {
   txt('Comparativo de ativos', M, 98, '700', 44, '#FFFFFF');
   txt('Faragacci Investimentos', W - M, 94, '700', 22, OURO, 'right');
 
-  var cartoes = [['ATIVO ATUAL', s.nomeK, s.taxaK, s.isK, s.manter, ganhoK, '#8E8E8E'], ['NOVO ATIVO', s.nomeN, s.taxaN, s.isN, s.trocar, ganhoN, OURO]];
+  var cartoes = [['ATIVO ATUAL', s.nomeK, s.taxaK, s.isK, s.manter, ganhoK, '#8E8E8E', s.vencK], ['NOVO ATIVO', s.nomeN, s.taxaN, s.isN, s.trocar, ganhoN, OURO, s.vencN]];
   cartoes.forEach(function (c, i) {
     var x = M + i * (CW + 24), y = 194, xi = x + 22, larg = CW - 44;
     ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x, y, CW, 430);
@@ -20819,9 +20829,10 @@ function desenharTroca(s) {
     ctx.font = '700 25px ' + F;
     var nome = resumoLinhas(ctx, c[1], larg, 2);
     nome.forEach(function (t, q) { ajustado(t, xi, y + 80 + q * 31, '700', 25, '#111111', larg); });
-    txt('Taxa', xi, y + 164, '600', 17, '#5C5C5C');
-    ajustado(c[2], xi, y + 202, '700', 32, '#111111', larg);
-    txt(c[3] ? 'Isento de Imposto de Renda' : 'Tributado pelo Imposto de Renda', xi, y + 232, '400', 17, '#5C5C5C');
+    txt('Vencimento: ' + c[7], xi, y + 134, '700', 20, '#111111');
+    txt('Taxa', xi, y + 172, '600', 17, '#5C5C5C');
+    ajustado(c[2], xi, y + 207, '700', 32, '#111111', larg);
+    txt(c[3] ? 'Isento de Imposto de Renda' : 'Tributado pelo Imposto de Renda', xi, y + 235, '400', 17, '#5C5C5C');
     ctx.fillStyle = '#E2E2E2'; ctx.fillRect(xi, y + 254, larg, 2);
     txt('Valor líquido ao fim do prazo', xi, y + 292, '600', 17, '#5C5C5C');
     ajustado(fmtBRL(c[4]), xi, y + 336, '700', 38, '#111111', larg);
@@ -20850,7 +20861,11 @@ function desenharTroca(s) {
   return cv;
 }
 function aplicarAcaoTroca(alvo) {
-  if (alvo && alvo.closest && alvo.closest('[data-tr-img]')) { if (TR.res) mostrarImagem(desenharTroca(TR.res), 'Comparativo de ativos'); return true; }
+  if (alvo && alvo.closest && alvo.closest('[data-tr-img]')) {
+    if (TR.res && (!TR.res.vencK || !TR.res.vencN)) alert('Informe o vencimento dos dois ativos (mm/aaaa) para gerar a imagem.');
+    else if (TR.res) mostrarImagem(desenharTroca(TR.res), 'Comparativo de ativos');
+    return true;
+  }
   var el = alvo && alvo.closest ? alvo.closest('[data-tr-sel]') : null;
   if (!el) return false;
   TR.sel = el.getAttribute('data-tr-sel'); TR.v = {}; render();
@@ -20863,7 +20878,7 @@ document.addEventListener('change', function (ev) {
   else if (k === 'op') {
     var p = trPosicoes().filter(function (x) { return trChave(x) === TR.sel; })[0];
     var o = p ? trOportunidades(trMeses(p))[Number(el.value)] : null;
-    if (el.value !== '' && o) { TR.v.nNome = o.nome; TR.v.nIdx = o.idx; TR.v.nTaxa = trTxt(o.nmax, 2); TR.v.nIsento = o.isento ? 'S' : 'N'; }
+    if (el.value !== '' && o) { TR.v.nNome = o.nome; TR.v.nIdx = o.idx; TR.v.nTaxa = trTxt(o.nmax, 2); TR.v.nIsento = o.isento ? 'S' : 'N'; var dv = new Date(o.venc); TR.v.nVenc = trLerVenc((dv.getUTCMonth() + 1) + '/' + dv.getUTCFullYear()).texto; }
   } else TR.v[k] = el.value;
   // o redesenho é adiado para não interromper o clique ou a tabulação em andamento
   setTimeout(function () {
