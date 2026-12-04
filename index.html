@@ -18447,12 +18447,15 @@ function copiarResumo(cv, msg) {
 }
 function abrirResumoImagem() {
   if (!D || !R) { alert('Carregue a carteira antes de gerar o resumo.'); return; }
-  var cv = desenharResumo(), fundo = document.createElement('div');
+  mostrarImagem(desenharResumo(), 'Resumo da carteira');
+}
+function mostrarImagem(cv, rotulo) {
+  var fundo = document.createElement('div');
   fundo.id = 'rz-fundo';
   fundo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;overflow:auto;padding:20px 12px;';
-  fundo.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Resumo da carteira" style="background:#fff;color:#111;border-radius:14px;max-width:640px;margin:0 auto;padding:14px;">' +
+  fundo.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + rotulo + '" style="background:#fff;color:#111;border-radius:14px;max-width:640px;margin:0 auto;padding:14px;">' +
     '<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><span data-rz="msg" style="font-size:12.5px;margin-right:auto;"></span><button type="button" class="btn btn-primary" data-rz="copiar">Copiar imagem</button><button type="button" class="btn" data-rz="fechar">Fechar</button></div>' +
-    '<img alt="Resumo da carteira" style="width:100%;height:auto;display:block;border:1px solid #E2E2E2;border-radius:8px;" src="' + cv.toDataURL('image/png') + '"></div>';
+    '<img alt="' + rotulo + '" style="width:100%;height:auto;display:block;border:1px solid #E2E2E2;border-radius:8px;" src="' + cv.toDataURL('image/png') + '"></div>';
   document.body.appendChild(fundo);
   fundo.addEventListener('click', function (ev) {
     var acao = ev.target.getAttribute ? ev.target.getAttribute('data-rz') : '';
@@ -20530,7 +20533,15 @@ PAGINAS.troca = function () {
     if (kv !== null && nv !== null && c.custo > 0 && c.liquido > 0 && c.meses > 0) {
       c.rk = trAnual(vi.kIdx, kv, pr); c.rn = trAnual(vi.nIdx, nv, pr);
       var res = trCalcular(c), dif = res.trocar - res.manter, minimo = trInverso(vi.nIdx, res.minimo, pr);
-      h += tile('t12', 'Resultado em ' + c.meses + ' meses', '<div class="kpis">' + kpi('Manter o ativo atual', fmtBRL(res.manter), esc(trRotTaxa(vi.kIdx, kv))) + kpi('Resgatar e reinvestir', fmtBRL(res.trocar), esc((vi.nNome ? vi.nNome + ' · ' : '') + trRotTaxa(vi.nIdx, nv))) +
+      var usados = [vi.kIdx, vi.nIdx], premis = [];
+      if (usados.indexOf('pct') !== -1 || usados.indexOf('cdim') !== -1) premis.push('CDI de ' + trTxt(pr.cdi, 2) + '% ao ano');
+      if (usados.indexOf('ipca') !== -1) premis.push('IPCA de ' + trTxt(pr.ipca, 2) + '% ao ano');
+      if (usados.indexOf('selic') !== -1) premis.push('Selic de ' + trTxt(pr.selic, 2) + '% ao ano');
+      if (!premis.length) premis.push('taxa prefixada nos dois ativos');
+      var fim = R.ref.m - 1 + Math.round(c.meses), mesFim = fim % 12 + 1;
+      TR.res = { cliente: dgDados().cliente, meses: c.meses, ate: (mesFim < 10 ? '0' : '') + mesFim + '/' + (R.ref.a + Math.floor(fim / 12)), liquido: c.liquido, manter: res.manter, trocar: res.trocar,
+        nomeK: p.nome, taxaK: trRotTaxa(vi.kIdx, kv), isK: c.isK, nomeN: vi.nNome || 'Novo ativo', taxaN: trRotTaxa(vi.nIdx, nv), isN: c.isN, minima: trRotTaxa(vi.nIdx, minimo), premissas: premis.join(', ') };
+      h += tile('t12', 'Resultado em ' + c.meses + ' meses', '<div style="text-align:right;"><button type="button" class="btn btn-primary btn-peq" data-tr-img="1">📱 Gerar imagem</button></div><div class="kpis">' + kpi('Manter o ativo atual', fmtBRL(res.manter), esc(trRotTaxa(vi.kIdx, kv))) + kpi('Resgatar e reinvestir', fmtBRL(res.trocar), esc((vi.nNome ? vi.nNome + ' · ' : '') + trRotTaxa(vi.nIdx, nv))) +
         kpi('Diferença líquida', '<span class="' + clsv(dif) + '">' + (dif >= 0 ? '+' : '-') + fmtBRL(Math.abs(dif)) + '</span>', fmtP(res.manter > 0 ? dif / res.manter * 100 : 0, 2) + ' sobre manter') + kpi('Taxa mínima para compensar', esc(trRotTaxa(vi.nIdx, minimo)), 'no novo ativo, ' + (c.isN ? 'isento' : 'tributado')) + '</div>' +
         '<p class="resumo" style="margin-top:10px;">' + (dif > 0 ? 'Com estas premissas, a troca resulta em ' + fmtBRL(dif) + ' a mais ao fim do prazo.' : 'Com estas premissas, a troca não compensa: manter o ativo resulta em ' + fmtBRL(-dif) + ' a mais ao fim do prazo.') + '</p>' +
         '<p class="nota">Simulação ilustrativa, com taxas constantes no período, valores líquidos de Imposto de Renda pela tabela regressiva (prazo contado a partir de hoje), sem IOF, taxa de custódia e risco de reinvestimento. Considere também o risco de crédito, a liquidez, o prazo do novo ativo e a cobertura do FGC. Não constitui recomendação de investimento.</p>');
@@ -20540,7 +20551,71 @@ PAGINAS.troca = function () {
   }
   return h + '</div>';
 };
+// imagem do comparativo da troca, para envio ao investidor
+function desenharTroca(s) {
+  var W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif', CW = (W - 2 * M - 24) / 2;
+  var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  var ganhoK = s.manter - s.liquido, ganhoN = s.trocar - s.liquido, dif = s.trocar - s.manter;
+  function txt(t, x, y, peso, tam, cor, alinhar) { ctx.font = peso + ' ' + tam + 'px ' + F; ctx.fillStyle = cor; ctx.textAlign = alinhar || 'left'; ctx.fillText(t, x, y); ctx.textAlign = 'left'; }
+  function ajustado(t, x, y, peso, tam, cor, largura, alinhar) {
+    ctx.font = peso + ' ' + tam + 'px ' + F;
+    while (tam > 14 && ctx.measureText(t).width > largura) { tam -= 1; ctx.font = peso + ' ' + tam + 'px ' + F; }
+    txt(t, x, y, peso, tam, cor, alinhar);
+  }
+  ctx.font = '400 17px ' + F;
+  var nota = 'Premissas: ' + s.premissas + '. Valores líquidos de Imposto de Renda, partindo do valor de resgate de hoje. Simulação ilustrativa, com taxas constantes, sem IOF, custódia e risco de reinvestimento. Considere o risco de crédito, a liquidez, o prazo e a cobertura do FGC. Não constitui recomendação de investimento nem garantia de resultado.';
+  var linhasNota = resumoLinhas(ctx, nota, W - 2 * M, 6);
+  var H = 1030 + linhasNota.length * 26;
+  cv.width = W; cv.height = H;
+  ctx = cv.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
+  txt('Comparativo de ativos', M, 74, '700', 44, '#FFFFFF');
+  ajustado(s.cliente + ' · prazo de ' + s.meses + ' meses, até ' + s.ate, M, 118, '500', 24, OURO, W - 2 * M);
+  txt('Faragacci Investimentos', W - M, 74, '700', 22, OURO, 'right');
+
+  var cartoes = [['ATIVO ATUAL', s.nomeK, s.taxaK, s.isK, s.manter, ganhoK, '#8E8E8E'], ['NOVO ATIVO', s.nomeN, s.taxaN, s.isN, s.trocar, ganhoN, OURO]];
+  cartoes.forEach(function (c, i) {
+    var x = M + i * (CW + 24), y = 194, xi = x + 22, larg = CW - 44;
+    ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x, y, CW, 430);
+    ctx.fillStyle = c[6]; ctx.fillRect(x, y, CW, 6);
+    txt(c[0], xi, y + 44, '700', 18, i ? OURO : '#5C5C5C');
+    ctx.font = '700 25px ' + F;
+    var nome = resumoLinhas(ctx, c[1], larg, 2);
+    nome.forEach(function (t, q) { ajustado(t, xi, y + 80 + q * 31, '700', 25, '#111111', larg); });
+    txt('Taxa', xi, y + 164, '600', 17, '#5C5C5C');
+    ajustado(c[2], xi, y + 202, '700', 32, '#111111', larg);
+    txt(c[3] ? 'Isento de Imposto de Renda' : 'Tributado pelo Imposto de Renda', xi, y + 232, '400', 17, '#5C5C5C');
+    ctx.fillStyle = '#E2E2E2'; ctx.fillRect(xi, y + 254, larg, 2);
+    txt('Valor líquido ao fim do prazo', xi, y + 292, '600', 17, '#5C5C5C');
+    ajustado(fmtBRL(c[4]), xi, y + 336, '700', 38, '#111111', larg);
+    txt('Rendimento líquido no período', xi, y + 378, '600', 17, '#5C5C5C');
+    ajustado((c[5] >= 0 ? '+' : '-') + fmtBRL(Math.abs(c[5])) + (s.liquido > 0 ? ' (' + fmtP(c[5] / s.liquido * 100, 1) + ')' : ''), xi, y + 410, '700', 24, c[5] >= 0 ? '#15803D' : '#DC2626', larg);
+  });
+
+  var y = 660;
+  ctx.fillStyle = OURO; ctx.fillRect(M, y, 7, 28);
+  txt('Rendimento líquido no período', M + 20, y + 23, '700', 26, '#111111');
+  var maxG = Math.max(Math.abs(ganhoK), Math.abs(ganhoN), 1);
+  [['Ativo atual', ganhoK, '#8E8E8E'], ['Novo ativo', ganhoN, OURO]].forEach(function (b, i) {
+    var yb = y + 54 + i * 50, bx = M + 170, bw = W - M - bx - 220;
+    txt(b[0], M, yb + 23, '500', 21, '#111111');
+    ctx.fillStyle = '#EFEFEF'; ctx.fillRect(bx, yb + 4, bw, 26);
+    ctx.fillStyle = b[1] >= 0 ? b[2] : '#DC2626'; ctx.fillRect(bx, yb + 4, Math.max(3, bw * Math.abs(b[1]) / maxG), 26);
+    txt((b[1] >= 0 ? '' : '-') + fmtBRL(Math.abs(b[1])), W - M, yb + 24, '700', 21, '#111111', 'right');
+  });
+
+  y = 830;
+  ctx.fillStyle = '#000000'; ctx.fillRect(M, y, W - 2 * M, 130);
+  txt(dif >= 0 ? 'Diferença a favor do novo ativo' : 'Diferença a favor do ativo atual', M + 28, y + 44, '600', 21, '#FFFFFF');
+  ajustado('+' + fmtBRL(Math.abs(dif)), M + 28, y + 100, '700', 50, OURO, 560);
+  txt('Taxa mínima para a troca compensar', W - M - 28, y + 44, '600', 17, '#BFBFBF', 'right');
+  ajustado(s.minima, W - M - 28, y + 92, '700', 28, '#FFFFFF', 340, 'right');
+  linhasNota.forEach(function (t, q) { txt(t, M, y + 170 + q * 26, '400', 17, '#8E8E8E'); });
+  return cv;
+}
 function aplicarAcaoTroca(alvo) {
+  if (alvo && alvo.closest && alvo.closest('[data-tr-img]')) { if (TR.res) mostrarImagem(desenharTroca(TR.res), 'Comparativo de ativos'); return true; }
   var el = alvo && alvo.closest ? alvo.closest('[data-tr-sel]') : null;
   if (!el) return false;
   TR.sel = el.getAttribute('data-tr-sel'); TR.v = {}; render();
