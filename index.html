@@ -15932,6 +15932,7 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
       <button type="button" class="btn btn-primary" id="btn-excel">⬇ Exportar Excel</button>
       <button type="button" class="btn btn-primary" id="btn-diagnostico" title="Gera o diagnóstico da carteira em formato de apresentação (paisagem), pronto para salvar em PDF">📄 Diagnóstico em PDF</button>
       <button type="button" class="btn btn-primary" id="btn-resumo-zap" title="Gera uma imagem de uma página com os pontos principais da carteira, para enviar ao investidor">📱 Resumo em imagem</button>
+      <button type="button" class="btn btn-primary" id="btn-resumo-rv" title="Gera uma imagem com o resumo da análise apenas da renda variável">📈 Resumo de renda variável</button>
       <span class="msg-salvar" style="font-size:12.5px;"></span>
     </div>
     <div class="cab-rel" id="cab"></div>
@@ -18599,6 +18600,132 @@ function mostrarImagem(cv, rotulo) {
   });
 }
 document.getElementById('btn-resumo-zap').addEventListener('click', abrirResumoImagem);
+
+// ── Resumo da análise apenas da renda variável, em uma imagem ──
+function dadosResumoRV() {
+  var todos = R.itens.filter(ehRV).slice().sort(function (a, b) { return b.saldo - a.saldo; });
+  var tot = soma(todos, function (p) { return p.saldo; });
+  function num(v) { return typeof v === 'number' && !isNaN(v) ? v : null; }
+  var rot = function (p) { return tickerDe(p) || String(p.nome || '').split(' - ')[0]; };
+  var cats = ['Ações', 'Fundos imobiliários', 'ETFs', 'Internacional'].map(function (c) { return { r: c, v: soma(todos.filter(function (p) { return catRV(p) === c; }), function (p) { return p.saldo; }) }; }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+  var acoes = todos.filter(ehAcaoBrasil), vAcoes = soma(acoes, function (p) { return p.saldo; });
+  var setores = vAcoes > 0 ? agruparPor(acoes, setorAtivo) : [];
+  // rentabilidade da estratégia de renda variável Brasil informada no relatório
+  var est = D.semRent ? null : (D.estrategias || []).filter(function (e) { return e.chave === 'rvb'; })[0];
+  var cdi = (D.bench && D.bench.cdi) || [];
+  var rent = est ? [['Ações no ano', num(est.ano), num(cdi[1])], ['Ações em 12 meses', num(est.m12), num(cdi[2])], ['Ações em 24 meses', num(est.m24), num(cdi[3])]].filter(function (x) { return x[1] !== null; }) : [];
+  var posicoes = todos.map(function (p) {
+    var tk = tickerDe(p), x = tk ? XPALVO[tk] : null, pr = precoDe(p);
+    return { nome: rot(p), v: p.saldo, peso: tot > 0 ? p.saldo / tot * 100 : 0, ano: num(p.ano), up: x && pr ? (x.alvo / pr - 1) * 100 : null };
+  });
+  var pontos = [];
+  var maiorAcao = todos.filter(function (p) { return catRV(p) !== 'ETFs'; })[0];
+  if (maiorAcao && tot > 0 && maiorAcao.saldo / tot > 0.2) pontos.push({ t: 'Concentração em um ativo', x: rot(maiorAcao) + ' representa ' + fmtP(maiorAcao.saldo / tot * 100, 1) + ' da renda variável.' });
+  if (setores.length && setores[0].r !== 'Não classificado' && acoes.length > 1 && setores[0].v / vAcoes > 0.35) pontos.push({ t: 'Concentração em um setor', x: setores[0].r + ' representa ' + fmtP(setores[0].v / vAcoes * 100, 1) + ' das ações brasileiras.' });
+  var neg = posicoes.filter(function (x) { return x.ano !== null && x.ano < 0; }).sort(function (a, b) { return a.ano - b.ano; });
+  if (neg.length) pontos.push({ t: 'Posições em queda no ano', x: neg.slice(0, 5).map(function (x) { return x.nome + ' (' + fmtP(x.ano, 1) + ')'; }).join(', ') + (neg.length > 5 ? ' e outras ' + (neg.length - 5) : '') + '.' });
+  if (rent.length && rent[0][0] === 'Ações no ano' && rent[0][2] !== null && rent[0][1] < rent[0][2]) pontos.push({ t: 'Abaixo do CDI no ano', x: 'As ações renderam ' + fmtP(rent[0][1], 2) + ', ante ' + fmtP(rent[0][2], 2) + ' do CDI.' });
+  var acima = posicoes.filter(function (x) { return x.up !== null && x.up < 0; });
+  if (acima.length) pontos.push({ t: 'Cotação acima do preço-alvo XP', x: acima.slice(0, 5).map(function (x) { return x.nome; }).join(', ') + '.' });
+  if (todos.length > 1 && todos.length < 5) pontos.push({ t: 'Poucos ativos', x: 'A renda variável está distribuída em apenas ' + todos.length + ' ativos.' });
+  return { n: todos.length, tot: tot, pct: R.total > 0 ? tot / R.total * 100 : 0, cats: cats, setores: setores.slice(0, 5), vAcoes: vAcoes, rent: rent, posicoes: posicoes, pontos: pontos };
+}
+function desenharResumoRV(r) {
+  var d = dgDados(), W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif';
+  var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  ctx.font = '400 21px ' + F;
+  var textos = r.pontos.map(function (a) { return resumoLinhas(ctx, a.x, W - 2 * M - 30, 3); });
+  var lista = r.posicoes.slice(0, 10), temUp = lista.some(function (x) { return x.up !== null; }), temAno = lista.some(function (x) { return x.ano !== null; });
+  var H = 164 + 196 + 64 + r.cats.length * 44 + 24 + (r.setores.length ? 64 + r.setores.length * 44 + 24 : 0) + 64 + 40 + lista.length * 42 + (r.posicoes.length > 10 ? 34 : 0) + 24 +
+    (r.pontos.length ? 64 + textos.reduce(function (t, l) { return t + 52 + l.length * 29; }, 0) : 0) + 150;
+  cv.width = W; cv.height = H;
+  ctx = cv.getContext('2d');
+  function txt(t, x, y, peso, tam, cor, alinhar) { ctx.font = peso + ' ' + tam + 'px ' + F; ctx.fillStyle = cor; ctx.textAlign = alinhar || 'left'; ctx.fillText(t, x, y); ctx.textAlign = 'left'; }
+  function ajustado(t, x, y, peso, tam, cor, largura) {
+    ctx.font = peso + ' ' + tam + 'px ' + F;
+    while (tam > 13 && ctx.measureText(t).width > largura) { tam -= 1; ctx.font = peso + ' ' + tam + 'px ' + F; }
+    txt(t, x, y, peso, tam, cor);
+  }
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
+  txt('Resumo de renda variável', M, 74, '700', 44, '#FFFFFF');
+  ajustado(d.cliente + ' · posição em ' + d.dataCurta, M, 118, '500', 24, OURO, W - 2 * M);
+  txt('Faragacci Investimentos', W - M, 74, '700', 22, OURO, 'right');
+
+  var kpis = [['Renda variável', fmtRS(r.tot), r.n + (r.n === 1 ? ' ativo · ' : ' ativos · ') + fmtP(r.pct, 1) + ' do total']].concat(r.rent.map(function (x) { return [x[0], fmtP(x[1], 2), x[2] !== null ? 'CDI: ' + fmtP(x[2], 2) : '']; }));
+  var y = 190, esp = 16, larg = (W - 2 * M - esp * (kpis.length - 1)) / kpis.length;
+  kpis.forEach(function (k, i) {
+    var x = M + i * (larg + esp);
+    ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x, y, larg, 140);
+    ctx.fillStyle = OURO; ctx.fillRect(x, y, larg, 5);
+    ajustado(k[0], x + 14, y + 40, '600', 17, '#5C5C5C', larg - 28);
+    ajustado(k[1], x + 14, y + 88, '700', 36, '#111111', larg - 28);
+    ajustado(k[2], x + 14, y + 120, '400', 17, '#5C5C5C', larg - 28);
+  });
+  y = 360;
+  function titulo(t) { ctx.fillStyle = OURO; ctx.fillRect(M, y + 14, 7, 28); txt(t, M + 20, y + 37, '700', 26, '#111111'); y += 64; }
+  function barras(itens, base) {
+    var max = Math.max.apply(null, itens.map(function (b) { return b.v; }).concat([1]));
+    itens.forEach(function (b) {
+      ajustado(b.r, M, y + 26, '500', 21, '#111111', 300);
+      var bx = M + 320, bw = W - M - bx - 130;
+      ctx.fillStyle = '#EFEFEF'; ctx.fillRect(bx, y + 8, bw, 22);
+      ctx.fillStyle = OURO; ctx.fillRect(bx, y + 8, Math.max(3, bw * b.v / max), 22);
+      txt(dgPct(base > 0 ? b.v / base * 100 : 0, 1), W - M, y + 27, '700', 21, '#111111', 'right');
+      y += 44;
+    });
+    y += 24;
+  }
+  titulo('Distribuição da renda variável');
+  barras(r.cats, r.tot);
+  if (r.setores.length) { titulo('Ações brasileiras por setor'); barras(r.setores, r.vAcoes); }
+
+  titulo('Maiores posições');
+  var cols = [['Valor', 560], ['Peso', 700]];
+  if (temAno) cols.push(['No ano', 840]);
+  if (temUp) cols.push(['Potencial XP', W - M]);
+  var desloc = W - M - cols[cols.length - 1][1];
+  txt('Ativo', M, y + 18, '700', 16, '#8E8E8E');
+  cols.forEach(function (c) { txt(c[0], c[1] + desloc, y + 18, '700', 16, '#8E8E8E', 'right'); });
+  ctx.fillStyle = '#111111'; ctx.fillRect(M, y + 30, W - 2 * M, 2);
+  y += 40;
+  lista.forEach(function (x, i) {
+    if (i % 2) { ctx.fillStyle = '#F6F6F6'; ctx.fillRect(M, y, W - 2 * M, 42); }
+    ajustado(x.nome, M + 8, y + 28, '700', 20, '#111111', 280);
+    cols.forEach(function (c) {
+      var v = c[0] === 'Valor' ? fmtRS(x.v) : (c[0] === 'Peso' ? fmtP(x.peso, 1) : (c[0] === 'No ano' ? (x.ano === null ? '—' : fmtP(x.ano, 1)) : (x.up === null ? '—' : fmtPs(x.up, 1))));
+      var n = c[0] === 'No ano' ? x.ano : (c[0] === 'Potencial XP' ? x.up : null);
+      txt(v, c[1] + desloc - (c[1] + desloc === W - M ? 8 : 0), y + 28, '500', 20, n === null ? '#111111' : (n < 0 ? '#DC2626' : '#15803D'), 'right');
+    });
+    y += 42;
+  });
+  if (r.posicoes.length > 10) { txt('Demais ' + (r.posicoes.length - 10) + ' posições: ' + fmtRS(soma(r.posicoes.slice(10), function (x) { return x.v; })) + '.', M, y + 24, '400', 18, '#5C5C5C'); y += 34; }
+  y += 24;
+
+  if (r.pontos.length) {
+    titulo('Pontos que merecem atenção');
+    r.pontos.forEach(function (a, i) {
+      var alt = 52 + textos[i].length * 29;
+      ctx.fillStyle = OURO; ctx.fillRect(M, y + 4, 7, alt - 18);
+      txt(a.t, M + 24, y + 26, '700', 23, '#111111');
+      textos[i].forEach(function (t, q) { txt(t, M + 24, y + 56 + q * 29, '400', 21, '#3D3D3D'); });
+      y += alt;
+    });
+  }
+  y += 12;
+  ctx.fillStyle = '#E2E2E2'; ctx.fillRect(M, y, W - 2 * M, 2);
+  var nota = (r.rent.length ? 'Rentabilidade das ações informada pelo relatório da conta principal. ' : '') + (temUp ? 'Potencial calculado até o preço-alvo da XP. ' : '') + 'Critérios automáticos e ilustrativos; não constituem recomendação de investimento. Rentabilidade passada não garante resultados futuros.';
+  ctx.font = '400 17px ' + F;
+  resumoLinhas(ctx, nota, W - 2 * M, 3).forEach(function (t, q) { txt(t, M, y + 36 + q * 26, '400', 17, '#8E8E8E'); });
+  return cv;
+}
+function abrirResumoRV() {
+  if (!D || !R) { alert('Carregue a carteira antes de gerar o resumo.'); return; }
+  var r = dadosResumoRV();
+  if (!r.n) { alert('A carteira não possui ativos de renda variável.'); return; }
+  mostrarImagem(desenharResumoRV(r), 'Resumo de renda variável');
+}
+document.getElementById('btn-resumo-rv').addEventListener('click', abrirResumoRV);
 
 // ── Visão do cliente: o cliente cadastrado pelo assessor (conta com e-mail verificado) vê, somente para leitura, a própria consolidação ──
 var MODO_CLIENTE = false, MINHAS = [], MINHA_IDX = 0;
