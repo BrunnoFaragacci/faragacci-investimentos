@@ -16321,6 +16321,7 @@ function analisar(d) {
 
   // renda fixa e vencimentos
   A.rf = A.itens.filter(function (p) { return p.tipo === 'rf'; });
+  aplicarTesouro(A.itens, d);
   A.rf.forEach(function (p) { p.meses = p.venc ? (p.venc.a - A.ref.a) * 12 + (p.venc.m - A.ref.m) : null; });
   A.rf.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
   A.emissores = {};
@@ -18698,7 +18699,7 @@ if (window.setInterval) window.setInterval(function () { if (D && R && D.cotacoe
 // ── Estado, filtros cruzados e dimensões ──
 // Cada dimensão pode ter vários valores selecionados (união dentro da dimensão, interseção entre dimensões).
 // Os gráficos de uma dimensão mostram o cruzamento das DEMAIS dimensões e destacam os valores selecionados.
-var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['credito', 'Análise de crédito']];
+var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['credito', 'Análise de crédito']];
 var ABAS_DEF = ABAS.slice();
 function salvarOrdemAbas() { try { localStorage.setItem('cons_ordem_abas', JSON.stringify(ABAS.map(function (a) { return a[0]; }))); } catch (e) {} }
 function aplicarOrdemAbas(ord) {
@@ -20241,6 +20242,132 @@ PAGINAS.posicoes = function () {
   h += tile('t12', 'Posição detalhada', tabelaPosicoes(lista, { acoes: true }), 'clique no título da coluna para ordenar; use ✎ para editar e × para remover');
   return h + '</div>';
 };
+// ── Tesouro Direto: informações coladas pelo assessor (o XPerformance não traz as taxas contratadas) ──
+// Ficam em D.tesouro (salvas junto com a carteira) e em uma cópia no navegador, por conta, para sobreviver a um novo envio do arquivo.
+var TZ_MSG = { t: '', erro: false };
+function tzChave(d) { var c = d && d.cab && d.cab.conta; return c ? 'cons_tesouro_' + c : ''; }
+function tzLista(d) {
+  if (!d) return [];
+  if (!d.tesouro) {
+    d.tesouro = [];
+    try { var k = tzChave(d), j = k ? JSON.parse(localStorage.getItem(k) || '[]') : []; if (Array.isArray(j)) d.tesouro = j; } catch (e) {}
+  }
+  return d.tesouro;
+}
+function tzGuardar(d) { try { var k = tzChave(d); if (k) localStorage.setItem(k, JSON.stringify(d.tesouro || [])); } catch (e) {} }
+function tzNum(t) {
+  var x = String(t === undefined || t === null ? '' : t).split('R$').join('').split('%').join('').split(' ').join('').split(String.fromCharCode(160)).join('');
+  if (!x || x === '-') return null;
+  x = x.split('.').join('').replace(',', '.');
+  var n = Number(x);
+  return isNaN(n) ? null : n;
+}
+var TZ_DATA = /^[0-9][0-9].[0-9][0-9].[0-9]{4}$/;
+function tzLer(texto) {
+  var cel = String(texto || '').split(String.fromCharCode(10)).join(String.fromCharCode(9)).split(String.fromCharCode(13)).join('').split(String.fromCharCode(9)).map(function (x) { return x.trim(); }).filter(Boolean);
+  var inicios = [];
+  cel.forEach(function (c, i) { if (c.indexOf('Tesouro ') === 0 && /20[0-9][0-9]/.test(c) && c.length < 60) inicios.push(i); });
+  return inicios.map(function (ini, n) {
+    var bloco = cel.slice(ini, n + 1 < inicios.length ? inicios[n + 1] : cel.length);
+    function campo(rot) { var i = bloco.indexOf(rot); return i === -1 ? '' : (bloco[i + 1] || ''); }
+    var t = { nome: bloco[0], venc: campo('Vencimento'), qtd: tzNum(campo('Quantidade total')), investido: tzNum(campo('Valor investido')), posicao: tzNum(campo('Posição')), impostos: tzNum(campo('Impostos e taxas')), liquido: tzNum(campo('Valor líquido')), lotes: [] };
+    var cab = bloco.indexOf('Rentabilidade 12 meses');
+    for (var i = cab + 1; cab !== -1 && i < bloco.length; i++) {
+      if (!TZ_DATA.test(bloco[i]) || i + 9 >= bloco.length) continue;
+      t.lotes.push({ data: bloco[i], taxa: tzNum(bloco[i + 1]), qtd: tzNum(bloco[i + 2]), investido: tzNum(bloco[i + 3]), liquido: tzNum(bloco[i + 4]), impostos: tzNum(bloco[i + 5]), posicao: tzNum(bloco[i + 6]), acum: tzNum(bloco[i + 7]), mes: tzNum(bloco[i + 8]), m12: tzNum(bloco[i + 9]) });
+      i += 9;
+    }
+    return t;
+  }).filter(function (t) { return TZ_DATA.test(t.venc) && (t.lotes.length || t.posicao !== null); });
+}
+function tzMedia(t, campo) {
+  var s = 0, w = 0;
+  (t.lotes || []).forEach(function (l) { var peso = l.investido || 0; if (l[campo] !== null && l[campo] !== undefined && peso > 0) { s += l[campo] * peso; w += peso; } });
+  return w > 0 ? s / w : null;
+}
+function tzFamilia(txt) {
+  var u = String(txt || '').toUpperCase();
+  if (u.indexOf('IPCA') !== -1 || u.indexOf('EDUCA') !== -1 || u.indexOf('RENDA+') !== -1 || u.indexOf('NTN-B') !== -1 || u.indexOf('NTNB') !== -1) return 'ipca';
+  if (u.indexOf('SELIC') !== -1 || u.indexOf('LFT') !== -1) return 'selic';
+  if (u.indexOf('PREFIX') !== -1 || u.indexOf('LTN') !== -1 || u.indexOf('NTN-F') !== -1 || u.indexOf('NTNF') !== -1) return 'pre';
+  return '';
+}
+function tzTaxaTexto(t) {
+  var tx = tzMedia(t, 'taxa');
+  if (tx === null) return '';
+  var v = tx.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%', f = tzFamilia(t.nome);
+  return f === 'ipca' ? 'IPCA + ' + v : (f === 'selic' ? 'Selic + ' + v : v);
+}
+function ehTesouroPos(p) {
+  return p.instr === 'Tesouro Direto' || /^(NTN|LTN|LFT|TESOURO)/.test(String(p.papel || '').toUpperCase()) || /^(NTN|LTN|LFT|TESOURO)/.test(String(p.nome || '').toUpperCase());
+}
+function tzCasa(p, t) {
+  if (!ehTesouroPos(p)) return false;
+  var u = (p.nome + ' ' + (p.papel || '')).toUpperCase(), fp = tzFamilia(u), ft = tzFamilia(t.nome);
+  if (fp && ft && fp !== ft) return false;
+  var anoNome = (/20[0-9][0-9]/.exec(t.nome) || [''])[0], anoVenc = t.venc.slice(6);
+  if (u.indexOf(anoNome) !== -1 || u.indexOf(anoVenc) !== -1) return true;
+  var v = p.vencOrig !== undefined ? p.vencOrig : p.venc;
+  return !!v && (String(v.a) === anoVenc || String(v.a) === anoNome);
+}
+// completa taxa e vencimento das posições de Tesouro com o que foi informado, preservando o que veio no arquivo
+function aplicarTesouro(itens, d) {
+  var lista = tzLista(d);
+  itens.forEach(function (p) {
+    if (p.tzAplicado) { p.taxa = p.taxaOrig; p.venc = p.vencOrig; delete p.tzAplicado; delete p.taxaOrig; delete p.vencOrig; }
+    if (p.tipo !== 'rf') return;
+    var t = lista.filter(function (x) { return tzCasa(p, x); })[0];
+    if (!t) return;
+    p.taxaOrig = p.taxa || ''; p.vencOrig = p.venc || null; p.tzAplicado = true;
+    var tx = tzTaxaTexto(t);
+    if (tx) p.taxa = tx;
+    p.venc = { m: Number(t.venc.slice(3, 5)), a: Number(t.venc.slice(6)) };
+  });
+}
+function temTesouro() { return !!(R && (R.itens.some(ehTesouroPos) || tzLista(D).length)); }
+function abasVisiveis() { return ABAS.filter(function (a) { return a[0] !== 'tesouro' || temTesouro(); }); }
+function aplicarAcaoTesouro(alvo) {
+  function ach(sel) { return alvo && alvo.closest ? alvo.closest(sel) : null; }
+  var el;
+  if (ach('[data-tz-add]')) {
+    var cx = document.getElementById('tz-texto'), novos = tzLer(cx ? cx.value : '');
+    if (!novos.length) { TZ_MSG = { t: 'Não foi possível identificar um título no texto. Copie o quadro completo, do nome do título até a última linha da tabela.', erro: true }; var m = document.getElementById('tz-msg'); if (m) { m.textContent = TZ_MSG.t; m.style.color = 'var(--red)'; } return true; }
+    var lista = tzLista(D);
+    novos.forEach(function (n) { var i = -1; lista.forEach(function (x, k) { if (x.nome === n.nome && x.venc === n.venc) i = k; }); if (i === -1) lista.push(n); else lista[i] = n; });
+    tzGuardar(D);
+    TZ_MSG = { t: novos.length + (novos.length === 1 ? ' título registrado.' : ' títulos registrados.'), erro: false };
+    reanalisar();
+    return true;
+  }
+  if ((el = ach('[data-tz-rm]'))) { tzLista(D).splice(Number(el.getAttribute('data-tz-rm')), 1); tzGuardar(D); TZ_MSG = { t: 'Título removido.', erro: false }; reanalisar(); return true; }
+  return false;
+}
+PAGINAS.tesouro = function () {
+  var pos = R.itens.filter(ehTesouroPos), lista = tzLista(D);
+  var brl = function (v) { return v === null || v === undefined ? '—' : fmtBRL(v); };
+  var pc = function (v) { return v === null || v === undefined ? '—' : fmtP(v, 2); };
+  var num = function (v) { return v === null || v === undefined ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }); };
+  var h = '<div class="tiles">';
+  if (pos.length) {
+    h += tile('t12', 'Tesouro Direto identificado na carteira', '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Título</th><th class="e">Instituição</th><th>Saldo</th><th class="e">Taxa</th><th class="e">Informações</th></tr></thead><tbody>' + pos.map(function (p) {
+      var ok = lista.some(function (t) { return tzCasa(p, t); });
+      return '<tr><td class="e">' + esc(p.nome) + '</td><td class="e">' + esc(p.inst || '—') + '</td><td>' + fmtBRL(p.saldo) + '</td><td class="e">' + esc(p.taxa || '—') + '</td><td class="e">' + (ok ? 'Registradas' : 'Pendentes') + '</td></tr>';
+    }).join('') + '</tbody></table></div>');
+  }
+  h += tile('t12', 'Inserir informações do Tesouro', '<p class="nota" style="margin:0 0 8px;">Na plataforma, abra o histórico de posições do título, selecione todo o quadro (do nome do título até a última linha da tabela), copie e cole abaixo. É possível colar vários títulos de uma vez.</p>' +
+    '<textarea id="tz-texto" rows="9" style="width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;padding:10px;border:1.5px solid var(--line);border-radius:10px;" placeholder="Histórico de posições / Tesouro IPCA+ 2035 / Vencimento / 15/05/2035 ..."></textarea>' +
+    '<div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn btn-primary" data-tz-add="1">Registrar títulos</button><span id="tz-msg" style="font-size:12.5px;color:' + (TZ_MSG.erro ? 'var(--red)' : 'var(--green)') + ';">' + esc(TZ_MSG.t) + '</span></div>');
+  lista.forEach(function (t, i) {
+    var casadas = pos.filter(function (p) { return tzCasa(p, t); }), saldo = soma(casadas, function (p) { return p.saldo; });
+    var resumo = '<div class="kpis">' + kpi('Taxa média contratada', esc(tzTaxaTexto(t) || '—'), 'Ponderada pelo valor investido') + kpi('Vencimento', esc(t.venc), num(t.qtd) + ' título(s)') + kpi('Valor investido', brl(t.investido), '') + kpi('Posição', brl(t.posicao), 'Líquido: ' + brl(t.liquido)) + '</div>';
+    var tab = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Data da compra</th><th>Taxa contratada</th><th>Quantidade</th><th>Valor investido</th><th>Impostos e taxas</th><th>Posição</th><th>Valor líquido</th><th>Rent. acumulada</th><th>Último mês</th><th>12 meses</th></tr></thead><tbody>' + t.lotes.map(function (l) {
+      return '<tr><td class="e">' + esc(l.data) + '</td><td>' + pc(l.taxa) + '</td><td>' + num(l.qtd) + '</td><td>' + brl(l.investido) + '</td><td>' + brl(l.impostos) + '</td><td>' + brl(l.posicao) + '</td><td>' + brl(l.liquido) + '</td><td class="' + clsv(l.acum) + '">' + pc(l.acum) + '</td><td class="' + clsv(l.mes) + '">' + pc(l.mes) + '</td><td class="' + clsv(l.m12) + '">' + pc(l.m12) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+    var aviso = casadas.length ? (t.posicao !== null && Math.abs(saldo - t.posicao) > t.posicao * 0.02 ? '<p class="nota">A posição informada (' + brl(t.posicao) + ') difere do saldo na carteira (' + brl(saldo) + '). Confira as datas de referência.</p>' : '') : '<p class="nota" style="color:var(--red);">Nenhuma posição da carteira corresponde a este título. A taxa não foi aplicada.</p>';
+    h += tile('t12', esc(t.nome), resumo + tab + aviso + '<button type="button" class="btn btn-peq" data-tz-rm="' + i + '" style="margin-top:8px;">Remover este título</button>');
+  });
+  return h + '</div>';
+};
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
@@ -20719,9 +20846,10 @@ function render() {
   var foco = document.activeElement && document.activeElement.id === 'in-busca' ? document.activeElement.selectionStart : null;
   var cliente = (document.getElementById('in-cliente').value || '').trim();
   document.getElementById('cab').innerHTML = '<div><h2 id="tit-cliente">' + esc(cliente ? 'Carteira de ' + cliente : 'Carteira do cliente') + '</h2></div>' + htmlIndicadoresCab();
-  document.getElementById('abas').innerHTML = ABAS.map(function (a) { return '<button type="button" class="aba' + (ST.aba === a[0] ? ' on' : '') + '" data-aba="' + a[0] + '" draggable="true" title="Arraste para reordenar">' + a[1] + (a[0] === 'alertas' ? ' <span class="badge">' + R.alertas.filter(function (x) { return x.n === 'alto'; }).length + '</span>' : '') + '</button>'; }).join('') + '<button type="button" class="aba-reset" data-aba-reset="1" title="Restaurar a ordem padrão das abas">↺ Ordem padrão</button>';
+  if (ST.aba === 'tesouro' && !temTesouro()) ST.aba = 'geral';
+  document.getElementById('abas').innerHTML = abasVisiveis().map(function (a) { return '<button type="button" class="aba' + (ST.aba === a[0] ? ' on' : '') + '" data-aba="' + a[0] + '" draggable="true" title="Arraste para reordenar">' + a[1] + (a[0] === 'alertas' ? ' <span class="badge">' + R.alertas.filter(function (x) { return x.n === 'alto'; }).length + '</span>' : '') + '</button>'; }).join('') + '<button type="button" class="aba-reset" data-aba-reset="1" title="Restaurar a ordem padrão das abas">↺ Ordem padrão</button>';
   document.getElementById('filtros').innerHTML = (ST.imprimir || ['geral', 'alocacao', 'inst', 'posicoes', 'rf', 'credito'].indexOf(ST.aba) !== -1) ? htmlFiltros() : '';
-  var paginas = ST.imprimir ? ABAS.map(function (a) { return a[0]; }) : [ST.aba];
+  var paginas = ST.imprimir ? abasVisiveis().map(function (a) { return a[0]; }) : [ST.aba];
   document.getElementById('conteudo').innerHTML = paginas.map(function (p) { return (ST.imprimir ? '<h3 class="tit-pagina">' + ABAS.filter(function (a) { return a[0] === p; })[0][1] + '</h3>' : '') + PAGINAS[p](); }).join('');
   if (foco !== null) { var b = document.getElementById('in-busca'); if (b) { b.focus(); try { b.setSelectionRange(foco, foco); } catch (e) {} } }
 }
@@ -20731,7 +20859,7 @@ document.addEventListener('click', function (ev) {
   var t = ev.target;
   function ach(sel) { return t && t.closest ? t.closest(sel) : null; }
   var el;
-  if (aplicarAcaoCriterio(t) || aplicarAcaoInst(t) || aplicarAcaoHist(t) || aplicarAcaoPerfil(t) || aplicarAcaoCotacao(t) || aplicarAcaoBT(t) || aplicarAcaoPos(t) || aplicarAcaoInteresse(t)) return;
+  if (aplicarAcaoCriterio(t) || aplicarAcaoInst(t) || aplicarAcaoHist(t) || aplicarAcaoPerfil(t) || aplicarAcaoCotacao(t) || aplicarAcaoBT(t) || aplicarAcaoTesouro(t) || aplicarAcaoPos(t) || aplicarAcaoInteresse(t)) return;
   if ((el = ach('[data-rm]'))) { var pr = el.getAttribute('data-rm'), ix = pr.indexOf('|'); alternar(pr.slice(0, ix), pr.slice(ix + 1)); render(); return; }
   if ((el = ach('[data-limpar]'))) { ST.f = {}; render(); return; }
   if ((el = ach('[data-aba]'))) { ST.aba = el.getAttribute('data-aba'); render(); return; }
