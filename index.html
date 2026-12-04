@@ -18581,6 +18581,55 @@ function mostrarImagem(cv, rotulo) {
 document.getElementById('btn-resumo-zap').addEventListener('click', abrirResumoImagem);
 
 // ── Resumo da análise apenas da renda variável, em uma imagem ──
+// cotações mensais e proventos (12 em 12 símbolos), usados no resumo de renda variável
+var RVH = {};
+function simboloRV(p) { var tk = tickerDe(p); return tk && catRV(p) !== 'Internacional' && RE_TICKER_BR.test(tk) ? tk + '.SA' : ''; }
+function carregarHistoricoRV() {
+  var need = [];
+  R.itens.filter(ehRV).forEach(function (p) { var sim = simboloRV(p); if (sim && !RVH[sim] && need.indexOf(sim) === -1) need.push(sim); });
+  var lotes = [];
+  for (var i = 0; i < need.length; i += 12) lotes.push(need.slice(i, i + 12));
+  return Promise.all(lotes.map(function (l) {
+    return fetch(SB_URL + '/functions/v1/cotacoes-yahoo?historico=1&s=' + encodeURIComponent(l.join(','))).then(function (r) { return r.json(); }).then(function (j) {
+      Object.keys((j && j.historico) || {}).forEach(function (k) {
+        var mp = {};
+        (j.historico[k].mensal || []).forEach(function (x) { mp[x[0]] = x[1]; });
+        RVH[k] = { mensal: mp, div: j.historico[k].dividendos || [] };
+      });
+    }).catch(function () {});
+  }));
+}
+// proventos brutos dos últimos 12 meses, estimados com a quantidade atual
+function dividendosRV(lista) {
+  var fim = R.ref.a * 10000 + R.ref.m * 100 + R.ref.d, ini = fim - 10000, porNome = {}, total = 0, base = 0, falta = [];
+  lista.forEach(function (p) {
+    var sim = simboloRV(p);
+    if (!sim) return;
+    var h = RVH[sim], ult = h ? h.mensal[Object.keys(h.mensal).sort().pop()] : null, preco = precoDe(p) || ult;
+    if (!h || !preco) { falta.push(tickerDe(p)); return; }
+    var dps = soma(h.div.filter(function (x) { return x[0] > ini && x[0] <= fim; }), function (x) { return x[1]; });
+    var qtd = p.qtd > 0 ? p.qtd : p.saldo / preco, k = tickerDe(p);
+    porNome[k] = dps / preco * 100;
+    total += qtd * dps; base += p.saldo;
+  });
+  return base > 0 ? { total: total, media: total / 12, dy: total / base * 100, porNome: porNome, falta: falta } : null;
+}
+// rentabilidade das ações da carteira atual no período (preço mais proventos, quantidades atuais)
+function retornoAcoesRV(acoes, n) {
+  var fim = R.ref.a * 100 + R.ref.m, ini = mesMaisBT(fim, -n), v0 = 0, v1 = 0, coberto = 0, total = soma(acoes, function (p) { return p.saldo; }), fora = [];
+  acoes.forEach(function (p) {
+    var h = RVH[simboloRV(p)], p0 = h ? h.mensal[ini] : null, p1 = h ? (h.mensal[fim] || h.mensal[mesMaisBT(fim, -1)]) : null;
+    if (!p0 || !p1) { fora.push(tickerDe(p) || p.nome); return; }
+    var qtd = p.qtd > 0 ? p.qtd : p.saldo / (precoDe(p) || p1);
+    var div = soma(h.div.filter(function (x) { var ym = Math.floor(x[0] / 100); return ym > ini && ym <= fim; }), function (x) { return x[1]; });
+    v0 += qtd * p0; v1 += qtd * (p1 + div); coberto += p.saldo;
+  });
+  if (!(v0 > 0) || coberto < total * 0.8) return null;
+  var meses = [], i;
+  for (i = n; i >= 0; i--) meses.push(mesMaisBT(fim, -i));
+  var cdi = idxCdiBT(meses);
+  return { v: (v1 / v0 - 1) * 100, cdi: cdi ? cdi[n] - 100 : null, fora: fora };
+}
 function dadosResumoRV() {
   var todos = R.itens.filter(ehRV).slice().sort(function (a, b) { return b.saldo - a.saldo; });
   var tot = soma(todos, function (p) { return p.saldo; });
@@ -18593,9 +18642,18 @@ function dadosResumoRV() {
   var est = D.semRent ? null : (D.estrategias || []).filter(function (e) { return e.chave === 'rvb'; })[0];
   var cdi = (D.bench && D.bench.cdi) || [];
   var rent = est ? [['Ações no ano', num(est.ano), num(cdi[1])], ['Ações em 12 meses', num(est.m12), num(cdi[2])], ['Ações em 24 meses', num(est.m24), num(cdi[3])]].filter(function (x) { return x[1] !== null; }) : [];
+  var fora = [], simulado = false;
+  [['Ações em 12 meses', 12], ['Ações em 24 meses', 24]].forEach(function (par) {
+    if (rent.some(function (x) { return x[0] === par[0]; })) return;
+    var c = retornoAcoesRV(acoes, par[1]);
+    if (!c) return;
+    rent.push([par[0], c.v, c.cdi, true]); simulado = true;
+    c.fora.forEach(function (t) { if (fora.indexOf(t) === -1) fora.push(t); });
+  });
+  var dividendos = dividendosRV(todos);
   var posicoes = todos.map(function (p) {
     var tk = tickerDe(p), x = tk ? XPALVO[tk] : null, pr = precoDe(p);
-    return { nome: rot(p), v: p.saldo, peso: tot > 0 ? p.saldo / tot * 100 : 0, ano: num(p.ano), up: x && pr ? (x.alvo / pr - 1) * 100 : null };
+    return { nome: rot(p), v: p.saldo, peso: tot > 0 ? p.saldo / tot * 100 : 0, ano: num(p.ano), dy: dividendos && dividendos.porNome[tk] !== undefined ? dividendos.porNome[tk] : null, up: x && pr ? (x.alvo / pr - 1) * 100 : null };
   });
   var pontos = [];
   var maiorAcao = todos.filter(function (p) { return catRV(p) !== 'ETFs'; })[0];
@@ -18607,15 +18665,15 @@ function dadosResumoRV() {
   var acima = posicoes.filter(function (x) { return x.up !== null && x.up < 0; });
   if (acima.length) pontos.push({ t: 'Cotação acima do preço-alvo XP', x: acima.slice(0, 5).map(function (x) { return x.nome; }).join(', ') + '.' });
   if (todos.length > 1 && todos.length < 5) pontos.push({ t: 'Poucos ativos', x: 'A renda variável está distribuída em apenas ' + todos.length + ' ativos.' });
-  return { n: todos.length, tot: tot, pct: R.total > 0 ? tot / R.total * 100 : 0, cats: cats, setores: setores.slice(0, 5), vAcoes: vAcoes, rent: rent, posicoes: posicoes, pontos: pontos };
+  return { n: todos.length, tot: tot, pct: R.total > 0 ? tot / R.total * 100 : 0, cats: cats, setores: setores.slice(0, 5), vAcoes: vAcoes, rent: rent, simulado: simulado, fora: fora, dividendos: dividendos, posicoes: posicoes, pontos: pontos };
 }
 function desenharResumoRV(r) {
   var d = dgDados(), W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif';
   var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
   ctx.font = '400 21px ' + F;
   var textos = r.pontos.map(function (a) { return resumoLinhas(ctx, a.x, W - 2 * M - 30, 3); });
-  var lista = r.posicoes.slice(0, 10), temUp = lista.some(function (x) { return x.up !== null; }), temAno = lista.some(function (x) { return x.ano !== null; });
-  var H = 164 + 196 + 64 + r.cats.length * 44 + 24 + (r.setores.length ? 64 + r.setores.length * 44 + 24 : 0) + 64 + 40 + lista.length * 42 + (r.posicoes.length > 10 ? 34 : 0) + 24 +
+  var lista = r.posicoes.slice(0, 10), temUp = lista.some(function (x) { return x.up !== null; }), temAno = lista.some(function (x) { return x.ano !== null; }), temDy = lista.some(function (x) { return x.dy !== null; });
+  var H = 164 + 196 + (r.dividendos ? 64 + 150 : 0) + 50 + 64 + r.cats.length * 44 + 24 + (r.setores.length ? 64 + r.setores.length * 44 + 24 : 0) + 64 + 40 + lista.length * 42 + (r.posicoes.length > 10 ? 34 : 0) + 24 +
     (r.pontos.length ? 64 + textos.reduce(function (t, l) { return t + 52 + l.length * 29; }, 0) : 0) + 150;
   cv.width = W; cv.height = H;
   ctx = cv.getContext('2d');
@@ -18631,7 +18689,7 @@ function desenharResumoRV(r) {
   ajustado(d.cliente + ' · posição em ' + d.dataCurta, M, 118, '500', 24, OURO, W - 2 * M);
   txt('Faragacci Investimentos', W - M, 74, '700', 22, OURO, 'right');
 
-  var kpis = [['Renda variável', fmtRS(r.tot), r.n + (r.n === 1 ? ' ativo · ' : ' ativos · ') + fmtP(r.pct, 1) + ' do total']].concat(r.rent.map(function (x) { return [x[0], fmtP(x[1], 2), x[2] !== null ? 'CDI: ' + fmtP(x[2], 2) : '']; }));
+  var kpis = [['Renda variável', fmtRS(r.tot), r.n + (r.n === 1 ? ' ativo · ' : ' ativos · ') + fmtP(r.pct, 1) + ' do total']].concat(r.rent.map(function (x) { return [x[0] + (x[3] ? ' *' : ''), fmtP(x[1], 2), x[2] !== null ? 'CDI: ' + fmtP(x[2], 2) : '']; }));
   var y = 190, esp = 16, larg = (W - 2 * M - esp * (kpis.length - 1)) / kpis.length;
   kpis.forEach(function (k, i) {
     var x = M + i * (larg + esp);
@@ -18642,6 +18700,18 @@ function desenharResumoRV(r) {
     ajustado(k[2], x + 14, y + 120, '400', 17, '#5C5C5C', larg - 28);
   });
   y = 360;
+  function cartoes(itens) {
+    var l = (W - 2 * M - 16 * (itens.length - 1)) / itens.length;
+    itens.forEach(function (k, i) {
+      var x = M + i * (l + 16);
+      ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x, y, l, 126);
+      ctx.fillStyle = OURO; ctx.fillRect(x, y, l, 5);
+      ajustado(k[0], x + 16, y + 38, '600', 17, '#5C5C5C', l - 32);
+      ajustado(k[1], x + 16, y + 82, '700', 34, '#111111', l - 32);
+      ajustado(k[2], x + 16, y + 110, '400', 16, '#5C5C5C', l - 32);
+    });
+    y += 150;
+  }
   function titulo(t) { ctx.fillStyle = OURO; ctx.fillRect(M, y + 14, 7, 28); txt(t, M + 20, y + 37, '700', 26, '#111111'); y += 64; }
   function barras(itens, base) {
     var max = Math.max.apply(null, itens.map(function (b) { return b.v; }).concat([1]));
@@ -18655,13 +18725,18 @@ function desenharResumoRV(r) {
     });
     y += 24;
   }
+  if (r.dividendos) {
+    titulo('Dividendos nos últimos 12 meses');
+    cartoes([['Média mensal', fmtRS(r.dividendos.media), 'valor bruto estimado'], ['Total em 12 meses', fmtRS(r.dividendos.total), 'com as quantidades atuais'], ['Dividend yield', fmtP(r.dividendos.dy, 2), 'sobre o valor atual']]);
+  }
   titulo('Distribuição da renda variável');
   barras(r.cats, r.tot);
   if (r.setores.length) { titulo('Ações brasileiras por setor'); barras(r.setores, r.vAcoes); }
 
   titulo('Maiores posições');
-  var cols = [['Valor', 560], ['Peso', 700]];
-  if (temAno) cols.push(['No ano', 840]);
+  var cols = [['Valor', 460], ['Peso', 580]];
+  if (temAno) cols.push(['No ano', 710]);
+  if (temDy) cols.push(['DY 12m', 840]);
   if (temUp) cols.push(['Potencial XP', W - M]);
   var desloc = W - M - cols[cols.length - 1][1];
   txt('Ativo', M, y + 18, '700', 16, '#8E8E8E');
@@ -18672,7 +18747,7 @@ function desenharResumoRV(r) {
     if (i % 2) { ctx.fillStyle = '#F6F6F6'; ctx.fillRect(M, y, W - 2 * M, 42); }
     ajustado(x.nome, M + 8, y + 28, '700', 20, '#111111', 280);
     cols.forEach(function (c) {
-      var v = c[0] === 'Valor' ? fmtRS(x.v) : (c[0] === 'Peso' ? fmtP(x.peso, 1) : (c[0] === 'No ano' ? (x.ano === null ? '—' : fmtP(x.ano, 1)) : (x.up === null ? '—' : fmtPs(x.up, 1))));
+      var v = c[0] === 'Valor' ? fmtRS(x.v) : (c[0] === 'Peso' ? fmtP(x.peso, 1) : c[0] === 'DY 12m' ? (x.dy === null ? '—' : fmtP(x.dy, 1)) : (c[0] === 'No ano' ? (x.ano === null ? '—' : fmtP(x.ano, 1)) : (x.up === null ? '—' : fmtPs(x.up, 1))));
       var n = c[0] === 'No ano' ? x.ano : (c[0] === 'Potencial XP' ? x.up : null);
       txt(v, c[1] + desloc - (c[1] + desloc === W - M ? 8 : 0), y + 28, '500', 20, n === null ? '#111111' : (n < 0 ? '#DC2626' : '#15803D'), 'right');
     });
@@ -18693,16 +18768,20 @@ function desenharResumoRV(r) {
   }
   y += 12;
   ctx.fillStyle = '#E2E2E2'; ctx.fillRect(M, y, W - 2 * M, 2);
-  var nota = (r.rent.length ? 'Rentabilidade das ações informada pelo relatório da conta principal. ' : '') + (temUp ? 'Potencial calculado até o preço-alvo da XP. ' : '') + 'Critérios automáticos e ilustrativos; não constituem recomendação de investimento. Rentabilidade passada não garante resultados futuros.';
+  var nota = (r.rent.some(function (x) { return !x[3]; }) ? 'Rentabilidade sem asterisco informada pelo relatório da conta principal. ' : '') + (r.simulado ? '* Calculada com as ações e quantidades atuais (preço mais proventos); não é a rentabilidade obtida pelo cliente' + (r.fora.length ? '; sem histórico no período: ' + r.fora.join(', ') : '') + '. ' : '') + (r.dividendos ? 'Dividendos e juros sobre capital próprio brutos, por data ex (Yahoo Finance). ' : '') + (temUp ? 'Potencial calculado até o preço-alvo da XP. ' : '') + 'Critérios automáticos e ilustrativos; não constituem recomendação de investimento. Rentabilidade passada não garante resultados futuros.';
   ctx.font = '400 17px ' + F;
-  resumoLinhas(ctx, nota, W - 2 * M, 3).forEach(function (t, q) { txt(t, M, y + 36 + q * 26, '400', 17, '#8E8E8E'); });
+  resumoLinhas(ctx, nota, W - 2 * M, 6).forEach(function (t, q) { txt(t, M, y + 36 + q * 26, '400', 17, '#8E8E8E'); });
   return cv;
 }
 function abrirResumoRV() {
   if (!D || !R) { alert('Carregue a carteira antes de gerar o resumo.'); return; }
-  var r = dadosResumoRV();
-  if (!r.n) { alert('A carteira não possui ativos de renda variável.'); return; }
-  mostrarImagem(desenharResumoRV(r), 'Resumo de renda variável');
+  if (!R.itens.some(ehRV)) { alert('A carteira não possui ativos de renda variável.'); return; }
+  var botao = document.getElementById('btn-resumo-rv'), rotulo = botao.textContent;
+  botao.disabled = true; botao.textContent = 'Consultando cotações…';
+  Promise.all([carregarHistoricoRV(), carregarCDI()]).then(function () {
+    botao.disabled = false; botao.textContent = rotulo;
+    mostrarImagem(desenharResumoRV(dadosResumoRV()), 'Resumo de renda variável');
+  });
 }
 document.getElementById('btn-resumo-rv').addEventListener('click', abrirResumoRV);
 
