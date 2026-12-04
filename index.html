@@ -15900,6 +15900,7 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
       <div class="campo" style="position:relative;"><label for="busca-cliente">Pesquisar cliente</label><input type="search" id="busca-cliente" placeholder="Digite o nome do cliente" autocomplete="off" disabled><div id="busca-res" hidden style="position:absolute;top:100%;left:0;min-width:100%;max-height:320px;overflow:auto;z-index:50;background:#fff;border:1.5px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);margin-top:4px;"></div></div>
       <div class="campo"><label for="sel-cliente">Cliente cadastrado</label><select id="sel-cliente" disabled><option value="">— sem cliente cadastrado —</option></select></div>
       <div class="campo"><label for="in-cliente">Nome do cliente (opcional, aparece no painel)</label><input type="text" id="in-cliente" placeholder="Ex.: Maria da Silva" autocomplete="off"></div>
+      <div class="campo" style="align-self:flex-end;"><button type="button" class="btn" id="btn-renomear-cliente" title="Altera o nome do cliente selecionado">✎ Renomear cliente</button></div>
       <div class="campo" style="align-self:flex-end;"><button type="button" class="btn" id="btn-excluir-cliente" title="Exclui o cliente selecionado e todos os dados dele">🗑 Excluir cliente</button></div>
     </div>
     <div class="barra-acoes">
@@ -21521,6 +21522,39 @@ document.getElementById('arq-carteira').addEventListener('change', function (ev)
 // impressão: todas as páginas do painel, em sequência
 window.addEventListener('beforeprint', function () { if (D && R) { ST.imprimir = true; render(); } });
 window.addEventListener('afterprint', function () { if (D && R) { ST.imprimir = false; render(); } });
+// ── Mudança do nome de um cliente cadastrado ──
+function renomearCliente() {
+  var c = CLIENTES.filter(function (x) { return x.id === CLI.id; })[0];
+  if (!sb || !logado) { alert('Entre no site com a sua conta para renomear clientes.'); return; }
+  if (!c) { alert('Selecione, no campo "Cliente cadastrado", o cliente que deseja renomear.'); return; }
+  var resposta = prompt('Novo nome do cliente:', c.nome);
+  if (resposta === null) return;
+  var nome = resposta.trim();
+  if (!nome || nome === c.nome) return;
+  var botao = document.getElementById('btn-renomear-cliente'), anterior = c.nome;
+  botao.disabled = true;
+  sb.from('clientes').update({ nome: nome }).eq('id', c.id).select('id').then(function (r) {
+    if (r.error || !r.data || !r.data.length) throw new Error(r.error ? r.error.message : 'o registro não foi encontrado ou não pertence à sua conta.');
+    c.nome = nome;
+    CLIENTES.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+    var st = document.getElementById('status');
+    if (CLI.id === c.id) {
+      CLI = { id: c.id, nome: nome };
+      document.getElementById('in-cliente').value = nome;
+      if (D && R) { render(); agendarGravacao(); }
+    }
+    renderSelCliente();
+    st.style.color = 'var(--green)'; st.textContent = 'Cliente "' + anterior + '" renomeado para "' + nome + '".';
+    // as carteiras salvas guardam o nome na própria linha
+    return sb.from('consolidacao_carteiras').update({ cliente_nome: nome }).eq('cliente_id', c.id).then(function (x) {
+      if (x.error) alert('O nome foi alterado, mas as carteiras salvas anteriormente mantêm o nome antigo: ' + x.error.message);
+      carregarSalvas();
+    });
+  }).catch(function (e) {
+    alert('Não foi possível renomear o cliente: ' + (e && e.message ? e.message : e));
+  }).then(function () { botao.disabled = false; });
+}
+document.getElementById('btn-renomear-cliente').addEventListener('click', renomearCliente);
 // ── Exclusão de cliente: o banco apaga em cadeia todos os registros vinculados ──
 function excluirCliente() {
   var c = CLIENTES.filter(function (x) { return x.id === CLI.id; })[0];
