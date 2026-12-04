@@ -18356,11 +18356,14 @@ function resumoLinhas(ctx, texto, largura, max) {
 function desenharResumo() {
   var d = dgDados(), W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif';
   var pesos = { alto: 0, medio: 1 };
-  var pontos = (R.alertas || []).filter(function (a) { return a.n === 'alto' || a.n === 'medio'; }).map(function (a, i) { return { a: a, i: i }; })
+  // a imagem vai ao investidor: nada referente a perfil (os dois primeiros temas só existem em função do alvo do perfil)
+  var pontos = (R.alertas || []).filter(function (a) { return (a.n === 'alto' || a.n === 'medio') && a.t !== 'Diversificar por classe' && a.t !== 'Renda variável Brasil'; }).map(function (a) {
+    return a.t === 'Exposição internacional' && a.x.indexOf('Nenhuma posição no exterior') === 0 ? { n: a.n, t: a.t, x: 'Nenhuma posição no exterior.' } : a;
+  }).map(function (a, i) { return { a: a, i: i }; })
     .sort(function (x, y) { return pesos[x.a.n] - pesos[y.a.n] || x.i - y.i; }).slice(0, 5).map(function (x) { return x.a; });
   var kpis = [['Patrimônio', fmtRS(d.tot), d.n + ' posições']];
   if (!D.semRent && D.kpi && D.kpi.per) {
-    [['ano', 'Rentabilidade no ano'], ['m12', 'Rentabilidade 12 meses']].forEach(function (par) {
+    [['ano', 'Rentabilidade no ano'], ['m12', 'Rentabilidade 12 meses'], ['m24', 'Rentabilidade 24 meses']].forEach(function (par) {
       var k = D.kpi.per[par[0]];
       if (k && typeof k.rent === 'number') kpis.push([par[1], fmtP(k.rent, 2), typeof k.pcdi === 'number' ? fmtP(k.pcdi, 0) + ' do CDI' : '']);
     });
@@ -18388,7 +18391,8 @@ function desenharResumo() {
     var x = M + i * (larg + esp);
     ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x, y, larg, 140);
     ctx.fillStyle = OURO; ctx.fillRect(x, y, larg, 5);
-    ctx.fillStyle = '#5C5C5C'; ctx.font = '600 17px ' + F;
+    var tr = 17; ctx.fillStyle = '#5C5C5C'; ctx.font = '600 ' + tr + 'px ' + F;
+    while (tr > 13 && ctx.measureText(k[0]).width > larg - 28) { tr -= 1; ctx.font = '600 ' + tr + 'px ' + F; }
     resumoLinhas(ctx, k[0], larg - 28, 1).forEach(function (t) { ctx.fillText(t, x + 14, y + 40); });
     var tam = 36; ctx.font = '700 ' + tam + 'px ' + F;
     while (tam > 18 && ctx.measureText(k[1]).width > larg - 28) { tam -= 2; ctx.font = '700 ' + tam + 'px ' + F; }
