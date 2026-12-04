@@ -17517,7 +17517,7 @@ function processarArquivos(lista, modo) {
     if (modo === 'novo') { ARQS = {}; DONO = CLI.id || ''; }
     r.lidos.forEach(function (l) {
       var a = arqs.filter(function (x) { return x.name === l.arq; })[0];
-      if (a) ARQS[a.name] = { nome: a.name, tamanho: a.size, tipo: a.type || '', enviadoEm: new Date().toISOString(), caminho: '', file: a };
+      if (a) delete ARQS[a.name];
     });
     msgInst = { t: r.erros.concat(r.infos).join(' '), erro: r.erros.length > 0 };
     ST.novaInst = '';
@@ -17665,7 +17665,7 @@ document.addEventListener('change', function (ev) {
 });
 
 // ── Consolidação salva por cliente (gravação automática) e atualização das cotações ──
-// ── Arquivos originais enviados: guardados (privados) no Supabase Storage, por usuário e cliente, e disponíveis para download ──
+// ── Arquivos originais: não são mais armazenados (apenas os dados extraídos são salvos). Os guardados anteriormente seguem disponíveis para download ──
 var BUCKET_ARQ = 'consolidacao-arquivos', ARQS = {};
 function nomeSeguroArq(n) { return String(n || 'arquivo').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 120); }
 function tipoMimeArq(e) {
@@ -17681,27 +17681,6 @@ function dadosArquivos() {
 function restaurarArquivos(lista) {
   ARQS = {};
   (lista || []).forEach(function (a) { if (a && a.nome && a.caminho) ARQS[a.nome] = { nome: a.nome, tamanho: a.tamanho, tipo: a.tipo || '', enviadoEm: a.enviadoEm || '', caminho: a.caminho, file: null }; });
-}
-function enviarArquivos() {
-  if (!sb || !logado || !CLI.id) return Promise.resolve();
-  var pend = Object.keys(ARQS).map(function (k) { return ARQS[k]; }).filter(function (e) { return e.file && !e.caminho && !e.enviando && arquivoReferenciado(e.nome); });
-  if (!pend.length) return Promise.resolve();
-  return sb.auth.getUser().then(function (res) {
-    var u = res && res.data && res.data.user;
-    if (!u) return;
-    return Promise.all(pend.map(function (e, i) {
-      if (e.file.size > 25 * 1024 * 1024) { e.erroEnvio = 'arquivo maior que 25 MB'; return null; }
-      e.enviando = true;
-      var path = u.id + '/' + CLI.id + '/' + Date.now() + '_' + i + '_' + nomeSeguroArq(e.nome);
-      return sb.storage.from(BUCKET_ARQ).upload(path, e.file, { contentType: tipoMimeArq(e), upsert: false }).then(function (r) {
-        if (r.error) e.erroEnvio = r.error.message; else { e.caminho = path; e.erroEnvio = ''; }
-      }).catch(function (err) { e.erroEnvio = err && err.message ? err.message : 'falha de envio'; }).then(function () { e.enviando = false; });
-    }));
-  }).then(function () { if (R && ST.aba === 'inst') render(); });
-}
-function avisoEnvioArq() {
-  var falhas = Object.keys(ARQS).map(function (k) { return ARQS[k]; }).filter(function (e) { return e.erroEnvio && arquivoReferenciado(e.nome); });
-  return falhas.length ? ' Atenção: não foi possível armazenar ' + falhas.map(function (e) { return e.nome + ' (' + e.erroEnvio + ')'; }).join('; ') + '.' : '';
 }
 function baixarBlobArq(blob, nome) {
   var u = URL.createObjectURL(blob), a = document.createElement('a');
@@ -17721,9 +17700,8 @@ function baixarArquivo(nome) {
 function celulaArquivo(nome) {
   if (!nome || MODO_CLIENTE) return '';
   var e = ARQS[nome];
-  if (!e || !(e.file || e.caminho)) return '<br><small style="color:var(--ink-soft);">Arquivo original não armazenado (enviado antes deste recurso).</small>';
-  var est = e.erroEnvio ? '<small style="color:var(--red);"> Não armazenado: ' + esc(e.erroEnvio) + '</small>' : (e.caminho ? '<small style="color:var(--ink-soft);"> Armazenado</small>' : (CLI.id ? '<small style="color:var(--ink-soft);"> Armazenando...</small>' : '<small style="color:var(--ink-soft);"> Não armazenado: selecione um cliente no topo da página</small>'));
-  return '<br><button type="button" class="btn btn-peq" data-baixar-arq="' + esc(nome) + '">⬇ Baixar original</button>' + est;
+  if (!e || !e.caminho) return '';
+  return '<br><button type="button" class="btn btn-peq" data-baixar-arq="' + esc(nome) + '">⬇ Baixar original</button><small style="color:var(--ink-soft);"> Armazenado anteriormente</small>';
 }
 // ── Diagnóstico de carteira em PDF (formato paisagem, uma página por tema; gerado em nova janela para "Salvar como PDF") ──
 var DG_CORES = ['#BC863E', '#BFBFBF', '#D9A566', '#757982', '#E6CEC4', '#8A5F26', '#3D3936'];
@@ -18827,10 +18805,10 @@ function gravarConsolidacao() {
   if (!D || !R || !CLI.id || !sb || !logado) return;
   var id = CLI.id, nome = CLI.nome;
   DONO = id;
-  return enviarArquivos().catch(function () {}).then(function () {
+  return Promise.resolve().then(function () {
     return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
   }).then(function (r) {
-    ESTADO_GRAV = r.error ? { t: 'Não foi possível salvar a consolidação: ' + r.error.message, erro: true } : { t: 'Consolidação salva automaticamente para ' + nome + ' em ' + dataHoraBR(new Date().toISOString()) + '.' + avisoEnvioArq(), erro: avisoEnvioArq() !== '' };
+    ESTADO_GRAV = r.error ? { t: 'Não foi possível salvar a consolidação: ' + r.error.message, erro: true } : { t: 'Dados salvos no site para ' + nome + ' em ' + dataHoraBR(new Date().toISOString()) + '. Os arquivos enviados não são armazenados.', erro: false };
     atualizarIndicadorGravacao();
   });
 }
