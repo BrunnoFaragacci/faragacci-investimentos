@@ -20562,17 +20562,13 @@ function desenharTroca(s) {
     while (tam > 14 && ctx.measureText(t).width > largura) { tam -= 1; ctx.font = peso + ' ' + tam + 'px ' + F; }
     txt(t, x, y, peso, tam, cor, alinhar);
   }
-  ctx.font = '400 17px ' + F;
-  var nota = 'Premissas: ' + s.premissas + '. Valores líquidos de Imposto de Renda, partindo do valor de resgate de hoje. Simulação ilustrativa, com taxas constantes, sem IOF, custódia e risco de reinvestimento. Considere o risco de crédito, a liquidez, o prazo e a cobertura do FGC. Não constitui recomendação de investimento nem garantia de resultado.';
-  var linhasNota = resumoLinhas(ctx, nota, W - 2 * M, 6);
-  var H = 1030 + linhasNota.length * 26;
+  var H = 1000;
   cv.width = W; cv.height = H;
   ctx = cv.getContext('2d');
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
-  txt('Comparativo de ativos', M, 74, '700', 44, '#FFFFFF');
-  ajustado(s.cliente + ' · prazo de ' + s.meses + ' meses, até ' + s.ate, M, 118, '500', 24, OURO, W - 2 * M);
-  txt('Faragacci Investimentos', W - M, 74, '700', 22, OURO, 'right');
+  txt('Comparativo de ativos', M, 98, '700', 44, '#FFFFFF');
+  txt('Faragacci Investimentos', W - M, 94, '700', 22, OURO, 'right');
 
   var cartoes = [['ATIVO ATUAL', s.nomeK, s.taxaK, s.isK, s.manter, ganhoK, '#8E8E8E'], ['NOVO ATIVO', s.nomeN, s.taxaN, s.isN, s.trocar, ganhoN, OURO]];
   cartoes.forEach(function (c, i) {
@@ -20611,7 +20607,6 @@ function desenharTroca(s) {
   ajustado('+' + fmtBRL(Math.abs(dif)), M + 28, y + 100, '700', 50, OURO, 560);
   txt('Taxa mínima para a troca compensar', W - M - 28, y + 44, '600', 17, '#BFBFBF', 'right');
   ajustado(s.minima, W - M - 28, y + 92, '700', 28, '#FFFFFF', 340, 'right');
-  linhasNota.forEach(function (t, q) { txt(t, M, y + 170 + q * 26, '400', 17, '#8E8E8E'); });
   return cv;
 }
 function aplicarAcaoTroca(alvo) {
