@@ -18356,8 +18356,8 @@ function resumoLinhas(ctx, texto, largura, max) {
 function desenharResumo() {
   var d = dgDados(), W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif';
   var pesos = { alto: 0, medio: 1 };
-  // a imagem vai ao investidor: nada referente a perfil (os dois primeiros temas só existem em função do alvo do perfil)
-  var pontos = (R.alertas || []).filter(function (a) { return (a.n === 'alto' || a.n === 'medio') && a.t !== 'Diversificar por classe' && a.t !== 'Renda variável Brasil'; }).map(function (a) {
+  // a imagem vai ao investidor: nada referente a perfil (os dois primeiros temas só existem em função do alvo do perfil) nem a concentração em instituição
+  var pontos = (R.alertas || []).filter(function (a) { return (a.n === 'alto' || a.n === 'medio') && a.t !== 'Diversificar por classe' && a.t !== 'Renda variável Brasil' && a.t !== 'Concentração em instituição'; }).map(function (a) {
     return a.t === 'Exposição internacional' && a.x.indexOf('Nenhuma posição no exterior') === 0 ? { n: a.n, t: a.t, x: 'Nenhuma posição no exterior.' } : a;
   }).map(function (a, i) { return { a: a, i: i }; })
     .sort(function (x, y) { return pesos[x.a.n] - pesos[y.a.n] || x.i - y.i; }).slice(0, 5).map(function (x) { return x.a; });
