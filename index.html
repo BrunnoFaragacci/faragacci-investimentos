@@ -18341,8 +18341,7 @@ function desenharResumo() {
       if (k && typeof k.rent === 'number') kpis.push([par[1], fmtP(k.rent, 2), typeof k.pcdi === 'number' ? fmtP(k.pcdi, 0) + ' do CDI' : '']);
     });
   }
-  kpis.push(['Aderência ao perfil', dgPct(d.ader, 0), d.perfil]);
-  var temRent = kpis.length > 2;
+  var temRent = kpis.length > 1;
   var blocos = d.blocos.slice(0, 7);
 
   var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
