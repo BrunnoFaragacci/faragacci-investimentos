@@ -15930,6 +15930,7 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
       <button type="button" class="btn btn-primary" data-salvar="1">💾 Salvar carteira</button>
       <button type="button" class="btn btn-primary" id="btn-excel">⬇ Exportar Excel</button>
       <button type="button" class="btn btn-primary" id="btn-diagnostico" title="Gera o diagnóstico da carteira em formato de apresentação (paisagem), pronto para salvar em PDF">📄 Diagnóstico em PDF</button>
+      <button type="button" class="btn btn-primary" id="btn-resumo-zap" title="Gera uma imagem de uma página com os pontos principais da carteira, para enviar ao investidor">📱 Resumo em imagem</button>
       <span class="msg-salvar" style="font-size:12.5px;"></span>
     </div>
     <div class="cab-rel" id="cab"></div>
@@ -18311,6 +18312,128 @@ function gerarDiagnostico(d, lista) {
   return true;
 }
 document.getElementById('btn-diagnostico').addEventListener('click', abrirDiagnostico);
+
+// ── Resumo do diagnóstico em uma imagem, para envio ao investidor ──
+function resumoLinhas(ctx, texto, largura, max) {
+  var palavras = String(texto).split(' '), linhas = [], atual = '';
+  palavras.forEach(function (w) {
+    var tenta = atual ? atual + ' ' + w : w;
+    if (atual && ctx.measureText(tenta).width > largura) { linhas.push(atual); atual = w; } else atual = tenta;
+  });
+  if (atual) linhas.push(atual);
+  if (linhas.length > max) {
+    linhas = linhas.slice(0, max);
+    var u = linhas[max - 1];
+    while (u && ctx.measureText(u + '…').width > largura) u = u.slice(0, -1);
+    linhas[max - 1] = u + '…';
+  }
+  return linhas;
+}
+function desenharResumo() {
+  var d = dgDados(), W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif';
+  var pesos = { alto: 0, medio: 1 };
+  var pontos = (R.alertas || []).filter(function (a) { return a.n === 'alto' || a.n === 'medio'; }).map(function (a, i) { return { a: a, i: i }; })
+    .sort(function (x, y) { return pesos[x.a.n] - pesos[y.a.n] || x.i - y.i; }).slice(0, 5).map(function (x) { return x.a; });
+  var kpis = [['Patrimônio', fmtRS(d.tot), d.n + ' posições']];
+  if (!D.semRent && D.kpi && D.kpi.per) {
+    [['ano', 'Rentabilidade no ano'], ['m12', 'Rentabilidade 12 meses']].forEach(function (par) {
+      var k = D.kpi.per[par[0]];
+      if (k && typeof k.rent === 'number') kpis.push([par[1], fmtP(k.rent, 2), typeof k.pcdi === 'number' ? fmtP(k.pcdi, 0) + ' do CDI' : '']);
+    });
+  }
+  kpis.push(['Aderência ao perfil', dgPct(d.ader, 0), d.perfil]);
+  var temRent = kpis.length > 2;
+  var blocos = d.blocos.slice(0, 7);
+
+  var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  ctx.font = '400 22px ' + F;
+  var textos = pontos.map(function (a) { return resumoLinhas(ctx, a.x, W - 2 * M - 40, 3); });
+  var altPontos = textos.reduce(function (t, l) { return t + 62 + l.length * 31; }, 0);
+  var H = 190 + 170 + 70 + blocos.length * 46 + 80 + (altPontos || 60) + 150;
+  cv.width = W; cv.height = H;
+  ctx = cv.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF'; ctx.font = '700 44px ' + F; ctx.fillText('Resumo da carteira', M, 74);
+  ctx.font = '500 24px ' + F; ctx.fillStyle = OURO; ctx.fillText(d.cliente + ' · posição em ' + d.dataCurta, M, 118);
+  ctx.textAlign = 'right'; ctx.font = '700 22px ' + F; ctx.fillText('Faragacci Investimentos', W - M, 74);
+  ctx.textAlign = 'left';
+
+  var y = 190, esp = 16, larg = (W - 2 * M - esp * (kpis.length - 1)) / kpis.length;
+  kpis.forEach(function (k, i) {
+    var x = M + i * (larg + esp);
+    ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x, y, larg, 140);
+    ctx.fillStyle = OURO; ctx.fillRect(x, y, larg, 5);
+    ctx.fillStyle = '#5C5C5C'; ctx.font = '600 17px ' + F;
+    resumoLinhas(ctx, k[0], larg - 28, 1).forEach(function (t) { ctx.fillText(t, x + 14, y + 40); });
+    var tam = 36; ctx.font = '700 ' + tam + 'px ' + F;
+    while (tam > 18 && ctx.measureText(k[1]).width > larg - 28) { tam -= 2; ctx.font = '700 ' + tam + 'px ' + F; }
+    ctx.fillStyle = '#111111'; ctx.fillText(k[1], x + 14, y + 88);
+    ctx.fillStyle = '#5C5C5C'; ctx.font = '400 17px ' + F;
+    resumoLinhas(ctx, k[2], larg - 28, 1).forEach(function (t) { ctx.fillText(t, x + 14, y + 120); });
+  });
+  y += 170;
+
+  function titulo(t) {
+    ctx.fillStyle = OURO; ctx.fillRect(M, y + 14, 7, 28);
+    ctx.fillStyle = '#111111'; ctx.font = '700 26px ' + F; ctx.fillText(t, M + 20, y + 37);
+    y += 64;
+  }
+  titulo('Distribuição do patrimônio');
+  var maxB = Math.max.apply(null, blocos.map(function (b) { return b.v; }).concat([1]));
+  blocos.forEach(function (b) {
+    ctx.fillStyle = '#111111'; ctx.font = '500 21px ' + F; ctx.fillText(b.r, M, y + 27);
+    var bx = M + 220, bw = W - M - bx - 130;
+    ctx.fillStyle = '#EFEFEF'; ctx.fillRect(bx, y + 9, bw, 22);
+    ctx.fillStyle = OURO; ctx.fillRect(bx, y + 9, Math.max(3, bw * b.v / maxB), 22);
+    ctx.fillStyle = '#111111'; ctx.font = '700 21px ' + F; ctx.textAlign = 'right'; ctx.fillText(dgPct(d.tot > 0 ? b.v / d.tot * 100 : 0, 1), W - M, y + 27); ctx.textAlign = 'left';
+    y += 46;
+  });
+  y += 20;
+
+  titulo('Pontos que merecem atenção');
+  if (!pontos.length) { ctx.fillStyle = '#5C5C5C'; ctx.font = '400 22px ' + F; ctx.fillText('Nenhum ponto em nível alto ou médio de atenção.', M, y + 26); y += 60; }
+  pontos.forEach(function (a, i) {
+    var cor = a.n === 'alto' ? '#DC2626' : OURO, alt = 62 + textos[i].length * 31;
+    ctx.fillStyle = cor; ctx.fillRect(M, y + 4, 7, alt - 20);
+    ctx.fillStyle = '#111111'; ctx.font = '700 24px ' + F; ctx.fillText(a.t, M + 24, y + 28);
+    ctx.fillStyle = cor; ctx.font = '700 16px ' + F; ctx.textAlign = 'right'; ctx.fillText(a.n === 'alto' ? 'ATENÇÃO ALTA' : 'ATENÇÃO MÉDIA', W - M, y + 28); ctx.textAlign = 'left';
+    ctx.fillStyle = '#3D3D3D'; ctx.font = '400 22px ' + F;
+    textos[i].forEach(function (t, q) { ctx.fillText(t, M + 24, y + 62 + q * 31); });
+    y += alt;
+  });
+
+  y += 24;
+  ctx.fillStyle = '#E2E2E2'; ctx.fillRect(M, y, W - 2 * M, 2);
+  ctx.fillStyle = '#8E8E8E'; ctx.font = '400 17px ' + F;
+  var nota = (temRent ? 'Rentabilidade informada pelo relatório da conta principal. ' : '') + 'Critérios automáticos e ilustrativos; não constituem recomendação de investimento. Rentabilidade passada não garante resultados futuros.';
+  resumoLinhas(ctx, nota, W - 2 * M, 3).forEach(function (t, q) { ctx.fillText(t, M, y + 36 + q * 26); });
+  return cv;
+}
+function copiarResumo(cv, msg) {
+  function res(t, ok) { msg.style.color = ok ? 'var(--green)' : 'var(--red)'; msg.textContent = t; }
+  var falha = 'Não foi possível copiar. Clique com o botão direito sobre a imagem e escolha Copiar imagem.';
+  if (!(navigator.clipboard && window.ClipboardItem)) { res(falha, false); return; }
+  var b = new Promise(function (ok, no) { cv.toBlob(function (x) { if (x) ok(x); else no(new Error('imagem')); }, 'image/png'); });
+  navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(function () { res('Imagem copiada. Cole na conversa do WhatsApp.', true); }).catch(function () { res(falha, false); });
+}
+function abrirResumoImagem() {
+  if (!D || !R) { alert('Carregue a carteira antes de gerar o resumo.'); return; }
+  var cv = desenharResumo(), fundo = document.createElement('div');
+  fundo.id = 'rz-fundo';
+  fundo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;overflow:auto;padding:20px 12px;';
+  fundo.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Resumo da carteira" style="background:#fff;color:#111;border-radius:14px;max-width:640px;margin:0 auto;padding:14px;">' +
+    '<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><span data-rz="msg" style="font-size:12.5px;margin-right:auto;"></span><button type="button" class="btn btn-primary" data-rz="copiar">Copiar imagem</button><button type="button" class="btn" data-rz="fechar">Fechar</button></div>' +
+    '<img alt="Resumo da carteira" style="width:100%;height:auto;display:block;border:1px solid #E2E2E2;border-radius:8px;" src="' + cv.toDataURL('image/png') + '"></div>';
+  document.body.appendChild(fundo);
+  fundo.addEventListener('click', function (ev) {
+    var acao = ev.target.getAttribute ? ev.target.getAttribute('data-rz') : '';
+    if (ev.target === fundo || acao === 'fechar') { document.body.removeChild(fundo); return; }
+    if (acao === 'copiar') copiarResumo(cv, fundo.querySelector('[data-rz="msg"]'));
+  });
+}
+document.getElementById('btn-resumo-zap').addEventListener('click', abrirResumoImagem);
 
 // ── Visão do cliente: o cliente cadastrado pelo assessor (conta com e-mail verificado) vê, somente para leitura, a própria consolidação ──
 var MODO_CLIENTE = false, MINHAS = [], MINHA_IDX = 0;
