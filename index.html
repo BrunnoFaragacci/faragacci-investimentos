@@ -16023,7 +16023,7 @@ function pNumPrimeiro(t) { var m = /-?[\\d.]+,\\d+/.exec(String(t)); return m ? 
 function detalharAtivo(p) {
   var up = p.nome.toUpperCase();
   var mt = /^([A-Z][A-Z0-9]{3}\\d{1,2})(?:\\s+-\\s+|$)/.exec(up);
-  if (/^(LCA|LCI|LCD|CRA|CRI|CDB|LC|LF|LIG|DEB|RDB|NTN-?[A-Z]?|LTN|LFT|TESOURO)(\\s|$)/.test(up)) {
+  if (/^(LCA|LCI|LCD|CRA|CRI|CDCA|CCB|CPR|CDB|LC|LF|LIG|DEB|RDB|NTN-?[A-Z]?|LTN|LFT|TESOURO)(\\s|$)/.test(up)) {
     p.tipo = 'rf';
     var mp = /^(\\S+)\\s*(.*?)\\s*-\\s*([A-Z]{3})\\/(\\d{4})\\s*(?:-\\s*(.*))?$/i.exec(p.nome);
     p.papel = up.split(/\\s/)[0];
@@ -16151,6 +16151,9 @@ function lerRelatorio(brutas) {
     if (valida) {
       var pcts = completa ? toks.slice(0, 7).map(function (t) { return t === '-' ? null : pNum(t); }) : [pNum(toks[0]), null, null, null, null, null, null];
       var inline = col.nome;
+      // nota de rodapé (ex.: ³, gross up) lida na linha de valores: o nome do ativo fica abaixo (ou acima e abaixo) dela
+      var nota = /^[1-9¹²³⁴-⁹]$/.test(inline || '');
+      if (nota) inline = '';
       if (col.qty === '-') { // linha de estratégia
         soltar();
         var nomeE = inline || (buf.length ? buf[buf.length - 1] : '');
@@ -16160,11 +16163,17 @@ function lerRelatorio(brutas) {
       }
       var antes;
       if (inline) { soltar(); antes = inline; }
+      else if (ult && (nota || ult.nota)) {
+        // o ativo anterior fica com as linhas que completam o nome dele (nome vazio, terminado em hífen ou "+", ou fragmento de taxa)
+        var nA = (ult.antes + ' ' + ult.cont.join(' ')).trim();
+        while (buf.length && (!nA || /[-+–]$/.test(nA) || /^(-?[\\d.]+,\\d+%|CDI|IPC-?A)(\\s|$)/i.test(buf[0]))) { nA = (nA + ' ' + buf[0]).trim(); ult.cont.push(buf.shift()); }
+        antes = buf.join(' ');
+      }
       else if (ult) { ult.cont = ult.cont.concat(buf.slice(0, -1)); antes = buf.length ? buf[buf.length - 1] : ''; }
       else antes = buf.join(' ');
       buf = [];
       var qt = /^\\d+\\.\\d{1,2}$/.test(col.qty) ? Number(col.qty) : (/^[\\d.,]+$/.test(col.qty) ? pNum(col.qty) : null);
-      var p = { antes: antes, cont: [], estrategia: estr ? estr.nome : '', chave: estr ? estr.chave : 'outros', saldo: pNum(col.valor), qtd: qt,
+      var p = { antes: antes, cont: [], nota: nota, estrategia: estr ? estr.nome : '', chave: estr ? estr.chave : 'outros', saldo: pNum(col.valor), qtd: qt,
         aloc: pcts[0], mes: pcts[1], mcdi: pcts[2], ano: pcts[3], acdi: pcts[4], m24: pcts[5], c24: pcts[6] };
       r.posicoes.push(p);
       ult = p;
@@ -16178,7 +16187,7 @@ function lerRelatorio(brutas) {
     var nome = (p.antes + ' ' + p.cont.join(' ')).replace(/\\s+/g, ' ').trim();
     nome = nome.replace(/ - - /g, ' - ').replace(/\\s*-\\s*$/, '').trim();
     p.nome = nome || 'Ativo sem nome';
-    delete p.antes; delete p.cont;
+    delete p.antes; delete p.cont; delete p.nota;
   });
   r.posicoes.forEach(function (p) { detalharAtivo(p); });
   r.posicoes.forEach(function (p) { if (/\\s-\\s*$/.test(p.nome)) p.nome = p.nome.replace(/\\s*-\\s*$/, ''); });
@@ -16231,7 +16240,7 @@ function rotuloInstrumento(p) {
   if (p.tipo === 'fii') return 'Fundo imobiliário listado';
   if (p.tipo === 'fii_nl') return 'Fundo imobiliário não listado';
   if (p.tipo === 'etf') return 'ETF';
-  if (p.tipo === 'rf') return p.publico ? 'Título público (' + (p.papel || 'Tesouro') + ')' : (/^(CRA|CRI|DEB)/.test(p.papel || '') ? 'Crédito privado (' : 'Crédito bancário (') + (p.papel || 'RF') + ')';
+  if (p.tipo === 'rf') return p.publico ? 'Título público (' + (p.papel || 'Tesouro') + ')' : (/^(CRA|CRI|DEB|CDCA|CCB|CPR)/.test(p.papel || '') ? 'Crédito privado (' : 'Crédito bancário (') + (p.papel || 'RF') + ')';
   return 'Fundo de investimento';
 }
 // título do Tesouro Direto (não se aplica a fundos) e, entre eles, o Tesouro Selic
@@ -16254,7 +16263,7 @@ function classificar(p) {
   else if (p.tipo === 'prev') liq = 'fundo';
   else liq = /\\bDI\\b|SIMPLES|REFERENCIADO|SOBERANO|CASH|LIQUIDEZ/.test(up) ? 'd0' : 'fundo';
   if (p.tipo === 'fii' || p.tipo === 'fii_nl') trib = 'fii';
-  else if (p.tipo === 'rf' && (p.isento === true || /^(LCA|LCI|LCD|CRA|CRI)/.test(p.papel || ''))) trib = 'isento';
+  else if (p.tipo === 'rf' && (p.isento === true || /^(LCA|LCI|LCD|CRA|CRI|CDCA)/.test(p.papel || ''))) trib = 'isento';
   return { liq: liq, trib: trib };
 }
 
@@ -20771,7 +20780,7 @@ function trRotTaxa(idx, v) {
   return idx === 'pct' ? t + ' do CDI' : (idx === 'cdim' ? 'CDI + ' + t : (idx === 'ipca' ? 'IPCA + ' + t : (idx === 'selic' ? 'Selic + ' + t : t + ' ao ano')));
 }
 function trAliquota(dias) { return dias <= 180 ? 0.225 : (dias <= 360 ? 0.2 : (dias <= 720 ? 0.175 : 0.15)); }
-function trIsento(p) { return p.isento === true || p.trib === 'isento' || /^(LCA|LCI|LCD|CRA|CRI|LIG)$/.test(String(p.papel || '').toUpperCase()); }
+function trIsento(p) { return p.isento === true || p.trib === 'isento' || /^(LCA|LCI|LCD|CRA|CRI|CDCA|LIG)$/.test(String(p.papel || '').toUpperCase()); }
 function trPosicoes() { return R.itens.filter(function (p) { return p.tipo === 'rf' || ehTesouroPos(p); }); }
 function trChave(p) { return p.nome + '|' + (p.inst || '') + '|' + Math.round(p.saldo); }
 function trMeses(p) { return p.venc ? (p.venc.a - R.ref.a) * 12 + (p.venc.m - R.ref.m) : null; }
