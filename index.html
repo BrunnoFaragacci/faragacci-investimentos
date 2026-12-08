@@ -18009,7 +18009,7 @@ function sucSlidesDg(add, d) {
   // 1. estrutura familiar
   var regra;
   if (!C.n) regra = 'Sem descendentes cadastrados, a herança cabe aos ascendentes' + (C.tc && s.regime !== 'obrig' ? ', em concorrência com ' + esc(cRef) : '') + ', ou ' + (C.tc && s.regime !== 'obrig' ? 'integralmente a ' + esc(cRef) + ' na falta deles' : 'aos colaterais na falta deles') + '.';
-  else if (C.comunhao) regra = (s.regime === 'uniao' ? 'Na união estável, que segue a regra da comunhão parcial, ' : (s.regime === 'universal' ? 'Na comunhão universal, ' : 'Na comunhão parcial, ')) + esc(cRef) + ' é <b>' + sucG(cSx, 'meeiro', 'meeira') + '</b> dos bens comuns (50%) e não concorre com os filhos sobre eles. A outra metade forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.';
+  else if (C.comunhao) regra = (s.regime === 'uniao' ? 'Na união estável, que segue a regra da comunhão parcial, ' : (s.regime === 'universal' ? 'Na comunhão universal, ' : 'Na comunhão parcial, ')) + esc(cRef) + ' é <b>' + sucG(cSx, 'meeiro', 'meeira') + '</b> dos bens comuns (50%) e não concorre com os filhos sobre eles. A outra metade forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.' + (C.partic > 0 ? ' Sobre os bens particulares do cliente (' + fmtBRL(C.partic) + '), ' + esc(cRef) + ' é ' + sucG(cSx, 'herdeiro', 'herdeira') + ' e concorre com os filhos.' : '');
   else if (s.regime === 'conv') regra = 'Na separação convencional, não há meação: ' + esc(cRef) + ' é <b>' + sucG(cSx, 'herdeiro', 'herdeira') + '</b> e concorre com os filhos, com quinhão igual ao de cada um' + (C.todosComuns && C.n >= 4 ? ', garantido o mínimo de um quarto da herança' : '') + '.';
   else if (s.regime === 'obrig') regra = 'Na separação obrigatória, não há meação e ' + esc(cRef) + ' não concorre com os filhos: a <b>herança</b> é dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + '.';
   else regra = 'Sem cônjuge ou companheiro(a), todo o patrimônio forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.';
@@ -18018,22 +18018,22 @@ function sucSlidesDg(add, d) {
   function lh(x1, x2, y, cls) { return '<i class="suc-ln h ' + (cls || '') + '" style="left:' + Math.min(x1, x2) + 'mm;top:' + y + 'mm;width:' + Math.abs(x2 - x1) + 'mm"></i>'; }
   function lv(x, y1, y2, cls) { return '<i class="suc-ln v ' + (cls || '') + '" style="left:' + x + 'mm;top:' + Math.min(y1, y2) + 'mm;height:' + Math.abs(y2 - y1) + 'mm"></i>'; }
   function dot(x, y, cls) { return '<i class="suc-dot ' + (cls || '') + '" style="left:' + (x - 1.1) + 'mm;top:' + (y - 1.1) + 'mm"></i>'; }
-  var yBus = 75, yCard = 80, hCard = 37;
+  var yBus = 77, yCard = 81, hCard = 36;
   // titular, cônjuge e ex-cônjuge
   a += box(68, 0, 82, 30, 'tit', '<span class="suc-r">Titular' + (C.conta ? ' · conta ' + esc(C.conta) : '') + '</span><span class="suc-n">' + esc(C.nome) + '</span><span class="suc-s">' + esc([idT !== null ? idT + ' anos' : '', estCivil].filter(Boolean).join(' · ')) + '</span><span class="suc-v">Patrimônio <b>' + fmtBRL(C.P + C.prev) + '</b></span>');
   a += lh(150, 161, 15) + dot(161, 15);
   if (C.tc) {
-    var conjV = C.meacao > 0 ? 'Meação <b>' + fmtBRL(C.meacao) + '</b> · ' + pc(C.meacao) : (C.conjQ > 0 ? 'Herança <b>' + fmtBRL(C.conjQ) + '</b> · ' + pc(C.conjQ) : 'Não participa da herança');
+    var conjV = C.meacao > 0 ? 'Meação <b>' + fmtBRL(C.meacao) + '</b> · ' + pc(C.meacao) + (C.conjQ > 0 ? ' · herança ' + fmtBRL(C.conjQ) : '') : (C.conjQ > 0 ? 'Herança <b>' + fmtBRL(C.conjQ) + '</b> · ' + pc(C.conjQ) : 'Não participa da herança');
     a += lh(161, 172, 15) + box(172, 0, 95, 30, '', '<span class="suc-r">' + (s.regime === 'uniao' ? sucG(cSx, 'Companheiro', 'Companheira') : 'Cônjuge') + (s.ex ? ' · 2º casamento' : '') + '</span><span class="suc-n">' + esc(C.cn || (s.regime === 'uniao' ? sucG(cSx, 'Companheiro', 'Companheira') : 'Cônjuge')) + '</span><span class="suc-s">' + esc([idC !== null ? idC + ' anos' : '', s.conj.prof || '', regNome ? regNome.charAt(0).toUpperCase() + regNome.slice(1) : ''].filter(Boolean).join(' · ')) + '</span><span class="suc-v">' + conjV + '</span>' +
       '<div>' + tg(s.conj.xp ? 'Conta XP' : 'Sem conta XP') + (s.conj.pat > 0 ? tg('Patrimônio próprio: ' + fmtRS(s.conj.pat)) : tg('Patrimônio próprio a mapear', true)) + '</div>');
   }
   if (s.ex) a += box(0, 4, 50, 22, 'ex', '<span class="suc-r">1º casamento</span><span class="suc-n" style="font-weight:400;">Ex-cônjuge</span><span class="suc-s">Não participa da sucessão do cliente</span>') + lh(50, 68, 15, 'tr') + (C.ant.length ? dot(59, 15, 'cz') : '');
   // regra aplicada e divisão do patrimônio
-  a += '<div class="suc-txt" style="left:68mm;top:37mm;width:96mm;"><span class="suc-r">Regra aplicada</span>' + regra +
+  a += '<div class="suc-txt" style="left:68mm;top:35mm;width:89mm;"><span class="suc-r">Regra aplicada</span>' + regra +
     '<div class="suc-fig"><div><span class="suc-r">Herança a dividir</span><b>' + fmtBRL(C.H) + '</b></div>' + (C.n ? '<div><span class="suc-r">Quinhão por filho</span><b>' + fmtBRL(C.filhoQ) + '</b></div>' : '') + '</div></div>';
   var barra = C.partes.map(function (p, i) { return '<i style="width:' + (C.P > 0 ? p.v / C.P * 100 : 0).toFixed(3) + '%;background:' + SUC_CORES[i % SUC_CORES.length] + '"></i>'; }).join('');
   var leg = C.partes.map(function (p, i) { return '<div><span><i style="background:' + SUC_CORES[i % SUC_CORES.length] + '"></i>' + esc(p.r) + '</span><span>' + pc(p.v) + '</span></div>'; }).join('');
-  a += box(172, C.tc ? 36 : 0, 95, 0, 'cinza', '<span class="suc-r">Divisão do patrimônio</span><div class="suc-barra">' + barra + '</div><div class="suc-leg">' + leg + '</div>');
+  a += box(172, C.tc ? 34 : 0, 95, 0, 'cinza', '<span class="suc-r">Divisão do patrimônio</span><div class="suc-barra">' + barra + '</div><div class="suc-leg' + (C.partes.length > 5 ? ' l2' : '') + '">' + leg + '</div>');
   // filhos
   var fl = C.ant.concat(C.atu), nC = fl.length;
   if (nC) {
@@ -18055,7 +18055,7 @@ function sucSlidesDg(add, d) {
     ligar(iAtu, 161, '');
     ligar(iAnt, s.ex ? 59 : 161, s.ex ? 'cz2' : '');
   }
-  var nt1 = 'Valores brutos, antes dos custos de inventário. ' + (C.comunhao ? 'Premissa: todo o patrimônio mapeado é comum ao casal. Bens particulares do cliente (adquiridos antes do casamento, por herança ou doação) alterariam a divisão, pois sobre eles ' + cRef + ' também é ' + sucG(cSx, 'herdeiro', 'herdeira') + ' (art. 1.829, I, do Código Civil).' : (s.regime === 'obrig' ? 'Bens adquiridos com esforço comum durante o casamento podem ser partilhados (Súmula 377 do STF).' : 'Divisão conforme a ordem de vocação hereditária (art. 1.829 do Código Civil).'));
+  var nt1 = 'Valores brutos, antes dos custos de inventário. ' + (C.partic > 0 ? 'Premissa: ' + fmtBRL(C.partic) + ' em bens particulares do cliente (adquiridos antes do casamento, por herança ou doação), sobre os quais ' + cRef + ' é ' + sucG(cSx, 'herdeiro', 'herdeira') + ' em concorrência com os filhos (art. 1.829, I, do Código Civil); o restante é comum ao casal.' : C.comunhao ? 'Premissa: todo o patrimônio mapeado é comum ao casal. Bens particulares do cliente (adquiridos antes do casamento, por herança ou doação) alterariam a divisão, pois sobre eles ' + cRef + ' também é ' + sucG(cSx, 'herdeiro', 'herdeira') + ' (art. 1.829, I, do Código Civil).' : (s.regime === 'obrig' ? 'Bens adquiridos com esforço comum durante o casamento podem ser partilhados (Súmula 377 do STF).' : 'Divisão conforme a ordem de vocação hereditária (art. 1.829 do Código Civil).'));
   a += '<p class="suc-nt">' + esc(nt1) + '</p>';
   add('SUCESSÃO · ESTRUTURA FAMILIAR', 'Quem faz parte da história do cliente e como o patrimônio se divide entre ' + (C.meacao > 0 ? 'meação e herança.' : 'os herdeiros.'), '<div class="suc-arv" style="height:126mm">' + a + '</div>', '-');
 
@@ -18085,7 +18085,8 @@ function sucSlidesDg(add, d) {
   var pn = '<div class="suc-pn"><span class="suc-r">Onde está o patrimônio</span><div class="suc-barra" style="background:#DADADA;height:5mm;"><i style="width:' + pXP.toFixed(2) + '%;background:#1A1A1A"></i></div>' +
     '<div class="suc-leg"><div><span><i style="background:#1A1A1A"></i>Na XP</span><span>' + fmtBRL(C.naXP) + ' · ' + dgPct(pXP, 1) + '</span></div><div><span><i style="background:#DADADA"></i>Fora da XP</span><span>' + fmtBRL(C.fora) + ' · ' + dgPct(100 - pXP, 1) + '</span></div></div><hr>' +
     '<span class="suc-r">Patrimônio da família mapeado</span>' + fam + '<hr><span class="suc-r">Leitura</span><p class="suc-p">' + leit + '</p></div>';
-  var nt2 = 'Valores conforme mapeamento de ' + d.dataCurta + '. ' + (temM ? 'Divisão entre meação e herança assumindo que todos os bens são comuns ao casal (' + (s.regime === 'universal' ? 'comunhão universal' : 'comunhão parcial') + '). Parte disponível = 50% da meação do titular.' : 'Parte disponível = 50% do patrimônio do titular.') + (C.prev > 0 ? ' A previdência não integra o inventário.' : '');
+  var nt2 = 'Valores conforme mapeamento de ' + d.dataCurta + '. ' + (temM ? (C.partic > 0 ? 'Divisão entre meação e herança considerando ' + fmtBRL(C.partic) + ' em bens particulares do titular, rateados proporcionalmente entre as classes. Parte disponível = 50% da meação do titular somada aos bens particulares.' : 'Divisão entre meação e herança assumindo que todos os bens são comuns ao casal (' + (s.regime === 'universal' ? 'comunhão universal' : 'comunhão parcial') + '). Parte disponível = 50% da meação do titular.') : 'Parte disponível = 50% do patrimônio do titular.') + (C.prev > 0 ? ' A previdência não integra o inventário.' : '');
+  if (C.prev > 0 && C.prevExtra > 0) nt2 += ' Previdência inclui ' + fmtBRL(C.prevExtra) + ' fora da carteira.';
   add('SUCESSÃO · CONSOLIDAÇÃO DO PATRIMÔNIO', 'Visão por classe e instituição' + (temM ? ', com a separação entre a meação ' + (C.cn ? 'de ' + esc(C.cn) : sucG(cSx, 'do cônjuge', 'da cônjuge')) + ' e a herança dos filhos.' : ', com a parcela que forma a herança.'),
     '<div class="suc-2c"><div>' + tab + kb + '</div>' + pn + '</div><p class="suc-nt" style="position:static;margin-top:5mm;">' + esc(nt2) + '</p>', '-');
 
@@ -18101,17 +18102,13 @@ function sucSlidesDg(add, d) {
     '<tr><td class="e">% do patrimônio total</td><td></td><td>' + dgPct(C.P > 0 ? at.tot / C.P * 100 : 0, 2) + '</td><td>' + dgPct(C.P > 0 ? rf.tot / C.P * 100 : 0, 2) + '</td></tr>' +
     (C.n ? '<tr><td class="e">Custo por filho</td><td class="e">' + (C.conjQ > 0 ? 'proporcional ao quinhão' : '÷ ' + C.n + (C.n === 1 ? ' herdeiro' : ' herdeiros')) + '</td><td>' + fmtBRL(at.porFilho) + '</td><td>' + fmtBRL(rf.porFilho) + '</td></tr>' +
       '<tr><td class="e">Valor líquido por filho</td><td class="e">' + fmtBRL(C.filhoQ) + ' bruto</td><td class="b">' + fmtBRL(at.liqFilho) + '</td><td class="b">' + fmtBRL(rf.liqFilho) + '</td></tr>' : '') + '</tbody></table>';
-  var prem = '<b>Premissas.</b> Domicílio em ' + esc(uf) + '; ' + (temM ? 'todos os bens comuns ao casal, de modo que a meação de ' + esc(cRef) + ' (' + fmtBRL(C.meacao) + ') não sofre ITCMD. ' : 'ITCMD calculado sobre toda a herança. ') + 'Honorários e custas variam conforme profissional, via (judicial ou extrajudicial) e complexidade; os percentuais são referências de mercado. O cenário “reforma” aplica a alíquota máxima proposta sobre toda a herança e funciona como teto: com a progressividade por quinhão, parte das faixas pode ficar abaixo de ' + sucPctTxt(s.itcmdRef || 0) + '. A LC 227/2026 também prevê ITCMD sobre bens no exterior. Valores sem atualização monetária e sem efeito de IR sobre eventual ganho de capital. Estimativa ilustrativa, que não substitui parecer jurídico.';
-  var anosAp = s.aporte > 0 ? C.custoMax / s.aporte : null;
-  var eq = anosAp !== null ? '<span class="suc-r">Equivale a</span><div class="suc-big2">~' + (anosAp < 1 ? Math.max(1, Math.round(anosAp * 12)) + (Math.round(anosAp * 12) > 1 ? ' meses' : ' mês') : Math.round(anosAp) + (Math.round(anosAp) === 1 ? ' ano' : ' anos')) + ' de aportes</div><p class="suc-p">Considerando a meta atual de ' + fmtBRL(s.aporte) + ' ao ano.</p>'
-    : '<span class="suc-r">Equivale a</span><div class="suc-big2">' + dgPct(C.P > 0 ? C.custoMax / C.P * 100 : 0, 1) + ' do patrimônio</div><p class="suc-p">' + (C.liq > 0 ? 'A liquidez imediata mapeada (' + fmtBRL(C.liq) + ') cobre ' + dgPct(Math.min(100, C.liq / C.custoMax * 100), 0) + ' desse valor.' : 'Sem previdência ou seguro mapeados para cobrir esse valor.') + '</p>';
   var men = C.menores[0];
   var cards = '<div class="suc-cd"><h4>Reforma do ITCMD</h4><p>A LC 227/2026 tornou a alíquota progressiva obrigatória. ' + esc(s.uf || '') + ' cobra hoje ' + sucPctTxt(s.itcmd || 0) + ', mas o cenário de reforma considera faixas de até ' + sucPctTxt(s.itcmdRef || 0) + ' para herança.</p></div>' +
     (men ? '<div class="suc-cd"><h4>' + (C.menores.length > 1 ? 'Herdeiros menores · ' + esc(sucNomes(C.menores.map(function (f) { return sucPrim(f.nome); }))) : sucG(men.sexo, 'Herdeiro menor', 'Herdeira menor') + ' · ' + esc(sucPrim(men.nome)) + ', ' + men.idade + (men.idade === 1 ? ' ano' : ' anos')) + '</h4><p>O inventário em cartório é possível, mas exige consenso, quinhão em parte ideal de cada bem e aval do Ministério Público. Sem isso, a via é judicial, mais lenta e cara.</p></div>'
       : '<div class="suc-cd"><h4>Herdeiros maiores e capazes</h4><p>Com consenso entre os herdeiros, o inventário pode ser feito em cartório, de forma mais rápida e menos custosa que a via judicial.</p></div>') +
     '<div class="suc-cd"><h4>Patrimônio bloqueado</h4><p>Contas' + (s.imoveis.some(function (x) { return x.valor > 0; }) ? ' e imóveis' : '') + ' em nome do cliente ficam indisponíveis até a partilha' + (temM ? ', inclusive a meação de ' + esc(cRef) : '') + '. ' + (C.liq >= C.custoMax && C.liq > 0 ? 'A previdência e o seguro mapeados cobrem o custo estimado.' : 'A família precisa de outra fonte de liquidez.') + '</p></div>';
-  var dir = '<div class="suc-pn"><span class="suc-r">Liquidez necessária no inventário</span><div class="suc-big">até ' + sucMil(C.custoMax) + '</div><p class="suc-p">Valor a ser pago pela família antes da partilha, enquanto os investimentos em nome do cliente seguem bloqueados.</p><hr>' + eq + '</div>' + cards;
-  add('SUCESSÃO · CUSTO DE INVENTÁRIO', 'Estimativa do custo para transmitir a herança por inventário, sem planejamento sucessório.', '<div class="suc-2c"><div>' + ct + '<p class="suc-nt" style="position:static;margin-top:6mm;">' + prem + '</p></div><div>' + dir + '</div></div>', '-');
+  var dir = '<div class="suc-pn"><span class="suc-r">Liquidez necessária no inventário</span><div class="suc-big">até ' + sucMil(C.custoMax) + '</div><p class="suc-p">Valor a ser pago pela família antes da partilha, enquanto os investimentos em nome do cliente seguem bloqueados.</p></div>' + cards;
+  add('SUCESSÃO · CUSTO DE INVENTÁRIO', 'Estimativa do custo para transmitir a herança por inventário, sem planejamento sucessório.', '<div class="suc-2c"><div>' + ct + '</div><div>' + dir + '</div></div>', '-');
 
   // 4. caminhos para uma sucessão eficiente
   var arred = function (v, cima) { var m = 10000; return (cima ? Math.ceil(v / m) : Math.floor(v / m)) * m / 1000; };
@@ -18603,7 +18600,7 @@ function dgCss() {
     '.suc-s{display:block;font-size:7.4pt;color:#666;line-height:1.4}.suc-bx.tit .suc-s{color:#BDBDBD}.suc-v{display:block;font-size:7.8pt;color:#666;margin-top:2mm}.suc-v b{font-size:11.5pt;color:#1A1A1A;font-weight:600}.suc-bx.tit .suc-v{color:#BDBDBD}.suc-bx.tit .suc-v b{color:#fff}',
     '.suc-tg{display:inline-block;font-size:6.2pt;padding:.6mm 2mm;border-radius:3mm;background:#EFEFEF;color:#555;margin:1.8mm 1.2mm 0 0}.suc-tg.ou{background:#F6EBDC;color:#8A5F26}',
     '.suc-ln{position:absolute;border-color:#1A1A1A;border-style:solid;border-width:0;display:block}.suc-ln.h{height:0;border-top-width:.3mm}.suc-ln.v{width:0;border-left-width:.3mm}.suc-ln.tr{border-color:#BDBDBD;border-style:dashed}.suc-ln.cz2{border-color:#9A9A9A}.suc-dot{position:absolute;display:block;width:2.2mm;height:2.2mm;border-radius:50%;background:#1A1A1A}.suc-dot.cz{background:#9A9A9A}',
-    '.suc-txt{position:absolute;font-size:8pt;line-height:1.5;color:#333}.suc-txt b{color:#1A1A1A}.suc-fig{display:flex;gap:9mm;margin-top:3mm}.suc-fig b{display:block;font-size:12.5pt;font-weight:600;color:#1A1A1A}',
+    '.suc-txt{position:absolute;font-size:7.6pt;line-height:1.45;color:#333}.suc-leg.l2{display:grid;grid-template-columns:1fr 1fr;column-gap:5mm}.suc-txt b{color:#1A1A1A}.suc-fig{display:flex;gap:9mm;margin-top:2.2mm}.suc-fig b{display:block;font-size:12.5pt;font-weight:600;color:#1A1A1A}',
     '.suc-barra{display:flex;height:4.2mm;border-radius:1mm;overflow:hidden;margin:1mm 0 2.4mm}.suc-barra i{display:block;height:100%}.suc-leg div{display:flex;justify-content:space-between;font-size:7.4pt;padding:.5mm 0}.suc-leg i{display:inline-block;width:2.2mm;height:2.2mm;border-radius:50%;margin-right:2mm;vertical-align:-.2mm}',
     '.suc-nt{position:absolute;left:0;right:0;bottom:0;font-size:6.8pt;color:#8E8E8E;line-height:1.45}.suc-nt b{color:#555}',
     '.suc-2c{display:grid;grid-template-columns:1fr 84mm;gap:8mm;align-items:start}.suc-pn{background:#F4F4F4;border-radius:2.5mm;padding:4.5mm 5mm}.suc-pn hr{border:none;border-top:1px solid #DDD;margin:3.5mm 0}.suc-p{font-size:7.6pt;line-height:1.5;color:#444}',
@@ -18683,14 +18680,15 @@ function abrirDiagnostico(jaConsultou) {
   });
   contar();
 }
-function gerarDiagnostico(d, lista) {
+function gerarDiagnostico(d, lista, titulo) {
+  titulo = titulo || 'Diagnóstico de carteira';
   var w = window.open('', '_blank');
   if (!w) { alert('Permita pop-ups para este site e tente novamente.'); return false; }
   var slides = dgEncadear(lista.slice()), n = slides.length;
   var corpo = slides.map(function (s, i) { return s.split('@@N@@').join(String(i + 1)).split('@@T@@').join(String(n)); }).join('\\n');
-  var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnóstico — ' + esc(d.cliente) + '</title>' +
+  var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(titulo) + ' — ' + esc(d.cliente) + '</title>' +
     '<style>' + dgCss() + '</' + 'style></head><body>' +
-    '<div class="barra-tela"><span>Diagnóstico de carteira · ' + n + ' páginas. Na janela de impressão, escolha <b>Salvar como PDF</b>, orientação <b>paisagem</b>, margens <b>nenhuma</b> e ative <b>Gráficos de segundo plano</b>.</span><button type="button" onclick="window.print()">Imprimir / Salvar como PDF</button></div>' + corpo + '</body></html>';
+    '<div class="barra-tela"><span>' + esc(titulo) + ' · ' + n + ' páginas. Na janela de impressão, escolha <b>Salvar como PDF</b>, orientação <b>paisagem</b>, margens <b>nenhuma</b> e ative <b>Gráficos de segundo plano</b>.</span><button type="button" onclick="window.print()">Imprimir / Salvar como PDF</button></div>' + corpo + '</body></html>';
   w.document.open(); w.document.write(html); w.document.close();
   setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 1500);
   return true;
@@ -21383,10 +21381,10 @@ function indicadoresBloco() {
 var SUC_UF = [['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'], ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'], ['ES', 'Espírito Santo'], ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'], ['MG', 'Minas Gerais'], ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'], ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'], ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'], ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']];
 var SUC_ITCMD = { MG: 5, SP: 4 };
 var SUC_REG = [['parcial', 'Casado(a) · comunhão parcial de bens'], ['universal', 'Casado(a) · comunhão universal de bens'], ['uniao', 'União estável (regra da comunhão parcial)'], ['conv', 'Casado(a) · separação convencional de bens'], ['obrig', 'Casado(a) · separação obrigatória de bens'], ['solteiro', 'Solteiro(a)'], ['divorciado', 'Divorciado(a)'], ['viuvo', 'Viúvo(a)']];
-var SUC_NUM = ['itcmd', 'itcmdRef', 'hon', 'custas', 'aporte', 'seguro', 'pat', 'valor'];
+var SUC_NUM = ['itcmd', 'itcmdRef', 'hon', 'custas', 'seguro', 'pat', 'valor', 'part', 'prevExtra'];
 var SUC_CORES = ['#8A5F26', '#BC863E', '#3D3936', '#8E8E8E', '#D2AE78', '#5E4A33', '#BDBDBD', '#E3CFA9', '#6B6B6B', '#A67A3D'];
 function scChave(d) { var c = d && d.cab && d.cab.conta; return c ? 'cons_sucessao_' + c : ''; }
-function sucNovo() { return { incluir: true, sexo: 'M', idade: '', regime: 'parcial', uf: 'MG', itcmd: 5, itcmdRef: 8, hon: 6, custas: 1.5, aporte: null, seguro: null, ex: false, conj: { nome: '', sexo: 'F', idade: '', prof: '', xp: false, pat: null }, filhos: [], imoveis: [], outros: [] }; }
+function sucNovo() { return { incluir: true, sexo: 'M', idade: '', regime: 'parcial', uf: 'MG', itcmd: 5, itcmdRef: 8, hon: 6, custas: 1.5, seguro: null, prevExtra: null, part: null, ex: false, conj: { nome: '', sexo: 'F', idade: '', prof: '', xp: false, pat: null }, filhos: [], imoveis: [], outros: [] }; }
 function sucInfo(d) {
   if (!d) return sucNovo();
   if (!d.sucessao) {
@@ -21427,6 +21425,7 @@ function sucCalc() {
     g[inst] += p.saldo;
     if (sucEhXP(p)) C.naXP += p.saldo;
   });
+  C.prevExtra = s.prevExtra > 0 ? s.prevExtra : 0; C.prev += C.prevExtra;
   ordN.sort(function (x, y) { return (y === 'XP') - (x === 'XP'); }); ordG.sort(function (x, y) { return (y === 'XP') - (x === 'XP'); });
   var cb = tzNum(ST.cambio || '');
   C.classes = [
@@ -21438,7 +21437,8 @@ function sucCalc() {
   C.P = soma(C.classes, function (c) { return c.v; });
   C.fora = C.P + C.prev - C.naXP;
   C.comunhao = ['parcial', 'universal', 'uniao'].indexOf(s.regime) !== -1;
-  C.meacao = C.comunhao ? C.P / 2 : 0;
+  C.partic = (s.regime === 'parcial' || s.regime === 'uniao') && s.part > 0 ? Math.min(s.part, C.P) : 0;
+  C.meacao = C.comunhao ? (C.P - C.partic) / 2 : 0;
   C.H = C.P - C.meacao;
   C.filhos = s.filhos.map(function (f, i) { return { nome: (f.nome || '').trim() || ('Filho ' + (i + 1)), sexo: f.sexo || 'M', idade: sucIdade(f.idade), rel: s.ex && f.rel === 'anterior' ? 'anterior' : 'atual', xp: !!f.xp, pat: f.pat }; });
   var n = C.filhos.length;
@@ -21449,7 +21449,8 @@ function sucCalc() {
     if (s.regime === 'conv') {
       if (C.todosComuns && n >= 4) { C.conjQ = C.H / 4; C.filhoQ = C.H * 3 / 4 / n; }
       else { C.conjQ = C.H / (n + 1); C.filhoQ = C.H / (n + 1); }
-    } else C.filhoQ = C.H / n;
+    } else if (C.partic > 0) { C.conjQ = C.todosComuns && n >= 4 ? C.partic / 4 : C.partic / (n + 1); C.filhoQ = (C.H - C.conjQ) / n; }
+    else C.filhoQ = C.H / n;
   }
   C.disp = C.H / 2;
   C.seguro = s.seguro > 0 ? s.seguro : 0;
@@ -21489,11 +21490,30 @@ function scLista(tipo, itens, rotNome, phNome) {
   }).join('') + '</tbody></table>' : '';
   return h + '<button type="button" class="btn btn-peq" data-sc-add="' + tipo + '">+ Adicionar</button>';
 }
+function sucGerarPdf() {
+  var C = sucCalc();
+  if (!C || !(C.P > 0) || !(C.n || C.tc)) { alert('Cadastre o cônjuge ou os filhos e carregue o patrimônio antes de gerar o PDF de sucessão.'); return; }
+  var s = sucInfo(D), inc = s.incluir; s.incluir = true;
+  var d = dgDados(), todos = dgSlides(d);
+  s.incluir = inc;
+  var patM = C.P + C.prev, rod = '<footer class="rodape"><span>' + esc(d.cliente) + ' · patrimônio mapeado ' + fmtRS(patM) + '</span>';
+  var lista = todos.filter(function (x) { return x.indexOf('data-sub="SUCESSÃO') !== -1; }).map(function (x) {
+    x = x.replace('<h1>DIAGNÓSTICO</h1>', '<h1>PLANEJAMENTO SUCESSÓRIO</h1>');
+    var i = x.indexOf('<footer class="rodape"><span>'), j = i === -1 ? -1 : x.indexOf('</span>', i);
+    return i === -1 || j === -1 ? x : x.slice(0, i) + rod + x.slice(j + 7);
+  });
+  if (!lista.length) { alert('Não foi possível montar as páginas de sucessão.'); return; }
+  var capa = '<section class="slide capa"><div class="faixa"></div><div class="logo logo-capa"><i>FI</i><b>Faragacci Investimentos</b></div><div class="cc"><h1 class="gr">PLANEJAMENTO<br>SUCESSÓRIO</h1><div class="cli">' + esc(d.cliente) + '</div>' +
+    '<div class="lin-capa"><span>Patrimônio mapeado</span> <b>' + fmtRS(patM) + '</b></div>' + (d.assessor ? '<div class="lin-capa"><span>Assessor</span> <b>' + esc(d.assessor) + '</b></div>' : '') + '<div class="lin-capa"><span>Referência</span> <b>' + esc(d.dataExt) + '</b></div></div></section>';
+  gerarDiagnostico(d, [capa].concat(lista), 'Planejamento sucessório');
+}
 PAGINAS.sucessao = function () {
   var s = sucInfo(D), C = sucCalc(), tc = sucTemConj(s), EST = SC_EST.replace('margin-top:5px;', 'margin-top:0;');
   var h = '<div class="tiles">';
   h += tile('t12', 'Titular', scGrade(170, scLab('Sexo', scSel('sexo', s.sexo, [['M', 'Masculino'], ['F', 'Feminino']])) + scLab('Idade', scTxt('idade', s.idade, 'Ex.: 72')) +
-    scLab('Estado civil e regime de bens', scSel('regime', s.regime, SUC_REG)) + scLab('Estado de domicílio', scSel('uf', s.uf, SUC_UF.map(function (u) { return [u[0], u[1]]; })))) +
+    scLab('Estado civil e regime de bens', scSel('regime', s.regime, SUC_REG)) + scLab('Estado de domicílio', scSel('uf', s.uf, SUC_UF.map(function (u) { return [u[0], u[1]]; }))) +
+    (s.regime === 'parcial' || s.regime === 'uniao' ? scLab('Bens particulares do titular (R$)', scVal('part', s.part, 'Antes do casamento, herança ou doação')) : '')) +
+    (s.regime === 'parcial' || s.regime === 'uniao' ? '<p class="nota">Bens particulares são os adquiridos antes do casamento ou da união, ou recebidos por herança ou doação. Não entram na meação, e sobre eles o cônjuge é herdeiro em concorrência com os filhos (art. 1.829, I, do Código Civil).</p>' : '') +
     '<div style="margin-top:14px;display:flex;gap:24px;flex-wrap:wrap;">' + scChk('ex', s.ex, 'Há casamento ou união anterior, com filhos dessa relação') + scChk('incluir', s.incluir !== false, 'Incluir as páginas de sucessão no diagnóstico em PDF') + '</div>');
   if (tc) h += tile('t12', s.regime === 'uniao' ? 'Companheiro(a)' : 'Cônjuge', scGrade(160, scLab('Nome', scTxt('conj.nome', s.conj.nome, 'Nome do cônjuge')) + scLab('Sexo', scSel('conj.sexo', s.conj.sexo, [['F', 'Feminino'], ['M', 'Masculino']])) +
     scLab('Idade', scTxt('conj.idade', s.conj.idade, 'Ex.: 55')) + scLab('Profissão (opcional)', scTxt('conj.prof', s.conj.prof, 'Ex.: Médica')) + scLab('Patrimônio próprio mapeado (opcional)', scVal('conj.pat', s.conj.pat, 'Não mapeado'))) +
@@ -21507,18 +21527,18 @@ PAGINAS.sucessao = function () {
   h += tile('t12', 'Filhos (herdeiros necessários)', tf + '<button type="button" class="btn btn-peq" data-sc-add="filhos">+ Adicionar filho</button>');
   h += tile('t6', 'Imóveis', scLista('imoveis', s.imoveis, 'Descrição', 'Ex.: Apartamento em Belo Horizonte'));
   h += tile('t6', 'Outros bens fora da carteira', scLista('outros', s.outros, 'Descrição', 'Ex.: Participação societária, veículo'));
-  h += tile('t12', 'Liquidez e premissas do inventário', scGrade(170, scLab('Capital de seguro de vida (R$)', scVal('seguro', s.seguro, 'Sem seguro mapeado')) + scLab('Meta de aportes por ano (R$)', scVal('aporte', s.aporte, 'Opcional')) +
+  h += tile('t12', 'Liquidez e premissas do inventário', scGrade(170, scLab('Capital de seguro de vida (R$)', scVal('seguro', s.seguro, 'Sem seguro mapeado')) + scLab('Previdência privada fora da carteira (R$)', scVal('prevExtra', s.prevExtra, 'Opcional')) +
     scLab('ITCMD atual (%)', scVal('itcmd', s.itcmd, '4', 2)) + scLab('ITCMD no cenário de reforma (%)', scVal('itcmdRef', s.itcmdRef, '8', 2)) + scLab('Honorários advocatícios (%)', scVal('hon', s.hon, '6', 2)) + scLab('Custas e emolumentos (%)', scVal('custas', s.custas, '1,5', 2))) +
-    '<p class="nota">A previdência da carteira é considerada fora do inventário e entra como liquidez imediata, junto com o seguro de vida. Confira a alíquota de ITCMD vigente no estado de domicílio: vários estados já aplicam faixas progressivas. Premissa: todo o patrimônio mapeado é comum ao casal.</p>');
+    '<p class="nota">A previdência privada (a da carteira, somada à informada acima) fica fora do inventário e entra como liquidez imediata, junto com o seguro de vida. Confira a alíquota de ITCMD vigente no estado de domicílio: vários estados já aplicam faixas progressivas.' + (s.regime === 'parcial' || s.regime === 'uniao' ? ' Sem bens particulares informados, todo o patrimônio é tratado como comum ao casal.' : '') + '</p>');
   if (C) {
     var lin = function (r, v, sub) { return '<tr><td class="e">' + r + '</td><td>' + v + '</td><td class="e" style="color:var(--ink-mute);">' + (sub || '') + '</td></tr>'; };
     var tr = '<table class="tb"><tbody>' + lin('Patrimônio considerado no inventário', fmtBRL(C.P), C.classes.map(function (c) { return c.r; }).join(', ')) +
-      (C.prev > 0 ? lin('Previdência (fora do inventário)', fmtBRL(C.prev), 'Vai direto aos beneficiários') : '') +
-      (C.meacao > 0 ? lin('Meação de ' + esc(C.cRef), fmtBRL(C.meacao), '50% dos bens comuns') : '') + lin('Herança', fmtBRL(C.H), C.n ? C.n + (C.n === 1 ? ' filho' : ' filhos') + (C.conjQ > 0 ? ' e ' + esc(C.cRef) : '') : 'Cadastre os filhos para calcular os quinhões') +
+      (C.prev > 0 ? lin('Previdência privada (fora do inventário)', fmtBRL(C.prev), (C.prevExtra > 0 ? 'Inclui ' + fmtBRL(C.prevExtra) + ' fora da carteira; ' : '') + 'vai direto aos beneficiários') : '') +
+      (C.partic > 0 ? lin('Bens particulares do titular', fmtBRL(C.partic), 'Fora da meação; ' + esc(C.cRef) + ' concorre com os filhos') : '') + (C.meacao > 0 ? lin('Meação de ' + esc(C.cRef), fmtBRL(C.meacao), '50% dos bens comuns') : '') + lin('Herança', fmtBRL(C.H), C.n ? C.n + (C.n === 1 ? ' filho' : ' filhos') + (C.conjQ > 0 ? ' e ' + esc(C.cRef) : '') : 'Cadastre os filhos para calcular os quinhões') +
       (C.n ? lin('Quinhão por filho', fmtBRL(C.filhoQ), fmtP(C.P > 0 ? C.filhoQ / C.P * 100 : 0, 1) + ' do patrimônio, bruto') : '') + lin('Parte disponível', fmtBRL(C.disp), 'Pode ser destinada por testamento') +
       lin('Custo de inventário · cenário atual', fmtBRL(C.atual.tot), 'ITCMD de ' + sucPctTxt(s.itcmd || 0) + ', honorários e custas') + lin('Custo de inventário · cenário reforma', fmtBRL(C.ref.tot), 'ITCMD de até ' + sucPctTxt(s.itcmdRef || 0)) +
       lin('Liquidez imediata', fmtBRL(C.liq), C.liq > 0 ? 'Previdência e seguro de vida' : 'Sem previdência ou seguro mapeados') + '</tbody></table>';
-    h += tile('t12', 'Resultado', tr + '<p class="nota">' + (s.incluir !== false && (C.n || tc) ? 'As quatro páginas de sucessão (estrutura familiar, consolidação do patrimônio, custo de inventário e caminhos para uma sucessão eficiente) entram no diagnóstico em PDF.' : 'Cadastre o cônjuge ou os filhos e marque a inclusão para que as páginas de sucessão entrem no diagnóstico em PDF.') + '</p>');
+    h += tile('t12', 'Resultado', tr + '<div style="margin-top:12px;"><button type="button" class="btn btn-primary" data-sc-pdf="1">Gerar PDF somente da sucessão</button></div><p class="nota">' + (s.incluir !== false && (C.n || tc) ? 'As quatro páginas de sucessão (estrutura familiar, consolidação do patrimônio, custo de inventário e caminhos para uma sucessão eficiente) entram no diagnóstico em PDF.' : 'Cadastre o cônjuge ou os filhos e marque a inclusão para que as páginas de sucessão entrem no diagnóstico em PDF.') + '</p>');
   }
   return h + '</div>';
 };
@@ -21541,8 +21561,9 @@ document.addEventListener('change', function (ev) {
   }, 0);
 });
 document.addEventListener('click', function (ev) {
-  var t = ev.target, el = t && t.closest ? t.closest('[data-sc-add],[data-sc-del]') : null;
+  var t = ev.target, el = t && t.closest ? t.closest('[data-sc-add],[data-sc-del],[data-sc-pdf]') : null;
   if (!el || !D) return;
+  if (el.hasAttribute('data-sc-pdf')) { sucGerarPdf(); return; }
   var s = sucInfo(D), a = el.getAttribute('data-sc-add'), d = el.getAttribute('data-sc-del');
   if (a === 'filhos') s.filhos.push({ nome: '', sexo: 'M', idade: '', rel: 'atual', xp: false, pat: null });
   else if (a) s[a].push({ nome: '', valor: null });
