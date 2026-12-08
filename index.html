@@ -18190,6 +18190,49 @@ function dgSlides(d) {
       '<div class="duas">' + col('Ações Brasil', gBR, tBR) + col('Ações e REITs no exterior', gEx, tEx) + '</div><p class="nt">Percentuais calculados sobre o total de cada grupo. Fundos, ETFs e fundos imobiliários não são distribuídos por setor.</p>', '-');
   }
 
+  // indicadores fundamentalistas dos emissores (bancos: Banco Central; crédito privado: CVM)
+  var Fi = indFerramentas();
+  if (Fi && IND.bancos !== null && !IND.carregando) {
+    var gI = indGrupos(), tdC = function (cls, txt) { return '<td' + (cls === 'pos' ? ' class="pos-dg"' : (cls === 'neg' ? ' class="neg-dg"' : '')) + '>' + txt + '</td>'; };
+    var bI = IND.bancos.filter(function (l) { return gI.b[l.cnpj8]; }).sort(function (a, b) { return gI.b[b.cnpj8] - gI.b[a.cnpj8]; });
+    var nBI = Math.ceil(bI.length / 10);
+    for (var pgB = 0; pgB < nBI; pgB++) {
+      var tabB = '<table class="tab-dg"><thead><tr><th class="e">Instituição</th><th>Na carteira</th><th>Período</th><th>Índice de Basileia</th><th>Caixa</th><th>Captações</th><th>Lucro líquido</th><th>Receita</th></tr></thead><tbody>' +
+        bI.slice(pgB * 10, (pgB + 1) * 10).map(function (l) {
+          var bas = indNum(l.indice_basileia), cls = bas === null ? '' : (bas * 100 < 11 ? 'neg' : (bas * 100 < 14 ? '' : 'pos'));
+          return '<tr><td class="e">' + esc(l.nome_instituicao || '—') + '</td><td>' + fmtRS(gI.b[l.cnpj8]) + '</td><td>' + (l.periodo ? Fi.periodoBCB(l.periodo) : '—') + '</td>' + tdC(cls, bas === null ? '—' : dgPct(bas * 100, 2)) +
+            ['caixa', 'captacoes', 'lucro', 'receita'].map(function (c) { var v = indNum(l[c]); return '<td>' + (v === null ? '—' : Fi.compacto(v)) + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table>';
+      var fracos = bI.filter(function (l) { var v = indNum(l.indice_basileia); return v !== null && v * 100 < 11; });
+      add('INDICADORES DOS EMISSORES · BANCOS' + (nBI > 1 ? ' · ' + (pgB + 1) + ' DE ' + nBI : ''),
+        bI.length + (bI.length === 1 ? ' banco emissor' : ' bancos emissores') + ' de títulos da carteira, com dados do Banco Central. ' + (fracos.length ? fracos.length + (fracos.length === 1 ? ' apresenta' : ' apresentam') + ' Índice de Basileia abaixo de 11%.' : 'Nenhum apresenta Índice de Basileia abaixo de 11%.'),
+        tabB + (pgB === nBI - 1 ? '<p class="nt">Índice de Basileia: mínimo regulatório em torno de 11%; acima de 14% indica folga de capital confortável (verde); abaixo de 11%, em vermelho. Fonte: Banco Central (IF.data).</p>' : ''), '-');
+    }
+    var cI = IND.cp.filter(function (l) { return gI.c[l.cnpj8]; }).sort(function (a, b) { return gI.c[b.cnpj8] - gI.c[a.cnpj8]; });
+    var comI = {}; cI.forEach(function (l) { comI[l.cnpj8] = 1; });
+    var semI = Object.keys(gI.sem).filter(function (k) { return !gI.sem[k].banco; }).map(function (k) { return gI.sem[k]; });
+    Object.keys(gI.c).filter(function (cn) { return !comI[cn]; }).forEach(function (cn) { var p0 = R.rf.filter(function (p) { return Fi.credito(p.emissor || p.nome) === cn; })[0]; semI.push({ nome: p0 ? (p0.emissor || p0.nome) : cn, v: gI.c[cn] }); });
+    semI.sort(function (a, b) { return b.v - a.v; });
+    var linI = cI.map(function (l) { return { l: l }; }).concat(semI.map(function (x) { return { sem: x }; }));
+    var nCI = Math.ceil(linI.length / 10);
+    for (var pgCI = 0; pgCI < nCI; pgCI++) {
+      var miI = function (v) { v = indNum(v); return v === null ? '—' : Fi.compacto(v * 1000); };
+      var tabCI = '<table class="tab-dg" style="font-size:8pt"><thead><tr><th class="e">Empresa</th><th>Na carteira</th><th class="e">Segmento</th><th class="e">Rating</th><th>Ref.</th><th>Receita líq.</th><th>EBITDA</th><th>Margem EBITDA</th><th>Lucro líq.</th><th>Dívida líq.</th><th>Dív. líq./EBITDA</th><th>Cobertura juros</th><th>Liq. corrente</th></tr></thead><tbody>' +
+        linI.slice(pgCI * 10, (pgCI + 1) * 10).map(function (x) {
+          if (x.sem) return '<tr><td class="e">' + esc(x.sem.nome) + '</td><td>' + fmtRS(x.sem.v) + '</td><td class="e" colspan="11" style="color:#8E8E8E;font-style:italic;">Companhia não é aberta na CVM — sem dados públicos disponíveis</td></tr>';
+          var l = x.l, fx = Fi.faixaEbitda(l.segmento), me = indNum(l.margem_ebitda), mp = me === null ? null : me * 100;
+          var al = indNum(l.div_liq_ebitda), cj = indNum(l.indice_cobertura_juros), lq = indNum(l.liquidez_corrente);
+          return '<tr><td class="e">' + esc(l.nome || '—') + '</td><td>' + fmtRS(gI.c[l.cnpj8]) + '</td><td class="e">' + esc(l.segmento || '—') + '</td><td class="e">' + esc(l.rating ? l.rating + (l.rating_agencia ? ' (' + l.rating_agencia + ')' : '') : '—') + '</td><td>' + indMes(l.referencia) + '</td><td>' + miI(l.receita_liquida) + '</td><td>' + miI(l.ebitda) + '</td>' +
+            tdC(mp !== null && fx ? (mp < fx[0] ? 'neg' : (mp <= fx[1] ? 'pos' : '')) : '', mp === null ? '—' : dgPct(mp, 1)) + '<td>' + miI(l.lucro_liquido) + '</td><td>' + miI(l.divida_liquida) + '</td>' +
+            tdC(al === null ? '' : (al <= 2.5 ? 'pos' : (al > 4 ? 'neg' : '')), al === null ? '—' : numTxt(al, 1) + 'x') + tdC(cj === null ? '' : (cj >= 3 ? 'pos' : (cj < 1.5 ? 'neg' : '')), cj === null ? '—' : numTxt(cj, 1) + 'x') + '<td>' + (lq === null ? '—' : numTxt(lq, 2)) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      var alav = cI.filter(function (l) { var v = indNum(l.div_liq_ebitda); return v !== null && v > 4; });
+      add('INDICADORES DOS EMISSORES · CRÉDITO PRIVADO' + (nCI > 1 ? ' · ' + (pgCI + 1) + ' DE ' + nCI : ''),
+        linI.length + (linI.length === 1 ? ' emissor' : ' emissores') + ' de crédito privado na carteira' + (semI.length ? ', ' + semI.length + ' sem dados públicos' : '') + '. ' + (cI.length ? (alav.length ? alav.length + (alav.length === 1 ? ' tem' : ' têm') + ' dívida líquida acima de 4 vezes o EBITDA.' : 'Nenhum tem dívida líquida acima de 4 vezes o EBITDA.') : ''),
+        tabCI + (pgCI === nCI - 1 ? '<p class="nt">Último balanço anual disponível na CVM; segmento e rating pesquisados manualmente. Verde indica faixa saudável e vermelho, ponto de atenção: margem EBITDA comparada à faixa do segmento; dívida líquida/EBITDA até 2,5x (verde) ou acima de 4x (vermelho); cobertura de juros a partir de 3x (verde) ou abaixo de 1,5x (vermelho).</p>' : ''), '-');
+    }
+  }
+
   // fundos e gestores
   var fundos = R.itens.filter(function (p) { var ro = rotuloInstrumento(p); return ro === 'Fundo de investimento' || (/^Fundo/i.test(ro) && !/imobili|listad/i.test(ro)); }), porG = [];
   if (fundos.length) {
@@ -18325,7 +18368,7 @@ function dgSlides(d) {
 // Ordem de apresentação ao cliente: situação atual e resultado, alocação e riscos, detalhe por classe, estrutura, conclusões e próximos passos
 var DG_ORDEM = ['CARTEIRA DE', 'RENTABILIDADE', 'BACKTEST',
   'ALOCAÇÃO ATUAL', 'A CARTEIRA COMPARADA', 'FATORES DE RISCO',
-  'RENDA FIXA POR INDEXADOR', 'TESOURO DIRETO', 'QUALIDADE DE CRÉDITO', 'CONCENTRAÇÃO POR EMISSOR', 'RISCO DE CRÉDITO',
+  'RENDA FIXA POR INDEXADOR', 'TESOURO DIRETO', 'QUALIDADE DE CRÉDITO', 'CONCENTRAÇÃO POR EMISSOR', 'RISCO DE CRÉDITO', 'INDICADORES DOS EMISSORES',
   'FUNDOS E GESTORES', 'AÇÕES E ATIVOS LISTADOS', 'AÇÕES POR SETOR', 'PREÇOS ALVO', 'EXPOSIÇÃO INTERNACIONAL', 'ATIVOS INTERNACIONAIS',
   'CUSTÓDIA', 'LIQUIDEZ',
   'RESUMO DO DIAGNÓSTICO', 'PROJEÇÃO DE PATRIMÔNIO', 'PRÓXIMOS PASSOS'];
@@ -18343,7 +18386,7 @@ function dgEncadear(S) {
   var SEGUE = [['CARTEIRA DE', 'a carteira do cliente: patrimônio, aderência ao perfil e distribuição por classe.'],
     ['PROJEÇÃO DE PATRIMÔNIO', 'a projeção de patrimônio nos cenários conservador, base e otimista.'], ['ALOCAÇÃO ATUAL', 'a alocação atual e a régua de perfis.'], ['A CARTEIRA COMPARADA', 'a mesma alocação comparada, classe a classe, com cada um dos perfis.'],
     ['FATORES DE RISCO', 'os fatores de risco e os instrumentos por trás dessa alocação.'], ['CUSTÓDIA', 'custódia e estrutura jurídica.'], ['LIQUIDEZ', 'liquidez e tributação da carteira.'], ['RENDA FIXA POR INDEXADOR · CUPONS', 'os cupons pagos por título.'], ['RENDA FIXA POR INDEXADOR', 'a renda fixa por indexador e por vencimento.'],
-    ['QUALIDADE DE CRÉDITO', 'a qualidade de crédito da renda fixa.'], ['CONCENTRAÇÃO POR EMISSOR', 'a concentração por emissor e a cobertura do FGC.'], ['RISCO DE CRÉDITO', 'o risco de crédito e a cobertura do FGC, emissor a emissor.'],
+    ['QUALIDADE DE CRÉDITO', 'a qualidade de crédito da renda fixa.'], ['CONCENTRAÇÃO POR EMISSOR', 'a concentração por emissor e a cobertura do FGC.'], ['RISCO DE CRÉDITO', 'o risco de crédito e a cobertura do FGC, emissor a emissor.'], ['INDICADORES DOS EMISSORES · BANCOS', 'os indicadores fundamentalistas dos bancos emissores.'], ['INDICADORES DOS EMISSORES · CRÉDITO', 'os indicadores fundamentalistas dos emissores de crédito privado.'],
     ['AÇÕES E ATIVOS LISTADOS', 'as ações e os ativos listados.'], ['PREÇOS ALVO', 'os preços alvo dos ativos de renda variável.'], ['FUNDOS E GESTORES · DETALHE', 'o detalhe dos fundos da carteira.'], ['FUNDOS E GESTORES', 'os fundos, por gestora e concentração.'], ['AÇÕES POR SETOR', 'a diversificação das ações por setor.'], ['ATIVOS INTERNACIONAIS', 'os ativos internacionais, um a um.'], ['EXPOSIÇÃO INTERNACIONAL', 'a exposição fora do Brasil.'],
     ['RENTABILIDADE', 'a rentabilidade da carteira no período.'], ['BACKTEST', 'o backtest da carteira em ETFs.'], ['TESOURO DIRETO', 'os títulos do Tesouro Direto e as taxas contratadas.'], ['RESUMO DO DIAGNÓSTICO', 'o resumo do diagnóstico, tema a tema.'], ['PRÓXIMOS PASSOS', 'as prioridades de ajuste, em ordem de execução.']];
   for (var si = 0; si < S.length; si++) {
@@ -18392,7 +18435,7 @@ function dgCss() {
     '.tab-dg td{text-align:right;padding:2.3mm 2.4mm;border-bottom:1px solid #EAEAEA;white-space:nowrap}.tab-dg td.e{white-space:normal}.tab-dg .e{text-align:left}.tab-dg .dest{background:#FDF8F0;font-weight:700}.tab-dg th.dest{color:#8A5F26}.tab-dg tr.tot td{font-weight:700;border-top:1px solid #1A1A1A}',
     '.nt{font-size:8pt;color:#8E8E8E;margin-top:3mm}.vazio-dg{font-size:9pt;color:#8E8E8E}',
     '.tab-dg tbody tr:nth-child(even) td{background:#FAFAFA}.tab-dg tbody tr:nth-child(even) td.dest{background:#FDF8F0}.tab-dg td.b{font-weight:700}.tab-dg tbody tr.sub td{background:#F6F6F6;border-top:none}.tab-dg tbody tr.sub td.dest{background:#FDF8F0}',
-    '.tab-dg .pot-dg{display:block;font-size:7.4pt;font-weight:600;margin-top:.7mm}.tab-dg .pot-dg.pos-dg{color:#2F6B3A}.tab-dg .pot-dg.neg-dg{color:#9B2C1E}',
+    '.tab-dg td.pos-dg{color:#2F6B3A}.tab-dg td.neg-dg{color:#9B2C1E}.tab-dg .pot-dg{display:block;font-size:7.4pt;font-weight:600;margin-top:.7mm}.tab-dg .pot-dg.pos-dg{color:#2F6B3A}.tab-dg .pot-dg.neg-dg{color:#9B2C1E}',
     '.grande-dg{font-size:21pt;font-weight:300;line-height:1.3;max-width:205mm;margin:1mm 0 4mm;color:#1A1A1A}.traco-dg{width:15mm;height:.9mm;background:#BC863E;margin-bottom:6mm}.p-dg{font-size:10pt;margin-bottom:6mm}',
     '.parc-dg{display:flex;background:#1A1A1A;border-top:1mm solid #BC863E;margin-bottom:9mm}.parc-dg .rot{flex:none;width:44mm;padding:0 6mm;display:flex;align-items:center;color:#BC863E;font-size:7pt;font-weight:700;letter-spacing:.16em;line-height:1.7}.parc-dg .grd{flex:1;display:grid;grid-template-columns:repeat(4,1fr)}.parc-dg .grd span{color:#fff;font-weight:700;font-size:10.5pt;text-align:center;padding:8mm 2mm;border-left:1px solid #3A3A3A}',
     '.tres-dg{display:grid;grid-template-columns:repeat(3,1fr);gap:12mm}.tres-dg>div{border-top:1px solid #E0E0E0;padding-top:5mm}.tres-dg .n{font-size:21pt;font-weight:300;color:#BC863E;line-height:1}.tres-dg h4{font-size:10.5pt;font-weight:700;margin:3mm 0 1.8mm}.tres-dg p{font-size:8.8pt;line-height:1.55;color:#333}',
@@ -18431,10 +18474,10 @@ function dgRotulo(k) {
 }
 function abrirDiagnostico(jaConsultou) {
   if (!D || !R) { alert('Carregue a carteira antes de gerar o diagnóstico.'); return; }
-  if (jaConsultou !== true && (R12_PEND || pendentesR12().length || !BT.cdi || simbolosBT().some(function (x) { return !BT.tentados[x]; }))) {
+  if (jaConsultou !== true && (R12_PEND || pendentesR12().length || !BT.cdi || indPendente() || simbolosBT().some(function (x) { return !BT.tentados[x]; }))) {
     var btD = document.getElementById('btn-diagnostico'), rotuloD = btD.textContent;
     btD.disabled = true; btD.textContent = 'Consultando rentabilidades…';
-    Promise.all([carregarR12(), carregarBacktest(), carregarCDI()]).then(function () { btD.disabled = false; btD.textContent = rotuloD; abrirDiagnostico(true); });
+    Promise.all([carregarR12(), carregarBacktest(), carregarCDI(), carregarIndicadores()]).then(function () { btD.disabled = false; btD.textContent = rotuloD; abrirDiagnostico(true); });
     return;
   }
   var d = dgDados(), slides = dgSlides(d), grupos = [], porChave = {}, fora = [];
@@ -21092,7 +21135,7 @@ document.addEventListener('click', function (ev) {
   reanalisar();
 }, true);
 // ── Indicadores fundamentalistas dos emissores (mesmas fontes da análise de renda fixa do site) ──
-var IND = { chave: '', bancos: null, cp: null, carregando: false, erro: '' };
+var IND = { chave: '', bancos: null, cp: null, carregando: false, erro: '', prom: null };
 var PAPEIS_BANCARIOS_IND = ['CDB', 'LCA', 'LCI', 'LCD', 'LC', 'LF', 'RDB', 'LIG'];
 function indFerramentas() { try { return window.opener && window.opener.CR_IND ? window.opener.CR_IND : null; } catch (e) { return null; } }
 function indGrupos() {
@@ -21107,13 +21150,15 @@ function indGrupos() {
   });
   return { b: b, c: c, sem: sem };
 }
+function indChaveAtual() { var g = indGrupos(); return Object.keys(g.b).join(',') + '|' + Object.keys(g.c).join(','); }
+function indPendente() { return !!(indFerramentas() && sb && (IND.carregando || IND.chave !== indChaveAtual())); }
 function carregarIndicadores() {
   var F = indFerramentas();
-  if (!F || !sb) return;
+  if (!F || !sb) return Promise.resolve();
   var g = indGrupos(), lb = Object.keys(g.b), lc = Object.keys(g.c), chave = lb.join(',') + '|' + lc.join(',');
-  if (IND.carregando || IND.chave === chave) return;
+  if (IND.carregando || IND.chave === chave) return IND.prom || Promise.resolve();
   IND.carregando = true; IND.chave = chave; IND.erro = '';
-  Promise.all([
+  IND.prom = Promise.all([
     lb.length ? sb.from('bcb_dados_financeiros').select('*').in('cnpj8', lb) : Promise.resolve({ data: [] }),
     lc.length ? sb.from('credito_privado_indicadores').select('*').in('cnpj8', lc) : Promise.resolve({ data: [] })
   ]).then(function (r) {
@@ -21121,6 +21166,7 @@ function carregarIndicadores() {
     if ((r[0] && r[0].error) || (r[1] && r[1].error)) IND.erro = 'Parte dos indicadores não pôde ser consultada.';
   }).catch(function () { IND.erro = 'Não foi possível consultar os indicadores.'; IND.bancos = IND.bancos || []; IND.cp = IND.cp || []; })
     .then(function () { IND.carregando = false; if (ST.aba === 'rf') render(); });
+  return IND.prom;
 }
 function indNum(v) { return v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v); }
 function indCor(cls) { return cls === 'pos' ? ' style="color:var(--green);"' : (cls === 'neg' ? ' style="color:var(--red);"' : ''); }
