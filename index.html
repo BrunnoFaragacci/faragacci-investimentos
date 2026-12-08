@@ -21033,22 +21033,13 @@ function cuponsCampo(rot, chave, valor, ajuda) {
   return '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">' + rot + '<input type="text" data-cp="' + chave + '" value="' + esc(valor) + '" placeholder="' + ajuda + '" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;"></label>';
 }
 function cuponsBloco() {
-  var c = cuponsInfo(D), lista = cuponsPorAtivo(D), rf = (R && R.rf) || [];
+  var c = cuponsInfo(D), lista = cuponsPorAtivo(D);
   var total = lista.length
     ? '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">Valor total de cupons pagos (R$)<div style="margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:var(--bg-soft, #F6F6F6);">' + cpFmt(cuponsTotal(D)) + ' <small style="font-weight:400;">(soma dos ativos)</small></div></label>'
     : cuponsCampo('Valor total de cupons pagos (R$)', 'valor', cpFmt(c.valor), 'Ex.: 12.345,67');
   var h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:620px;">' + total +
     cuponsCampo('Período (opcional)', 'periodo', c.periodo, 'Ex.: últimos 12 meses') + '</div>';
-  if (rf.length) {
-    var vistos = {};
-    h += '<div class="tabela-wrap" style="margin-top:14px;"><table class="tb"><thead><tr><th class="e">Título</th><th>Saldo bruto</th><th>Cupons pagos (R$)</th><th>% do saldo</th></tr></thead><tbody>';
-    rf.filter(function (p) { if (vistos[p.nome]) return false; vistos[p.nome] = 1; return true; }).forEach(function (p, i) {
-      var v = c.porAtivo[p.nome];
-      h += '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(p.nome) + '</td><td>' + fmtBRL(p.saldo) + '</td><td style="width:170px;"><input type="text" data-cp="ativo" data-cp-nome="' + esc(p.nome) + '" value="' + cpFmt(v > 0 ? v : null) + '" placeholder="0,00" autocomplete="off" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-size:13px;text-align:right;"></td><td>' + (v > 0 && p.saldo > 0 ? fmtP(v / p.saldo * 100, 2) : '') + '</td></tr>';
-    });
-    h += '</tbody></table></div>';
-  }
-  return h + '<p class="nota">Informe o total da carteira ou o valor de cada título; quando houver valores por título, o total passa a ser a soma deles. Os valores aparecem no diagnóstico em PDF. Sem valores preenchidos, o diagnóstico não menciona cupons.</p>';
+  return h + '<p class="nota">Informe o total da carteira ou, na tabela de títulos acima, o cupom de cada título (botão “+ Cupom”); quando houver valores por título, o total passa a ser a soma deles. Os valores aparecem no diagnóstico em PDF. Sem valores preenchidos, o diagnóstico não menciona cupons.</p>';
 }
 document.addEventListener('change', function (ev) {
   var el = ev.target, k = el && el.getAttribute ? el.getAttribute('data-cp') : null;
@@ -21067,6 +21058,24 @@ document.addEventListener('change', function (ev) {
     }
   }, 0);
 });
+// cupom de um título: valor registrado ou botão para registrar
+function celCupom(p) {
+  var v = cuponsInfo(D).porAtivo[p.nome];
+  return '<td style="white-space:nowrap;"><button type="button" class="btn btn-peq" data-cp-btn="' + esc(p.nome) + '" title="Registrar os cupons pagos por este título">' + (v > 0 ? fmtRS(v) + ' ✎' : '+ Cupom') + '</button></td>';
+}
+document.addEventListener('click', function (ev) {
+  var el = ev.target && ev.target.closest ? ev.target.closest('[data-cp-btn]') : null;
+  if (!el || !D) return;
+  ev.stopPropagation(); ev.preventDefault();
+  var nome = el.getAttribute('data-cp-btn'), c = cuponsInfo(D), atual = c.porAtivo[nome];
+  var r = prompt('Cupons pagos por ' + nome + ' (R$). Deixe em branco para remover:', atual > 0 ? cpFmt(atual) : '');
+  if (r === null) return;
+  var v = tzNum(r);
+  if (r.trim() && (v === null || v < 0)) { alert('Valor inválido. Use o formato 1.234,56.'); return; }
+  if (v > 0) c.porAtivo[nome] = v; else delete c.porAtivo[nome];
+  try { var ch = cpChave(D); if (ch) localStorage.setItem(ch, JSON.stringify(c)); } catch (e) {}
+  reanalisar();
+}, true);
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
@@ -21079,10 +21088,10 @@ PAGINAS.rf = function () {
   var emiF = {};
   F.forEach(function (p) { var k2 = p.emissor || p.nome; var e = emiF[k2] || (emiF[k2] = { fgc: 0, sem: 0 }); if (/^(LCA|LCI|LCD|CDB|LC|LF|RDB|LIG)$/.test(p.papel || '')) e.fgc += p.saldo; else e.sem += p.saldo; });
   var fgcNota = Object.keys(emiF).map(function (k2) { var e = emiF[k2]; return '<span class="chip' + (e.fgc > 250000 ? ' sel' : '') + '">' + esc(k2) + ': ' + (e.fgc > 0 ? (e.fgc > 250000 ? 'acima do teto do FGC' : 'dentro do teto do FGC') : '') + (e.sem > 0 ? (e.fgc > 0 ? ' · ' : '') + 'sem garantia do FGC' : '') + '</span>'; }).join(' ');
-  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Título</th><th class="e">Emissor</th><th class="e">Taxa</th><th class="e">Vencimento</th><th>Prazo</th><th>Saldo bruto</th><th>% carteira</th><th>Rent. ano</th><th>% CDI (ano)</th><th></th></tr></thead><tbody>';
+  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Título</th><th class="e">Emissor</th><th class="e">Taxa</th><th class="e">Vencimento</th><th>Prazo</th><th>Saldo bruto</th><th>% carteira</th><th>Rent. ano</th><th>% CDI (ano)</th><th>Cupons</th><th></th></tr></thead><tbody>';
   F.forEach(function (p, i) {
     var prazo = p.meses === null ? '' : (p.meses < 0 ? 'vencido' : (p.meses === 0 ? 'este mês' : p.meses + ' m'));
-    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.papel || '') + '</td><td class="e">' + esc(p.emissor || p.nome) + '</td><td class="e">' + esc(p.taxa || '') + '</td><td class="e">' + fmtVenc(p) + '</td><td>' + prazo + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td><td class="' + clsv(p.ano) + '">' + fmtP(p.ano) + '</td><td>' + fmtP(p.acdi) + '</td>' + celAcoesPos(p) + '</tr>';
+    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.papel || '') + '</td><td class="e">' + esc(p.emissor || p.nome) + '</td><td class="e">' + esc(p.taxa || '') + '</td><td class="e">' + fmtVenc(p) + '</td><td>' + prazo + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td><td class="' + clsv(p.ano) + '">' + fmtP(p.ano) + '</td><td>' + fmtP(p.acdi) + '</td>' + celCupom(p) + celAcoesPos(p) + '</tr>';
   });
   t += '</tbody></table></div>';
   var h = k + '<div class="barra-sl" style="margin-top:12px;"><button type="button" class="btn btn-peq" data-pos-novo="rf">+ Adicionar título</button></div><div class="tiles">';
