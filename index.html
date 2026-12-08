@@ -17990,6 +17990,146 @@ function dgBacktest() {
   var resumo = 'Em 12 meses, até ' + fmtMesLongoBT(fim) + ', ' + partes.join('; ') + '.';
   return { resumo: resumo, corpo: corpo };
 }
+// páginas de sucessão do diagnóstico (estrutura familiar, consolidação do patrimônio, custo de inventário e caminhos)
+function sucSlidesDg(add, d) {
+  var C = sucCalc();
+  if (!C) return;
+  var s = C.s;
+  if (s.incluir === false || !(C.n || C.tc) || !(C.P > 0)) return;
+  var cRef = C.cRef, cRefM = C.cRefM, cSx = s.conj.sexo, pai = sucG(s.sexo, 'do pai', 'da mãe');
+  function tg(t, ou) { return '<span class="suc-tg' + (ou ? ' ou' : '') + '">' + esc(t) + '</span>'; }
+  function pc(v) { return dgPct(C.P > 0 ? v / C.P * 100 : 0, 1); }
+  var regNome = { parcial: 'comunhão parcial de bens', universal: 'comunhão universal de bens', uniao: 'união estável', conv: 'separação convencional de bens', obrig: 'separação obrigatória de bens' }[s.regime] || '';
+  var estCivil = C.tc ? (s.regime === 'uniao' ? 'Em união estável' : sucG(s.sexo, 'Casado', 'Casada') + ' em ' + regNome) : ({ solteiro: sucG(s.sexo, 'Solteiro', 'Solteira'), divorciado: sucG(s.sexo, 'Divorciado', 'Divorciada'), viuvo: sucG(s.sexo, 'Viúvo', 'Viúva') }[s.regime] || '');
+  var idT = sucIdade(s.idade), idC = sucIdade(s.conj.idade);
+  var antNomes = C.ant.map(function (f) { return sucPrim(f.nome); });
+  var antTxt = antNomes.length ? ', inclusive ' + sucNomes(antNomes) + ', ' + (C.tc ? 'do 1º casamento' : 'de relação anterior') : '';
+  var nF = C.n + (C.n === 1 ? ' filho' : ' filhos');
+
+  // 1. estrutura familiar
+  var regra;
+  if (!C.n) regra = 'Sem descendentes cadastrados, a herança cabe aos ascendentes' + (C.tc && s.regime !== 'obrig' ? ', em concorrência com ' + esc(cRef) : '') + ', ou ' + (C.tc && s.regime !== 'obrig' ? 'integralmente a ' + esc(cRef) + ' na falta deles' : 'aos colaterais na falta deles') + '.';
+  else if (C.comunhao) regra = (s.regime === 'uniao' ? 'Na união estável, que segue a regra da comunhão parcial, ' : (s.regime === 'universal' ? 'Na comunhão universal, ' : 'Na comunhão parcial, ')) + esc(cRef) + ' é <b>' + sucG(cSx, 'meeiro', 'meeira') + '</b> dos bens comuns (50%) e não concorre com os filhos sobre eles. A outra metade forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.';
+  else if (s.regime === 'conv') regra = 'Na separação convencional, não há meação: ' + esc(cRef) + ' é <b>' + sucG(cSx, 'herdeiro', 'herdeira') + '</b> e concorre com os filhos, com quinhão igual ao de cada um' + (C.todosComuns && C.n >= 4 ? ', garantido o mínimo de um quarto da herança' : '') + '.';
+  else if (s.regime === 'obrig') regra = 'Na separação obrigatória, não há meação e ' + esc(cRef) + ' não concorre com os filhos: a <b>herança</b> é dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + '.';
+  else regra = 'Sem cônjuge ou companheiro(a), todo o patrimônio forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.';
+  var a = '';
+  function box(x, y, w, h, cls, inner) { return '<div class="suc-bx ' + cls + '" style="left:' + x + 'mm;top:' + y + 'mm;width:' + w + 'mm;' + (h ? 'height:' + h + 'mm;' : '') + '">' + inner + '</div>'; }
+  function lh(x1, x2, y, cls) { return '<i class="suc-ln h ' + (cls || '') + '" style="left:' + Math.min(x1, x2) + 'mm;top:' + y + 'mm;width:' + Math.abs(x2 - x1) + 'mm"></i>'; }
+  function lv(x, y1, y2, cls) { return '<i class="suc-ln v ' + (cls || '') + '" style="left:' + x + 'mm;top:' + Math.min(y1, y2) + 'mm;height:' + Math.abs(y2 - y1) + 'mm"></i>'; }
+  function dot(x, y, cls) { return '<i class="suc-dot ' + (cls || '') + '" style="left:' + (x - 1.1) + 'mm;top:' + (y - 1.1) + 'mm"></i>'; }
+  var yBus = 75, yCard = 80, hCard = 37;
+  // titular, cônjuge e ex-cônjuge
+  a += box(68, 0, 82, 30, 'tit', '<span class="suc-r">Titular' + (C.conta ? ' · conta ' + esc(C.conta) : '') + '</span><span class="suc-n">' + esc(C.nome) + '</span><span class="suc-s">' + esc([idT !== null ? idT + ' anos' : '', estCivil].filter(Boolean).join(' · ')) + '</span><span class="suc-v">Patrimônio <b>' + fmtBRL(C.P + C.prev) + '</b></span>');
+  a += lh(150, 161, 15) + dot(161, 15);
+  if (C.tc) {
+    var conjV = C.meacao > 0 ? 'Meação <b>' + fmtBRL(C.meacao) + '</b> · ' + pc(C.meacao) : (C.conjQ > 0 ? 'Herança <b>' + fmtBRL(C.conjQ) + '</b> · ' + pc(C.conjQ) : 'Não participa da herança');
+    a += lh(161, 172, 15) + box(172, 0, 95, 30, '', '<span class="suc-r">' + (s.regime === 'uniao' ? sucG(cSx, 'Companheiro', 'Companheira') : 'Cônjuge') + (s.ex ? ' · 2º casamento' : '') + '</span><span class="suc-n">' + esc(C.cn || (s.regime === 'uniao' ? sucG(cSx, 'Companheiro', 'Companheira') : 'Cônjuge')) + '</span><span class="suc-s">' + esc([idC !== null ? idC + ' anos' : '', s.conj.prof || '', regNome ? regNome.charAt(0).toUpperCase() + regNome.slice(1) : ''].filter(Boolean).join(' · ')) + '</span><span class="suc-v">' + conjV + '</span>' +
+      '<div>' + tg(s.conj.xp ? 'Conta XP' : 'Sem conta XP') + (s.conj.pat > 0 ? tg('Patrimônio próprio: ' + fmtRS(s.conj.pat)) : tg('Patrimônio próprio a mapear', true)) + '</div>');
+  }
+  if (s.ex) a += box(0, 4, 50, 22, 'ex', '<span class="suc-r">1º casamento</span><span class="suc-n" style="font-weight:400;">Ex-cônjuge</span><span class="suc-s">Não participa da sucessão do cliente</span>') + lh(50, 68, 15, 'tr') + (C.ant.length ? dot(59, 15, 'cz') : '');
+  // regra aplicada e divisão do patrimônio
+  a += '<div class="suc-txt" style="left:68mm;top:37mm;width:96mm;"><span class="suc-r">Regra aplicada</span>' + regra +
+    '<div class="suc-fig"><div><span class="suc-r">Herança a dividir</span><b>' + fmtBRL(C.H) + '</b></div>' + (C.n ? '<div><span class="suc-r">Quinhão por filho</span><b>' + fmtBRL(C.filhoQ) + '</b></div>' : '') + '</div></div>';
+  var barra = C.partes.map(function (p, i) { return '<i style="width:' + (C.P > 0 ? p.v / C.P * 100 : 0).toFixed(3) + '%;background:' + SUC_CORES[i % SUC_CORES.length] + '"></i>'; }).join('');
+  var leg = C.partes.map(function (p, i) { return '<div><span><i style="background:' + SUC_CORES[i % SUC_CORES.length] + '"></i>' + esc(p.r) + '</span><span>' + pc(p.v) + '</span></div>'; }).join('');
+  a += box(172, C.tc ? 36 : 0, 95, 0, 'cinza', '<span class="suc-r">Divisão do patrimônio</span><div class="suc-barra">' + barra + '</div><div class="suc-leg">' + leg + '</div>');
+  // filhos
+  var fl = C.ant.concat(C.atu), nC = fl.length;
+  if (nC) {
+    var gap = 5, wC = Math.min(62, (267 - gap * (nC - 1)) / nC), x0 = (267 - (wC * nC + gap * (nC - 1))) / 2;
+    var cx = fl.map(function (f, i) { return x0 + i * (wC + gap) + wC / 2; });
+    fl.forEach(function (f, i) {
+      var x = x0 + i * (wC + gap), anterior = f.rel === 'anterior';
+      var linha2 = anterior && C.tc ? sucG(f.sexo, 'Herdeiro', 'Herdeira') + ' apenas ' + pai : (f.idade !== null ? f.idade + ' anos' : '');
+      a += box(x, yCard, wC, hCard, '', '<span class="suc-r">' + sucG(f.sexo, 'Filho', 'Filha') + (s.ex ? ' · ' + (anterior ? '1º casamento' : (C.tc ? '2º casamento' : 'relação atual')) : '') + '</span><span class="suc-n">' + esc(f.nome) + '</span><span class="suc-s">' + esc(linha2) + '</span>' +
+        '<span class="suc-v"><b>' + fmtBRL(C.filhoQ) + '</b></span><span class="suc-s">' + pc(C.filhoQ) + ' do patrimônio</span><div>' + tg(f.xp ? 'Conta XP' : 'Sem conta XP') + (f.idade !== null && f.idade < 18 ? tg('Menor de idade', true) : '') + '</div>');
+    });
+    var iAnt = fl.map(function (f, i) { return f.rel === 'anterior' ? i : -1; }).filter(function (i) { return i >= 0; }), iAtu = fl.map(function (f, i) { return f.rel === 'atual' ? i : -1; }).filter(function (i) { return i >= 0; });
+    function ligar(ids, xo, cls) {
+      if (!ids.length) return;
+      var xs = ids.map(function (i) { return cx[i]; }).concat([xo]);
+      a += lv(xo, 15, yBus, cls) + lh(Math.min.apply(null, xs), Math.max.apply(null, xs), yBus, cls);
+      ids.forEach(function (i) { a += lv(cx[i], yBus, yCard, cls); });
+    }
+    ligar(iAtu, 161, '');
+    ligar(iAnt, s.ex ? 59 : 161, s.ex ? 'cz2' : '');
+  }
+  var nt1 = 'Valores brutos, antes dos custos de inventário. ' + (C.comunhao ? 'Premissa: todo o patrimônio mapeado é comum ao casal. Bens particulares do cliente (adquiridos antes do casamento, por herança ou doação) alterariam a divisão, pois sobre eles ' + cRef + ' também é ' + sucG(cSx, 'herdeiro', 'herdeira') + ' (art. 1.829, I, do Código Civil).' : (s.regime === 'obrig' ? 'Bens adquiridos com esforço comum durante o casamento podem ser partilhados (Súmula 377 do STF).' : 'Divisão conforme a ordem de vocação hereditária (art. 1.829 do Código Civil).'));
+  a += '<p class="suc-nt">' + esc(nt1) + '</p>';
+  add('SUCESSÃO · ESTRUTURA FAMILIAR', 'Quem faz parte da história do cliente e como o patrimônio se divide entre ' + (C.meacao > 0 ? 'meação e herança.' : 'os herdeiros.'), '<div class="suc-arv" style="height:126mm">' + a + '</div>', '-');
+
+  // 2. consolidação do patrimônio
+  var temM = C.meacao > 0, fat = C.P > 0 ? C.H / C.P : 0;
+  var tab = '<table class="tab-dg suc-tab"><thead><tr><th class="e">Classe / instituição</th><th>Valor</th><th>%</th>' + (temM ? '<th>Meação · ' + esc(sucPrim(cRefM)) + '</th>' : '') + '<th>Herança' + (C.n ? (C.conjQ > 0 ? '' : ' · filhos') : '') + '</th></tr></thead><tbody>';
+  C.classes.forEach(function (c) {
+    tab += '<tr class="cl"><td class="e"><i style="background:' + c.cor + '"></i>' + esc(c.r) + '</td><td>' + fmtBRL(c.v) + '</td><td>' + pc(c.v) + '</td>' + (temM ? '<td>' + fmtBRL(c.v - c.v * fat) + '</td>' : '') + '<td>' + fmtBRL(c.v * fat) + '</td></tr>';
+    c.it.forEach(function (x) { tab += '<tr class="it"><td class="e">' + esc(x.r) + '</td><td>' + fmtBRL(x.v) + '</td><td>' + pc(x.v) + '</td>' + (temM ? '<td>' + fmtBRL(x.v - x.v * fat) + '</td>' : '') + '<td>' + fmtBRL(x.v * fat) + '</td></tr>'; });
+  });
+  tab += '<tr class="tot"><td class="e">Patrimônio total</td><td>' + fmtBRL(C.P) + '</td><td>100%</td>' + (temM ? '<td>' + fmtBRL(C.meacao) + '</td>' : '') + '<td>' + fmtBRL(C.H) + '</td></tr>';
+  if (C.prev > 0) tab += '<tr class="it"><td class="e">Previdência privada (fora do inventário)</td><td>' + fmtBRL(C.prev) + '</td><td></td>' + (temM ? '<td></td>' : '') + '<td>Beneficiários indicados</td></tr>';
+  tab += '</tbody></table>';
+  var kb = '<div class="suc-kb">' + (C.n ? '<div><span class="suc-r">Por filho</span><b>' + fmtBRL(C.filhoQ) + '</b><small>' + pc(C.filhoQ) + ' do patrimônio, bruto</small></div>' : '<div><span class="suc-r">Herança</span><b>' + fmtBRL(C.H) + '</b><small>' + pc(C.H) + ' do patrimônio, bruto</small></div>') +
+    '<div><span class="suc-r">Parte disponível</span><b>' + fmtBRL(C.disp) + '</b><small>Pode ser destinada por testamento</small></div><div><span class="suc-r">Liquidez imediata</span><b>' + fmtBRL(C.liq) + '</b><small>' + (C.liq > 0 ? 'Previdência e seguro, fora do inventário' : 'Sem previdência ou seguro mapeados') + '</small></div></div>';
+  var tg2 = C.P + C.prev, pXP = tg2 > 0 ? C.naXP / tg2 * 100 : 0;
+  var fam = '<div class="suc-lin"><span>' + esc(sucPrim(C.nome)) + '</span><b>' + fmtBRL(tg2) + '</b></div>';
+  if (C.tc) fam += '<div class="suc-lin"><span>' + esc(C.cn || cRefM) + '</span>' + (s.conj.pat > 0 ? '<b>' + fmtBRL(s.conj.pat) + '</b>' : '<em>Não mapeado</em>') + '</div>';
+  [C.atu, C.ant].forEach(function (g) {
+    if (!g.length) return;
+    var m = g.filter(function (f) { return f.pat > 0; }), v = soma(m, function (f) { return f.pat; });
+    fam += '<div class="suc-lin"><span>' + esc(sucNomes(g.map(function (f) { return sucPrim(f.nome); }))) + '</span>' + (m.length ? '<b>' + fmtBRL(v) + (m.length < g.length ? ' (parcial)' : '') + '</b>' : '<em>Não mapeado</em>') + '</div>';
+  });
+  var memb = 1 + (C.tc ? 1 : 0) + C.n, comXP = 1 + (C.tc && s.conj.xp ? 1 : 0) + C.filhos.filter(function (f) { return f.xp; }).length;
+  var leit = (comXP === memb ? 'Todos os ' + memb + ' membros da família têm conta na XP.' : (comXP === 1 ? 'Apenas 1 dos ' + memb + ' membros da família tem conta na XP.' : 'Apenas ' + comXP + ' dos ' + memb + ' membros da família têm conta na XP.')) + ' Até a partilha, todos os ativos em nome do cliente ficam indisponíveis' + (temM ? ', inclusive a parte que pertence a ' + esc(cRef) + ' como ' + sucG(cSx, 'meeiro', 'meeira') : '') + '.';
+  if (C.tc && C.ant.length) leit += '</p><p class="suc-p" style="margin-top:3mm;">Na sucessão de ' + esc(cRef) + ', ' + esc(sucNomes(antNomes)) + (C.ant.length === 1 ? ' não é ' + sucG(C.ant[0].sexo, 'herdeiro', 'herdeira') : ' não são herdeiros') + ': por isso mapear o patrimônio de ' + esc(cRef) + ' é parte do planejamento da família.';
+  var pn = '<div class="suc-pn"><span class="suc-r">Onde está o patrimônio</span><div class="suc-barra" style="background:#DADADA;height:5mm;"><i style="width:' + pXP.toFixed(2) + '%;background:#1A1A1A"></i></div>' +
+    '<div class="suc-leg"><div><span><i style="background:#1A1A1A"></i>Na XP</span><span>' + fmtBRL(C.naXP) + ' · ' + dgPct(pXP, 1) + '</span></div><div><span><i style="background:#DADADA"></i>Fora da XP</span><span>' + fmtBRL(C.fora) + ' · ' + dgPct(100 - pXP, 1) + '</span></div></div><hr>' +
+    '<span class="suc-r">Patrimônio da família mapeado</span>' + fam + '<hr><span class="suc-r">Leitura</span><p class="suc-p">' + leit + '</p></div>';
+  var nt2 = 'Valores conforme mapeamento de ' + d.dataCurta + '. ' + (temM ? 'Divisão entre meação e herança assumindo que todos os bens são comuns ao casal (' + (s.regime === 'universal' ? 'comunhão universal' : 'comunhão parcial') + '). Parte disponível = 50% da meação do titular.' : 'Parte disponível = 50% do patrimônio do titular.') + (C.prev > 0 ? ' A previdência não integra o inventário.' : '');
+  add('SUCESSÃO · CONSOLIDAÇÃO DO PATRIMÔNIO', 'Visão por classe e instituição' + (temM ? ', com a separação entre a meação ' + (C.cn ? 'de ' + esc(C.cn) : sucG(cSx, 'do cônjuge', 'da cônjuge')) + ' e a herança dos filhos.' : ', com a parcela que forma a herança.'),
+    '<div class="suc-2c"><div>' + tab + kb + '</div>' + pn + '</div><p class="suc-nt" style="position:static;margin-top:5mm;">' + esc(nt2) + '</p>', '-');
+
+  // 3. custo de inventário
+  var uf = sucUfNome(s.uf), at = C.atual, rf = C.ref;
+  var ct = '<table class="tab-dg suc-tab"><thead><tr><th class="e">Item</th><th class="e">Referência</th><th>Cenário atual<br>ITCMD ' + sucPctTxt(s.itcmd || 0) + '</th><th>Cenário reforma<br>ITCMD até ' + sucPctTxt(s.itcmdRef || 0) + '</th></tr></thead><tbody>' +
+    '<tr><td class="e">Base de cálculo · herança</td><td class="e">' + dgPct(C.P > 0 ? C.H / C.P * 100 : 0, 0) + ' do patrimônio</td><td>' + fmtBRL(C.H) + '</td><td>' + fmtBRL(C.H) + '</td></tr>' +
+    '<tr><td class="e">ITCMD (' + esc(uf) + ')</td><td class="e">' + sucPctTxt(s.itcmd || 0) + ' atual · até ' + sucPctTxt(s.itcmdRef || 0) + ' proposto</td><td>' + fmtBRL(at.itcmd) + '</td><td>' + fmtBRL(rf.itcmd) + '</td></tr>' +
+    '<tr><td class="e">Honorários advocatícios</td><td class="e">~' + sucPctTxt(s.hon || 0) + ' · referência de mercado</td><td>' + fmtBRL(at.hon) + '</td><td>' + fmtBRL(rf.hon) + '</td></tr>' +
+    '<tr><td class="e">Custas, emolumentos e certidões</td><td class="e">~' + sucPctTxt(s.custas || 0) + ' · referência</td><td>' + fmtBRL(at.custas) + '</td><td>' + fmtBRL(rf.custas) + '</td></tr>' +
+    '<tr class="tot"><td class="e">Custo total estimado</td><td></td><td>' + fmtBRL(at.tot) + '</td><td>' + fmtBRL(rf.tot) + '</td></tr>' +
+    '<tr><td class="e">% da herança</td><td></td><td>' + dgPct(C.H > 0 ? at.tot / C.H * 100 : 0, 1) + '</td><td>' + dgPct(C.H > 0 ? rf.tot / C.H * 100 : 0, 1) + '</td></tr>' +
+    '<tr><td class="e">% do patrimônio total</td><td></td><td>' + dgPct(C.P > 0 ? at.tot / C.P * 100 : 0, 2) + '</td><td>' + dgPct(C.P > 0 ? rf.tot / C.P * 100 : 0, 2) + '</td></tr>' +
+    (C.n ? '<tr><td class="e">Custo por filho</td><td class="e">' + (C.conjQ > 0 ? 'proporcional ao quinhão' : '÷ ' + C.n + (C.n === 1 ? ' herdeiro' : ' herdeiros')) + '</td><td>' + fmtBRL(at.porFilho) + '</td><td>' + fmtBRL(rf.porFilho) + '</td></tr>' +
+      '<tr><td class="e">Valor líquido por filho</td><td class="e">' + fmtBRL(C.filhoQ) + ' bruto</td><td class="b">' + fmtBRL(at.liqFilho) + '</td><td class="b">' + fmtBRL(rf.liqFilho) + '</td></tr>' : '') + '</tbody></table>';
+  var prem = '<b>Premissas.</b> Domicílio em ' + esc(uf) + '; ' + (temM ? 'todos os bens comuns ao casal, de modo que a meação de ' + esc(cRef) + ' (' + fmtBRL(C.meacao) + ') não sofre ITCMD. ' : 'ITCMD calculado sobre toda a herança. ') + 'Honorários e custas variam conforme profissional, via (judicial ou extrajudicial) e complexidade; os percentuais são referências de mercado. O cenário “reforma” aplica a alíquota máxima proposta sobre toda a herança e funciona como teto: com a progressividade por quinhão, parte das faixas pode ficar abaixo de ' + sucPctTxt(s.itcmdRef || 0) + '. A LC 227/2026 também prevê ITCMD sobre bens no exterior. Valores sem atualização monetária e sem efeito de IR sobre eventual ganho de capital. Estimativa ilustrativa, que não substitui parecer jurídico.';
+  var anosAp = s.aporte > 0 ? C.custoMax / s.aporte : null;
+  var eq = anosAp !== null ? '<span class="suc-r">Equivale a</span><div class="suc-big2">~' + (anosAp < 1 ? Math.max(1, Math.round(anosAp * 12)) + (Math.round(anosAp * 12) > 1 ? ' meses' : ' mês') : Math.round(anosAp) + (Math.round(anosAp) === 1 ? ' ano' : ' anos')) + ' de aportes</div><p class="suc-p">Considerando a meta atual de ' + fmtBRL(s.aporte) + ' ao ano.</p>'
+    : '<span class="suc-r">Equivale a</span><div class="suc-big2">' + dgPct(C.P > 0 ? C.custoMax / C.P * 100 : 0, 1) + ' do patrimônio</div><p class="suc-p">' + (C.liq > 0 ? 'A liquidez imediata mapeada (' + fmtBRL(C.liq) + ') cobre ' + dgPct(Math.min(100, C.liq / C.custoMax * 100), 0) + ' desse valor.' : 'Sem previdência ou seguro mapeados para cobrir esse valor.') + '</p>';
+  var men = C.menores[0];
+  var cards = '<div class="suc-cd"><h4>Reforma do ITCMD</h4><p>A LC 227/2026 tornou a alíquota progressiva obrigatória. ' + esc(s.uf || '') + ' cobra hoje ' + sucPctTxt(s.itcmd || 0) + ', mas o cenário de reforma considera faixas de até ' + sucPctTxt(s.itcmdRef || 0) + ' para herança.</p></div>' +
+    (men ? '<div class="suc-cd"><h4>' + (C.menores.length > 1 ? 'Herdeiros menores · ' + esc(sucNomes(C.menores.map(function (f) { return sucPrim(f.nome); }))) : sucG(men.sexo, 'Herdeiro menor', 'Herdeira menor') + ' · ' + esc(sucPrim(men.nome)) + ', ' + men.idade + (men.idade === 1 ? ' ano' : ' anos')) + '</h4><p>O inventário em cartório é possível, mas exige consenso, quinhão em parte ideal de cada bem e aval do Ministério Público. Sem isso, a via é judicial, mais lenta e cara.</p></div>'
+      : '<div class="suc-cd"><h4>Herdeiros maiores e capazes</h4><p>Com consenso entre os herdeiros, o inventário pode ser feito em cartório, de forma mais rápida e menos custosa que a via judicial.</p></div>') +
+    '<div class="suc-cd"><h4>Patrimônio bloqueado</h4><p>Contas' + (s.imoveis.some(function (x) { return x.valor > 0; }) ? ' e imóveis' : '') + ' em nome do cliente ficam indisponíveis até a partilha' + (temM ? ', inclusive a meação de ' + esc(cRef) : '') + '. ' + (C.liq >= C.custoMax && C.liq > 0 ? 'A previdência e o seguro mapeados cobrem o custo estimado.' : 'A família precisa de outra fonte de liquidez.') + '</p></div>';
+  var dir = '<div class="suc-pn"><span class="suc-r">Liquidez necessária no inventário</span><div class="suc-big">até ' + sucMil(C.custoMax) + '</div><p class="suc-p">Valor a ser pago pela família antes da partilha, enquanto os investimentos em nome do cliente seguem bloqueados.</p><hr>' + eq + '</div>' + cards;
+  add('SUCESSÃO · CUSTO DE INVENTÁRIO', 'Estimativa do custo para transmitir a herança por inventário, sem planejamento sucessório.', '<div class="suc-2c"><div>' + ct + '<p class="suc-nt" style="position:static;margin-top:6mm;">' + prem + '</p></div><div>' + dir + '</div></div>', '-');
+
+  // 4. caminhos para uma sucessão eficiente
+  var arred = function (v, cima) { var m = 10000; return (cima ? Math.ceil(v / m) : Math.floor(v / m)) * m / 1000; };
+  var faixaA = arred(Math.min(at.tot, rf.tot), false), faixaB = arred(C.custoMax, true);
+  var temImovel = s.imoveis.some(function (x) { return x.valor > 0; });
+  var nucleo = C.doisNucleos ? 'a cada núcleo' : 'a cada herdeiro';
+  function cd(n, t, p, tags) { return '<div class="suc-cd"><span class="suc-num">' + n + '</span><h4>' + t + '</h4><p>' + p + '</p><div>' + tags + '</div></div>'; }
+  var c1 = cd('01', 'Previdência privada (VGBL/PGBL)', 'Os recursos vão direto aos beneficiários indicados, fora do inventário e sem ITCMD (STF e LC 227/2026). Pode ser a fonte de liquidez para os custos e uma forma de direcionar valores ' + nucleo + '.', tg('Liquidez em dias', true) + tg('Sem inventário'));
+  var c2 = cd('02', 'Seguro de vida', 'Capital segurado na faixa de ' + (faixaA === faixaB ? 'R$ ' + faixaB.toLocaleString('pt-BR') + ' mil' : 'R$ ' + Math.max(faixaA, 0).toLocaleString('pt-BR') + ' a ' + faixaB.toLocaleString('pt-BR') + ' mil') + ' cobre todo o custo estimado do inventário, sem precisar vender ativos ou esperar alvará judicial. A indenização não entra no inventário.', tg('Cobre o custo', true) + tg('Sem ITCMD'));
+  var c3 = cd('03', 'Doação com reserva de usufruto', 'Antecipa a transmissão' + (temImovel ? ' (por exemplo, do imóvel)' : '') + ' ainda com ITCMD a ' + sucPctTxt(s.itcmd || 0) + ', antes da progressividade. O cliente mantém o uso e a renda; cláusulas de incomunicabilidade e reversão protegem o patrimônio. Conta como adiantamento da legítima.', tg('Trava a alíquota atual', true));
+  var c4 = cd('04', 'Testamento', 'Organiza a parte disponível (até ' + fmtBRL(C.disp) + ') e registra a vontade do cliente' + (C.doisNucleos ? ' entre os filhos dos dois casamentos' : '') + ', reduzindo o risco de conflito.' + (men ? ' Pode nomear tutor e definir a administração dos bens ' + (C.menores.length > 1 ? 'dos filhos menores enquanto não atingirem a maioridade' : sucG(men.sexo, 'do ', 'da ') + esc(sucPrim(men.nome)) + ' enquanto ' + sucG(men.sexo, 'ele', 'ela') + ' for menor') + '.' : ''),
+    (C.doisNucleos ? tg('Dois núcleos familiares') : tg('Vontade registrada')) + (men ? tg('Proteção do menor', true) : ''));
+  var c5 = C.tc ? cd('05', 'Família na XP', (s.conj.pat > 0 ? 'Consolidar o patrimônio de ' + esc(cRef) : 'Mapear o patrimônio de ' + esc(cRef)) + ' e abrir contas para ' + sucG(cSx, 'ele', 'ela') + ' e para os filhos consolida a visão da família e agiliza a transmissão. ' + (C.cn ? esc(sucPrim(C.cn)) : esc(cRefM)) + ' pode avaliar PGBL para deduzir até 12% da renda bruta tributável no IR (declaração completa).', tg('Visão consolidada', true) + tg('Eficiência fiscal'))
+    : cd('05', 'Família na XP', 'Mapear o patrimônio dos filhos e abrir contas para eles consolida a visão da família e agiliza a transmissão. O PGBL permite deduzir até 12% da renda bruta tributável no IR (declaração completa).', tg('Visão consolidada', true) + tg('Eficiência fiscal'));
+  var px = '<div class="suc-px"><div><span class="suc-r">Próximo passo sugerido</span><h4>Reunião de sucessão com o cliente' + (C.tc ? ' e ' + esc(C.cn ? sucPrim(C.cn) : cRef) : '') + '</h4></div><p>' + (C.comunhao ? 'Validar quais bens são comuns ou particulares, ' : 'Validar a titularidade dos bens, ') + (C.tc ? 'conhecer o patrimônio de ' + esc(cRef) + ' e ' : '') + 'definir, com apoio jurídico e contábil, a combinação de previdência, seguro, doação e testamento.</p></div>';
+  add('SUCESSÃO · CAMINHOS PARA UMA SUCESSÃO EFICIENTE', 'Alternativas para reduzir custo, dar liquidez e proteger ' + (C.doisNucleos ? 'os dois núcleos da família.' : 'a família.'),
+    '<div class="suc-gr g3">' + c1 + c2 + c3 + '</div><div class="suc-gr g2">' + c4 + c5 + '</div>' + px + '<p class="suc-nt" style="position:static;margin-top:5mm;">Alternativas ilustrativas, a serem avaliadas com assessoria jurídica e contábil. Não constituem recomendação individual.</p>', '-');
+}
 function dgSlides(d) {
   var S = [], base = { cliente: d.cliente, tot: d.tot, perfil: d.rotPerfil, data: d.dataCurta };
   function add(sub, resumo, corpo, seguinte) { S.push(dgSlide({ sub: sub, resumo: resumo, corpo: corpo, seguinte: seguinte, cliente: base.cliente, tot: base.tot, perfil: base.perfil, data: base.data })); }
@@ -18235,6 +18375,8 @@ function dgSlides(d) {
     }
   }
 
+  sucSlidesDg(add, d);
+
   // fundos e gestores
   var fundos = R.itens.filter(function (p) { var ro = rotuloInstrumento(p); return ro === 'Fundo de investimento' || (/^Fundo/i.test(ro) && !/imobili|listad/i.test(ro)); }), porG = [];
   if (fundos.length) {
@@ -18373,7 +18515,7 @@ var DG_ORDEM = ['CARTEIRA DE', 'RENTABILIDADE', 'BACKTEST',
   'RENDA FIXA POR INDEXADOR', 'TESOURO DIRETO', 'QUALIDADE DE CRÉDITO', 'CONCENTRAÇÃO POR EMISSOR', 'RISCO DE CRÉDITO', 'INDICADORES DOS EMISSORES',
   'FUNDOS E GESTORES', 'AÇÕES E ATIVOS LISTADOS', 'AÇÕES POR SETOR', 'PREÇOS ALVO', 'EXPOSIÇÃO INTERNACIONAL', 'ATIVOS INTERNACIONAIS',
   'CUSTÓDIA', 'LIQUIDEZ',
-  'RESUMO DO DIAGNÓSTICO', 'PROJEÇÃO DE PATRIMÔNIO', 'PRÓXIMOS PASSOS'];
+  'SUCESSÃO', 'RESUMO DO DIAGNÓSTICO', 'PROJEÇÃO DE PATRIMÔNIO', 'PRÓXIMOS PASSOS'];
 function dgOrdenar(S) {
   function posicao(s) {
     var m = /data-sub="([^"]*)"/.exec(s.slice(0, 240));
@@ -18390,7 +18532,7 @@ function dgEncadear(S) {
     ['FATORES DE RISCO', 'os fatores de risco e os instrumentos por trás dessa alocação.'], ['CUSTÓDIA', 'custódia e estrutura jurídica.'], ['LIQUIDEZ', 'liquidez e tributação da carteira.'], ['RENDA FIXA POR INDEXADOR · CUPONS', 'os cupons pagos por título.'], ['RENDA FIXA POR INDEXADOR', 'a renda fixa por indexador e por vencimento.'],
     ['QUALIDADE DE CRÉDITO', 'a qualidade de crédito da renda fixa.'], ['CONCENTRAÇÃO POR EMISSOR', 'a concentração por emissor e a cobertura do FGC.'], ['RISCO DE CRÉDITO', 'o risco de crédito e a cobertura do FGC, emissor a emissor.'], ['INDICADORES DOS EMISSORES · BANCOS', 'os indicadores fundamentalistas dos bancos emissores.'], ['INDICADORES DOS EMISSORES · CRÉDITO', 'os indicadores fundamentalistas dos emissores de crédito privado.'],
     ['AÇÕES E ATIVOS LISTADOS', 'as ações e os ativos listados.'], ['PREÇOS ALVO', 'os preços alvo dos ativos de renda variável.'], ['FUNDOS E GESTORES · DETALHE', 'o detalhe dos fundos da carteira.'], ['FUNDOS E GESTORES', 'os fundos, por gestora e concentração.'], ['AÇÕES POR SETOR', 'a diversificação das ações por setor.'], ['ATIVOS INTERNACIONAIS', 'os ativos internacionais, um a um.'], ['EXPOSIÇÃO INTERNACIONAL', 'a exposição fora do Brasil.'],
-    ['RENTABILIDADE', 'a rentabilidade da carteira no período.'], ['BACKTEST', 'o backtest da carteira em ETFs.'], ['TESOURO DIRETO', 'os títulos do Tesouro Direto e as taxas contratadas.'], ['RESUMO DO DIAGNÓSTICO', 'o resumo do diagnóstico, tema a tema.'], ['PRÓXIMOS PASSOS', 'as prioridades de ajuste, em ordem de execução.']];
+    ['RENTABILIDADE', 'a rentabilidade da carteira no período.'], ['BACKTEST', 'o backtest da carteira em ETFs.'], ['TESOURO DIRETO', 'os títulos do Tesouro Direto e as taxas contratadas.'], ['SUCESSÃO · ESTRUTURA FAMILIAR', 'a estrutura familiar e a divisão do patrimônio na sucessão.'], ['SUCESSÃO · CONSOLIDAÇÃO DO PATRIMÔNIO', 'o patrimônio por classe, com a separação entre meação e herança.'], ['SUCESSÃO · CUSTO DE INVENTÁRIO', 'o custo estimado do inventário.'], ['SUCESSÃO · CAMINHOS', 'os caminhos para uma sucessão eficiente.'], ['RESUMO DO DIAGNÓSTICO', 'o resumo do diagnóstico, tema a tema.'], ['PRÓXIMOS PASSOS', 'as prioridades de ajuste, em ordem de execução.']];
   for (var si = 0; si < S.length; si++) {
     var mm = /data-sub="([^"]*)"/.exec((S[si + 1] || '').slice(0, 240)), nx = mm ? mm[1] : '', fr = '';
     SEGUE.forEach(function (f) { if (!fr && nx.indexOf(f[0]) === 0) fr = f[1]; });
@@ -18456,6 +18598,22 @@ function dgCss() {
     '.pr h3{font-size:11pt;font-weight:600;margin-bottom:1.6mm;color:#fff}.pr p{font-size:8.6pt;line-height:1.55;color:#A8A8A8}',
     '.assin{margin-top:12mm;border-top:1px solid #444;width:50mm;padding-top:4mm}.assin b{display:block;font-size:11pt;color:#BC863E}.assin span{font-size:8.5pt;color:#9A9A9A}',
     '.aviso-dg{margin-top:9mm;font-size:7.6pt;color:#777;max-width:200mm}.rod-fim{position:absolute;left:29mm;bottom:11mm;font-size:7.6pt;color:#777}',
+    '.suc-arv{position:relative}.suc-bx{position:absolute;border:1px solid #E2E2E2;border-radius:2mm;padding:3mm 3.8mm;background:#fff;overflow:hidden}.suc-bx.tit{background:#1A1A1A;border-color:#1A1A1A;color:#fff}.suc-bx.ex{border-style:dashed;background:#FAFAFA;color:#8E8E8E}.suc-bx.cinza{background:#F4F4F4;border-color:#F4F4F4}',
+    '.suc-r{display:block;font-size:6.3pt;letter-spacing:.14em;text-transform:uppercase;color:#8E8E8E;font-weight:600;margin-bottom:1.3mm}.suc-bx.tit .suc-r{color:#BC863E}.suc-n{display:block;font-size:11pt;font-weight:600;margin-bottom:.7mm;line-height:1.2}.suc-bx.tit .suc-n{font-size:12.5pt;font-weight:400}',
+    '.suc-s{display:block;font-size:7.4pt;color:#666;line-height:1.4}.suc-bx.tit .suc-s{color:#BDBDBD}.suc-v{display:block;font-size:7.8pt;color:#666;margin-top:2mm}.suc-v b{font-size:11.5pt;color:#1A1A1A;font-weight:600}.suc-bx.tit .suc-v{color:#BDBDBD}.suc-bx.tit .suc-v b{color:#fff}',
+    '.suc-tg{display:inline-block;font-size:6.2pt;padding:.6mm 2mm;border-radius:3mm;background:#EFEFEF;color:#555;margin:1.8mm 1.2mm 0 0}.suc-tg.ou{background:#F6EBDC;color:#8A5F26}',
+    '.suc-ln{position:absolute;border-color:#1A1A1A;border-style:solid;border-width:0;display:block}.suc-ln.h{height:0;border-top-width:.3mm}.suc-ln.v{width:0;border-left-width:.3mm}.suc-ln.tr{border-color:#BDBDBD;border-style:dashed}.suc-ln.cz2{border-color:#9A9A9A}.suc-dot{position:absolute;display:block;width:2.2mm;height:2.2mm;border-radius:50%;background:#1A1A1A}.suc-dot.cz{background:#9A9A9A}',
+    '.suc-txt{position:absolute;font-size:8pt;line-height:1.5;color:#333}.suc-txt b{color:#1A1A1A}.suc-fig{display:flex;gap:9mm;margin-top:3mm}.suc-fig b{display:block;font-size:12.5pt;font-weight:600;color:#1A1A1A}',
+    '.suc-barra{display:flex;height:4.2mm;border-radius:1mm;overflow:hidden;margin:1mm 0 2.4mm}.suc-barra i{display:block;height:100%}.suc-leg div{display:flex;justify-content:space-between;font-size:7.4pt;padding:.5mm 0}.suc-leg i{display:inline-block;width:2.2mm;height:2.2mm;border-radius:50%;margin-right:2mm;vertical-align:-.2mm}',
+    '.suc-nt{position:absolute;left:0;right:0;bottom:0;font-size:6.8pt;color:#8E8E8E;line-height:1.45}.suc-nt b{color:#555}',
+    '.suc-2c{display:grid;grid-template-columns:1fr 84mm;gap:8mm;align-items:start}.suc-pn{background:#F4F4F4;border-radius:2.5mm;padding:4.5mm 5mm}.suc-pn hr{border:none;border-top:1px solid #DDD;margin:3.5mm 0}.suc-p{font-size:7.6pt;line-height:1.5;color:#444}',
+    '.suc-big{font-size:17pt;font-weight:400;margin:.5mm 0 1.5mm}.suc-big2{font-size:12.5pt;margin:.5mm 0 1mm}',
+    '.suc-lin{display:flex;justify-content:space-between;font-size:7.8pt;padding:1.5mm 0;border-bottom:1px solid #E2E2E2}.suc-lin em{font-style:normal;color:#8A5F26}',
+    '.suc-kb{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin-top:6mm}.suc-kb>div{border:1px solid #E2E2E2;border-radius:2mm;padding:3.6mm 4mm}.suc-kb b{display:block;font-size:13.5pt;font-weight:400;margin:.6mm 0}.suc-kb small{font-size:7.2pt;color:#666}',
+    '.suc-tab{font-size:8.4pt}.suc-tab td,.suc-tab th{padding:1.8mm 2.2mm}.suc-tab td i{display:inline-block;width:2.4mm;height:2.4mm;border-radius:50%;margin-right:2.2mm;vertical-align:-.2mm}.suc-tab tr.cl td{font-weight:600}.suc-tab tr.it td.e{padding-left:7mm}.suc-tab tbody tr:nth-child(even) td{background:none}',
+    '.suc-cd{border:1px solid #E2E2E2;border-radius:2mm;padding:3.2mm 4mm;margin-top:3mm}.suc-cd h4{font-size:9.2pt;font-weight:600;margin-bottom:1.2mm}.suc-cd p{font-size:7.5pt;line-height:1.5;color:#444}',
+    '.suc-gr{display:grid;gap:5mm}.suc-gr.g3{grid-template-columns:repeat(3,1fr)}.suc-gr.g2{grid-template-columns:repeat(2,1fr);margin-top:5mm}.suc-gr .suc-cd{margin-top:0;min-height:38mm}.suc-num{display:block;font-size:7pt;color:#BC863E;font-weight:700;margin-bottom:1.2mm}',
+    '.suc-px{display:grid;grid-template-columns:80mm 1fr;gap:10mm;align-items:center;background:#F4F4F4;border-radius:2.5mm;padding:5.5mm 6mm;margin-top:6mm}.suc-px h4{font-size:11pt;font-weight:600}.suc-px p{font-size:8pt;line-height:1.55;color:#444}',
     '@media print{body{background:#fff}.barra-tela{display:none}.slide{margin:0;box-shadow:none}}'
   ].join('\\n');
 }
@@ -19136,7 +19294,7 @@ if (window.setInterval) window.setInterval(function () { if (D && R && D.cotacoe
 // ── Estado, filtros cruzados e dimensões ──
 // Cada dimensão pode ter vários valores selecionados (união dentro da dimensão, interseção entre dimensões).
 // Os gráficos de uma dimensão mostram o cruzamento das DEMAIS dimensões e destacam os valores selecionados.
-var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito']];
+var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito'], ['sucessao', 'Sucessão']];
 var ABAS_DEF = ABAS.slice();
 function salvarOrdemAbas() { try { localStorage.setItem('cons_ordem_abas', JSON.stringify(ABAS.map(function (a) { return a[0]; }))); } catch (e) {} }
 function aplicarOrdemAbas(ord) {
@@ -21221,6 +21379,176 @@ function indicadoresBloco() {
   if (!h) return '<p class="vazio">A carteira não possui títulos bancários ou de crédito privado.</p>';
   return h + '<p class="nota">Bancos: dados do Banco Central (mesma base da página "Índice de Basileia"). Crédito privado: último balanço anual disponível na CVM; segmento e rating pesquisados manualmente. Verde e vermelho indicam as faixas de referência usadas na análise de renda fixa do site.' + (IND.erro ? ' ' + IND.erro : '') + '</p>';
 }
+// ===== Sucessão: dados da família, divisão do patrimônio e custo de inventário =====
+var SUC_UF = [['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'], ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'], ['ES', 'Espírito Santo'], ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'], ['MG', 'Minas Gerais'], ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'], ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'], ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'], ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']];
+var SUC_ITCMD = { MG: 5, SP: 4 };
+var SUC_REG = [['parcial', 'Casado(a) · comunhão parcial de bens'], ['universal', 'Casado(a) · comunhão universal de bens'], ['uniao', 'União estável (regra da comunhão parcial)'], ['conv', 'Casado(a) · separação convencional de bens'], ['obrig', 'Casado(a) · separação obrigatória de bens'], ['solteiro', 'Solteiro(a)'], ['divorciado', 'Divorciado(a)'], ['viuvo', 'Viúvo(a)']];
+var SUC_NUM = ['itcmd', 'itcmdRef', 'hon', 'custas', 'aporte', 'seguro', 'pat', 'valor'];
+var SUC_CORES = ['#8A5F26', '#BC863E', '#3D3936', '#8E8E8E', '#D2AE78', '#5E4A33', '#BDBDBD', '#E3CFA9', '#6B6B6B', '#A67A3D'];
+function scChave(d) { var c = d && d.cab && d.cab.conta; return c ? 'cons_sucessao_' + c : ''; }
+function sucNovo() { return { incluir: true, sexo: 'M', idade: '', regime: 'parcial', uf: 'MG', itcmd: 5, itcmdRef: 8, hon: 6, custas: 1.5, aporte: null, seguro: null, ex: false, conj: { nome: '', sexo: 'F', idade: '', prof: '', xp: false, pat: null }, filhos: [], imoveis: [], outros: [] }; }
+function sucInfo(d) {
+  if (!d) return sucNovo();
+  if (!d.sucessao) {
+    d.sucessao = sucNovo();
+    try { var k = scChave(d), j = k ? JSON.parse(localStorage.getItem(k) || 'null') : null; if (j && typeof j === 'object') { var n = sucNovo(); Object.keys(j).forEach(function (c) { n[c] = j[c]; }); d.sucessao = n; } } catch (e) {}
+  }
+  var s = d.sucessao;
+  if (!s.conj) s.conj = sucNovo().conj;
+  ['filhos', 'imoveis', 'outros'].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; });
+  return s;
+}
+function sucSalvar() { try { var k = scChave(D); if (k) localStorage.setItem(k, JSON.stringify(D.sucessao)); } catch (e) {} }
+function sucTemConj(s) { return ['parcial', 'universal', 'uniao', 'conv', 'obrig'].indexOf(s.regime) !== -1; }
+function sucG(sexo, m, f) { return sexo === 'F' ? f : m; }
+function sucNomes(l) { return l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]; }
+function sucPrim(n) { return String(n || '').trim().split(' ')[0]; }
+function sucIdade(v) { var n = parseInt(String(v || ''), 10); return isNaN(n) ? null : n; }
+function sucMil(v) { var a = Math.abs(v); return a >= 1e6 ? 'R$ ' + (a / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi' : 'R$ ' + (a / 1e3).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mil'; }
+function sucUfNome(uf) { var x = SUC_UF.filter(function (u) { return u[0] === uf; })[0]; return x ? x[1] : (uf || ''); }
+function sucPctTxt(v) { return (Math.round(v * 100) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%'; }
+function sucEhXP(p) { return !p.outra && /XP|RICO|CLEAR/i.test(String(p.inst || 'XP')); }
+function sucCalc() {
+  if (!D || !R) return null;
+  var s = sucInfo(D), C = { s: s };
+  C.tc = sucTemConj(s);
+  C.cn = (s.conj.nome || '').trim();
+  C.cRef = C.cn ? sucPrim(C.cn) : sucG(s.conj.sexo, 'o cônjuge', 'a cônjuge');
+  C.cRefM = C.cn ? sucPrim(C.cn) : sucG(s.conj.sexo, 'O cônjuge', 'A cônjuge');
+  var vCli = document.getElementById('in-cliente').value || (CLI && CLI.nome) || '';
+  C.nome = nomeSemConta(vCli) || 'Cliente';
+  C.conta = (D.cab && D.cab.conta) || (vCli.indexOf('|') !== -1 ? vCli.split('|')[0].trim() : '');
+  var nac = {}, glob = {}, ordN = [], ordG = [];
+  C.prev = 0; C.naXP = 0;
+  R.itens.forEach(function (p) {
+    if (p.tipo === 'prev') { C.prev += p.saldo; if (sucEhXP(p)) C.naXP += p.saldo; return; }
+    var g = (p.chave === 'grv' || p.chave === 'grf') ? glob : nac, ord = g === glob ? ordG : ordN, inst = p.outra ? (p.inst || 'Outra instituição') : 'XP';
+    if (g[inst] === undefined) { g[inst] = 0; ord.push(inst); }
+    g[inst] += p.saldo;
+    if (sucEhXP(p)) C.naXP += p.saldo;
+  });
+  ordN.sort(function (x, y) { return (y === 'XP') - (x === 'XP'); }); ordG.sort(function (x, y) { return (y === 'XP') - (x === 'XP'); });
+  var cb = tzNum(ST.cambio || '');
+  C.classes = [
+    { r: 'Investimentos nacionais', cor: '#8A5F26', it: ordN.map(function (k) { return { r: k === 'XP' ? 'XP' : k, v: nac[k] }; }) },
+    { r: 'Imóveis', cor: '#3D3936', it: s.imoveis.filter(function (x) { return x.valor > 0; }).map(function (x, i) { return { r: x.nome || ('Imóvel ' + String(i + 1).padStart(2, '0')), v: x.valor }; }) },
+    { r: 'Investimentos globais', cor: '#BC863E', it: ordG.map(function (k) { return { r: (k === 'XP' ? 'XP' : k) + (k === 'XP' && cb > 0 ? ' · US$ ' + (glob[k] / cb).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''), v: glob[k] }; }) },
+    { r: 'Outros bens', cor: '#8E8E8E', it: s.outros.filter(function (x) { return x.valor > 0; }).map(function (x) { return { r: x.nome || 'Outro bem', v: x.valor }; }) }
+  ].map(function (c) { c.v = soma(c.it, function (x) { return x.v; }); return c; }).filter(function (c) { return c.v > 0; });
+  C.P = soma(C.classes, function (c) { return c.v; });
+  C.fora = C.P + C.prev - C.naXP;
+  C.comunhao = ['parcial', 'universal', 'uniao'].indexOf(s.regime) !== -1;
+  C.meacao = C.comunhao ? C.P / 2 : 0;
+  C.H = C.P - C.meacao;
+  C.filhos = s.filhos.map(function (f, i) { return { nome: (f.nome || '').trim() || ('Filho ' + (i + 1)), sexo: f.sexo || 'M', idade: sucIdade(f.idade), rel: s.ex && f.rel === 'anterior' ? 'anterior' : 'atual', xp: !!f.xp, pat: f.pat }; });
+  var n = C.filhos.length;
+  C.n = n;
+  C.todosComuns = C.filhos.every(function (f) { return f.rel === 'atual'; });
+  C.conjQ = 0; C.filhoQ = 0;
+  if (n) {
+    if (s.regime === 'conv') {
+      if (C.todosComuns && n >= 4) { C.conjQ = C.H / 4; C.filhoQ = C.H * 3 / 4 / n; }
+      else { C.conjQ = C.H / (n + 1); C.filhoQ = C.H / (n + 1); }
+    } else C.filhoQ = C.H / n;
+  }
+  C.disp = C.H / 2;
+  C.seguro = s.seguro > 0 ? s.seguro : 0;
+  C.liq = C.prev + C.seguro;
+  function cen(aliq) {
+    var o = { itcmd: C.H * aliq / 100, hon: C.H * (s.hon || 0) / 100, custas: C.H * (s.custas || 0) / 100 };
+    o.tot = o.itcmd + o.hon + o.custas;
+    o.porFilho = C.H > 0 ? o.tot * C.filhoQ / C.H : 0;
+    o.liqFilho = C.filhoQ - o.porFilho;
+    return o;
+  }
+  C.atual = cen(s.itcmd || 0); C.ref = cen(s.itcmdRef || 0);
+  C.custoMax = Math.max(C.atual.tot, C.ref.tot);
+  C.menores = C.filhos.filter(function (f) { return f.idade !== null && f.idade < 18; });
+  C.ant = C.filhos.filter(function (f) { return f.rel === 'anterior'; });
+  C.atu = C.filhos.filter(function (f) { return f.rel === 'atual'; });
+  C.doisNucleos = C.ant.length > 0 && C.atu.length > 0 && C.tc;
+  C.partes = [];
+  if (C.meacao > 0) C.partes.push({ r: C.cRefM + ' · meação', v: C.meacao });
+  if (C.conjQ > 0) C.partes.push({ r: C.cRefM + ' · herança', v: C.conjQ });
+  C.ant.concat(C.atu).forEach(function (f) { C.partes.push({ r: sucPrim(f.nome) + ' · herança', v: C.filhoQ }); });
+  if (!n) C.partes.push({ r: 'Herdeiros legais · herança', v: C.H });
+  return C;
+}
+// campos do formulário
+var SC_EST = 'display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;';
+function scLab(rot, campo) { return '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">' + rot + campo + '</label>'; }
+function scTxt(path, v, ph, est) { return '<input type="text" data-sc="' + path + '" value="' + esc(v === null || v === undefined ? '' : String(v)) + '" placeholder="' + esc(ph || '') + '" autocomplete="off" style="' + (est || SC_EST) + '">'; }
+function scVal(path, v, ph, dec, est) { return scTxt(path, v === null || v === undefined || v === '' ? '' : numTxt(v, dec === undefined ? 2 : dec), ph, est); }
+function scSel(path, v, ops, est) { return '<select data-sc="' + path + '" style="' + (est || SC_EST) + '">' + ops.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
+function scChk(path, v, rot) { return '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" data-sc="' + path + '"' + (v ? ' checked' : '') + '>' + rot + '</label>'; }
+function scGrade(min, corpo) { return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(' + min + 'px,1fr));gap:12px;">' + corpo + '</div>'; }
+function scLista(tipo, itens, rotNome, phNome) {
+  var EST = SC_EST.replace('margin-top:5px;', 'margin-top:0;');
+  var h = itens.length ? '<table class="tb" style="margin-bottom:10px;"><thead><tr><th class="e">' + rotNome + '</th><th>Valor (R$)</th><th></th></tr></thead><tbody>' + itens.map(function (x, i) {
+    return '<tr><td class="e">' + scTxt(tipo + '.' + i + '.nome', x.nome, phNome, EST) + '</td><td style="width:180px;">' + scVal(tipo + '.' + i + '.valor', x.valor, '0,00', 2, EST) + '</td><td style="width:40px;"><button type="button" class="btn btn-peq" data-sc-del="' + tipo + '|' + i + '" title="Remover">×</button></td></tr>';
+  }).join('') + '</tbody></table>' : '';
+  return h + '<button type="button" class="btn btn-peq" data-sc-add="' + tipo + '">+ Adicionar</button>';
+}
+PAGINAS.sucessao = function () {
+  var s = sucInfo(D), C = sucCalc(), tc = sucTemConj(s), EST = SC_EST.replace('margin-top:5px;', 'margin-top:0;');
+  var h = '<div class="tiles">';
+  h += tile('t12', 'Titular', scGrade(170, scLab('Sexo', scSel('sexo', s.sexo, [['M', 'Masculino'], ['F', 'Feminino']])) + scLab('Idade', scTxt('idade', s.idade, 'Ex.: 72')) +
+    scLab('Estado civil e regime de bens', scSel('regime', s.regime, SUC_REG)) + scLab('Estado de domicílio', scSel('uf', s.uf, SUC_UF.map(function (u) { return [u[0], u[1]]; })))) +
+    '<div style="margin-top:14px;display:flex;gap:24px;flex-wrap:wrap;">' + scChk('ex', s.ex, 'Há casamento ou união anterior, com filhos dessa relação') + scChk('incluir', s.incluir !== false, 'Incluir as páginas de sucessão no diagnóstico em PDF') + '</div>');
+  if (tc) h += tile('t12', s.regime === 'uniao' ? 'Companheiro(a)' : 'Cônjuge', scGrade(160, scLab('Nome', scTxt('conj.nome', s.conj.nome, 'Nome do cônjuge')) + scLab('Sexo', scSel('conj.sexo', s.conj.sexo, [['F', 'Feminino'], ['M', 'Masculino']])) +
+    scLab('Idade', scTxt('conj.idade', s.conj.idade, 'Ex.: 55')) + scLab('Profissão (opcional)', scTxt('conj.prof', s.conj.prof, 'Ex.: Médica')) + scLab('Patrimônio próprio mapeado (opcional)', scVal('conj.pat', s.conj.pat, 'Não mapeado'))) +
+    '<div style="margin-top:12px;">' + scChk('conj.xp', s.conj.xp, 'Tem conta na XP') + '</div>');
+  var relOps = [['atual', tc ? 'Da relação atual' : 'Do titular'], ['anterior', 'De relação anterior']];
+  var tf = s.filhos.length ? '<table class="tb" style="margin-bottom:10px;"><thead><tr><th class="e">Nome</th><th class="e">Filho ou filha</th><th class="e">Idade</th>' + (s.ex ? '<th class="e">Relação</th>' : '') + '<th class="e">Patrimônio próprio (R$)</th><th class="e">Conta XP</th><th></th></tr></thead><tbody>' + s.filhos.map(function (f, i) {
+    return '<tr><td class="e">' + scTxt('filhos.' + i + '.nome', f.nome, 'Nome', EST) + '</td><td class="e" style="width:120px;">' + scSel('filhos.' + i + '.sexo', f.sexo || 'M', [['M', 'Filho'], ['F', 'Filha']], EST) + '</td><td class="e" style="width:80px;">' + scTxt('filhos.' + i + '.idade', f.idade, 'Idade', EST) + '</td>' +
+      (s.ex ? '<td class="e" style="width:200px;">' + scSel('filhos.' + i + '.rel', f.rel || 'atual', relOps, EST) + '</td>' : '') + '<td class="e" style="width:170px;">' + scVal('filhos.' + i + '.pat', f.pat, 'Não mapeado', 2, EST) + '</td><td class="e" style="width:80px;text-align:center;"><input type="checkbox" data-sc="filhos.' + i + '.xp"' + (f.xp ? ' checked' : '') + '></td>' +
+      '<td style="width:40px;"><button type="button" class="btn btn-peq" data-sc-del="filhos|' + i + '" title="Remover">×</button></td></tr>';
+  }).join('') + '</tbody></table>' : '<p class="nota" style="margin-top:0;">Nenhum filho cadastrado.</p>';
+  h += tile('t12', 'Filhos (herdeiros necessários)', tf + '<button type="button" class="btn btn-peq" data-sc-add="filhos">+ Adicionar filho</button>');
+  h += tile('t6', 'Imóveis', scLista('imoveis', s.imoveis, 'Descrição', 'Ex.: Apartamento em Belo Horizonte'));
+  h += tile('t6', 'Outros bens fora da carteira', scLista('outros', s.outros, 'Descrição', 'Ex.: Participação societária, veículo'));
+  h += tile('t12', 'Liquidez e premissas do inventário', scGrade(170, scLab('Capital de seguro de vida (R$)', scVal('seguro', s.seguro, 'Sem seguro mapeado')) + scLab('Meta de aportes por ano (R$)', scVal('aporte', s.aporte, 'Opcional')) +
+    scLab('ITCMD atual (%)', scVal('itcmd', s.itcmd, '4', 2)) + scLab('ITCMD no cenário de reforma (%)', scVal('itcmdRef', s.itcmdRef, '8', 2)) + scLab('Honorários advocatícios (%)', scVal('hon', s.hon, '6', 2)) + scLab('Custas e emolumentos (%)', scVal('custas', s.custas, '1,5', 2))) +
+    '<p class="nota">A previdência da carteira é considerada fora do inventário e entra como liquidez imediata, junto com o seguro de vida. Confira a alíquota de ITCMD vigente no estado de domicílio: vários estados já aplicam faixas progressivas. Premissa: todo o patrimônio mapeado é comum ao casal.</p>');
+  if (C) {
+    var lin = function (r, v, sub) { return '<tr><td class="e">' + r + '</td><td>' + v + '</td><td class="e" style="color:var(--ink-mute);">' + (sub || '') + '</td></tr>'; };
+    var tr = '<table class="tb"><tbody>' + lin('Patrimônio considerado no inventário', fmtBRL(C.P), C.classes.map(function (c) { return c.r; }).join(', ')) +
+      (C.prev > 0 ? lin('Previdência (fora do inventário)', fmtBRL(C.prev), 'Vai direto aos beneficiários') : '') +
+      (C.meacao > 0 ? lin('Meação de ' + esc(C.cRef), fmtBRL(C.meacao), '50% dos bens comuns') : '') + lin('Herança', fmtBRL(C.H), C.n ? C.n + (C.n === 1 ? ' filho' : ' filhos') + (C.conjQ > 0 ? ' e ' + esc(C.cRef) : '') : 'Cadastre os filhos para calcular os quinhões') +
+      (C.n ? lin('Quinhão por filho', fmtBRL(C.filhoQ), fmtP(C.P > 0 ? C.filhoQ / C.P * 100 : 0, 1) + ' do patrimônio, bruto') : '') + lin('Parte disponível', fmtBRL(C.disp), 'Pode ser destinada por testamento') +
+      lin('Custo de inventário · cenário atual', fmtBRL(C.atual.tot), 'ITCMD de ' + sucPctTxt(s.itcmd || 0) + ', honorários e custas') + lin('Custo de inventário · cenário reforma', fmtBRL(C.ref.tot), 'ITCMD de até ' + sucPctTxt(s.itcmdRef || 0)) +
+      lin('Liquidez imediata', fmtBRL(C.liq), C.liq > 0 ? 'Previdência e seguro de vida' : 'Sem previdência ou seguro mapeados') + '</tbody></table>';
+    h += tile('t12', 'Resultado', tr + '<p class="nota">' + (s.incluir !== false && (C.n || tc) ? 'As quatro páginas de sucessão (estrutura familiar, consolidação do patrimônio, custo de inventário e caminhos para uma sucessão eficiente) entram no diagnóstico em PDF.' : 'Cadastre o cônjuge ou os filhos e marque a inclusão para que as páginas de sucessão entrem no diagnóstico em PDF.') + '</p>');
+  }
+  return h + '</div>';
+};
+document.addEventListener('change', function (ev) {
+  var el = ev.target, k = el && el.getAttribute ? el.getAttribute('data-sc') : null;
+  if (!k || !D) return;
+  var s = sucInfo(D), partes = k.split('.'), alvo = s;
+  for (var i = 0; i < partes.length - 1; i++) { alvo = alvo[partes[i]]; if (!alvo) return; }
+  var ult = partes[partes.length - 1], v;
+  if (el.type === 'checkbox') v = el.checked;
+  else if (SUC_NUM.indexOf(ult) !== -1) { v = tzNum(el.value); if (v !== null && v < 0) v = null; }
+  else v = el.value.trim();
+  alvo[ult] = v;
+  if (k === 'uf' && SUC_ITCMD[v]) s.itcmd = SUC_ITCMD[v];
+  sucSalvar();
+  setTimeout(function () {
+    var a = document.activeElement, foco = a && a.getAttribute ? a.getAttribute('data-sc') : null;
+    render();
+    if (foco) { var nv = Array.prototype.filter.call(document.querySelectorAll('[data-sc]'), function (x) { return x.getAttribute('data-sc') === foco; })[0]; if (nv) nv.focus(); }
+  }, 0);
+});
+document.addEventListener('click', function (ev) {
+  var t = ev.target, el = t && t.closest ? t.closest('[data-sc-add],[data-sc-del]') : null;
+  if (!el || !D) return;
+  var s = sucInfo(D), a = el.getAttribute('data-sc-add'), d = el.getAttribute('data-sc-del');
+  if (a === 'filhos') s.filhos.push({ nome: '', sexo: 'M', idade: '', rel: 'atual', xp: false, pat: null });
+  else if (a) s[a].push({ nome: '', valor: null });
+  else if (d) { var p = d.split('|'); s[p[0]].splice(Number(p[1]), 1); }
+  sucSalvar(); render();
+});
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
