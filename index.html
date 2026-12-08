@@ -2861,7 +2861,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
   }
 
   // Busca o valor de uma coluna pelo NomeColuna (substring, sem acentos).
-  // Os valores da API vêm em R$ mil; multiplica por 1000 para obter R$.
+  // Os valores da API (IF.data) já vêm em reais, com centavos; não multiplicar.
   // NomeColuna no IF.Data costuma ter '\n' e sufixos como '(j) = ...';
   // indexOf funciona corretamente porque a substring alvo aparece antes do '\n'.
   function saldoPorColuna(linhas, termo) {
@@ -2869,7 +2869,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     var l = linhas.find(function(x) {
       return normalizar((x.NomeColuna || '').replace(/\n/g, ' ')).indexOf(termoNorm) !== -1;
     });
-    return (l && l.Saldo !== undefined) ? Number(l.Saldo) * 1000 : null;
+    return (l && l.Saldo !== undefined && l.Saldo !== null) ? Number(l.Saldo) : null;
   }
 
   // Variante sem multiplicar por 1000: usada para colunas que já são índices/razões
