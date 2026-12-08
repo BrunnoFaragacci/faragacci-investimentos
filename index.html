@@ -18057,8 +18057,12 @@ function dgSlides(d) {
     var indx = dgAgrupar(rf, function (p) { return ROTULOS_CLASSE[p.chave] || p.estrategia || 'Outros'; });
     var anos = dgAgrupar(rf.filter(function (p) { return p.venc; }), function (p) { return String(p.venc.a); }).sort(function (a, b) { return a.r < b.r ? -1 : 1; });
     var prox = rf.filter(function (p) { return p.meses !== null && p.meses >= 0 && p.meses <= 12; });
-    add('RENDA FIXA POR INDEXADOR E VENCIMENTO', 'A renda fixa direta soma ' + fmtRS(totRF) + ' (' + dgPct(tot > 0 ? totRF / tot * 100 : 0, 1) + ' da carteira) em ' + rf.length + ' títulos' + (prox.length ? '; ' + fmtRS(soma(prox, function (p) { return p.saldo; })) + ' vencem em até 12 meses.' : '; nenhum título vence nos próximos 12 meses.'),
-      '<div class="duas"><div>' + dgSecao('Por indexador') + dgDonut(indx, 'renda fixa', fmtCompacto(totRF)) + '</div><div>' + dgSecao('Por vencimento') + dgBarras(anos, totRF, 11) + '</div></div>', 'qualidade de crédito da renda fixa.');
+    var cup = cuponsInfo(D), kCup = '';
+    if (cup.valor !== null) {
+      kCup = dgSecao('Cupons pagos') + dgKpis([{ r: 'Cupons pagos', v: fmtRS(cup.valor), s: cup.periodo || 'valor recebido em cupons' }, { r: 'Cupons sobre a renda fixa', v: dgPct(totRF > 0 ? cup.valor / totRF * 100 : 0, 2), s: 'em relação ao saldo atual' }]);
+    }
+    add('RENDA FIXA POR INDEXADOR E VENCIMENTO', 'A renda fixa direta soma ' + fmtRS(totRF) + ' (' + dgPct(tot > 0 ? totRF / tot * 100 : 0, 1) + ' da carteira) em ' + rf.length + ' títulos' + (prox.length ? '; ' + fmtRS(soma(prox, function (p) { return p.saldo; })) + ' vencem em até 12 meses.' : '; nenhum título vence nos próximos 12 meses.') + (cup.valor !== null ? ' Os títulos pagaram ' + fmtRS(cup.valor) + ' em cupons' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + '.' : ''),
+      '<div class="duas"><div>' + dgSecao('Por indexador') + dgDonut(indx, 'renda fixa', fmtCompacto(totRF)) + (kCup ? '<div style="margin-top:18px;">' + kCup + '</div>' : '') + '</div><div>' + dgSecao('Por vencimento') + dgBarras(anos, totRF, 11) + '</div></div>', 'qualidade de crédito da renda fixa.');
 
     // qualidade de crédito
     var G = { ok: 0, nao: 0, pend: 0 };
@@ -20990,6 +20994,35 @@ document.addEventListener('change', function (ev) {
     if (foco) { var novo = document.querySelector('[data-tr="' + foco + '"]'); if (novo) novo.focus(); }
   }, 0);
 });
+// ── Cupons pagos pela renda fixa: valor informado pelo assessor (fica em D.cupons e em uma cópia no navegador, por conta) ──
+function cpChave(d) { var c = d && d.cab && d.cab.conta; return c ? 'cons_cupons_' + c : ''; }
+function cuponsInfo(d) {
+  if (!d) return { valor: null, periodo: '' };
+  if (!d.cupons) {
+    d.cupons = { valor: null, periodo: '' };
+    try { var k = cpChave(d), j = k ? JSON.parse(localStorage.getItem(k) || 'null') : null; if (j && typeof j === 'object') d.cupons = { valor: typeof j.valor === 'number' ? j.valor : null, periodo: j.periodo || '' }; } catch (e) {}
+  }
+  return d.cupons;
+}
+function cuponsCampo(rot, chave, valor, ajuda) {
+  return '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">' + rot + '<input type="text" data-cp="' + chave + '" value="' + esc(valor) + '" placeholder="' + ajuda + '" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;"></label>';
+}
+function cuponsBloco() {
+  var c = cuponsInfo(D);
+  return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:620px;">' +
+    cuponsCampo('Valor total de cupons pagos (R$)', 'valor', c.valor === null ? '' : c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 'Ex.: 12.345,67') +
+    cuponsCampo('Período (opcional)', 'periodo', c.periodo, 'Ex.: últimos 12 meses') + '</div>' +
+    '<p class="nota">O valor informado aparece no diagnóstico em PDF. Deixe o campo em branco para que o diagnóstico não mencione cupons.</p>';
+}
+document.addEventListener('change', function (ev) {
+  var el = ev.target, k = el && el.getAttribute ? el.getAttribute('data-cp') : null;
+  if (!k || !D) return;
+  var c = cuponsInfo(D);
+  if (k === 'valor') { var n = tzNum(el.value); c.valor = n !== null && n > 0 ? n : null; }
+  else c.periodo = el.value.trim();
+  try { var ch = cpChave(D); if (ch) localStorage.setItem(ch, JSON.stringify(c)); } catch (e) {}
+  setTimeout(function () { reanalisar(); }, 0);
+});
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
@@ -21012,6 +21045,7 @@ PAGINAS.rf = function () {
   h += tile('t6', 'Vencimentos por ano', barrasDim('ano'), 'clique para filtrar');
   h += tile('t6', 'Emissores', barrasDim('emi') + '<div style="margin-top:10px;">' + fgcNota + '</div><p class="nota">Teto do FGC: R$ 250.000 por CPF e por conglomerado financeiro, limitado a R$ 1 milhão a cada quatro anos. CRA, CRI e debêntures não contam com a garantia do FGC.</p>', 'clique para filtrar');
   h += tile('t12', 'Títulos', F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>');
+  h += tile('t12', 'Cupons pagos', cuponsBloco());
   return h + '</div>';
 };
 function tipoMov(m) {
