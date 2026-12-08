@@ -18057,12 +18057,23 @@ function dgSlides(d) {
     var indx = dgAgrupar(rf, function (p) { return ROTULOS_CLASSE[p.chave] || p.estrategia || 'Outros'; });
     var anos = dgAgrupar(rf.filter(function (p) { return p.venc; }), function (p) { return String(p.venc.a); }).sort(function (a, b) { return a.r < b.r ? -1 : 1; });
     var prox = rf.filter(function (p) { return p.meses !== null && p.meses >= 0 && p.meses <= 12; });
-    var cup = cuponsInfo(D), kCup = '';
-    if (cup.valor !== null) {
-      kCup = dgSecao('Cupons pagos') + dgKpis([{ r: 'Cupons pagos', v: fmtRS(cup.valor), s: cup.periodo || 'valor recebido em cupons' }, { r: 'Cupons sobre a renda fixa', v: dgPct(totRF > 0 ? cup.valor / totRF * 100 : 0, 2), s: 'em relação ao saldo atual' }]);
+    var cup = cuponsInfo(D), kCup = '', cupTot = cuponsTotal(D), cupLista = cuponsPorAtivo(D);
+    if (cupTot !== null) {
+      kCup = dgSecao('Cupons pagos') + dgKpis([{ r: 'Cupons pagos', v: fmtRS(cupTot), s: cup.periodo || 'valor recebido em cupons' }, { r: 'Cupons sobre a renda fixa', v: dgPct(totRF > 0 ? cupTot / totRF * 100 : 0, 2), s: 'em relação ao saldo atual' }]);
     }
-    add('RENDA FIXA POR INDEXADOR E VENCIMENTO', 'A renda fixa direta soma ' + fmtRS(totRF) + ' (' + dgPct(tot > 0 ? totRF / tot * 100 : 0, 1) + ' da carteira) em ' + rf.length + ' títulos' + (prox.length ? '; ' + fmtRS(soma(prox, function (p) { return p.saldo; })) + ' vencem em até 12 meses.' : '; nenhum título vence nos próximos 12 meses.') + (cup.valor !== null ? ' Os títulos pagaram ' + fmtRS(cup.valor) + ' em cupons' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + '.' : ''),
+    add('RENDA FIXA POR INDEXADOR E VENCIMENTO', 'A renda fixa direta soma ' + fmtRS(totRF) + ' (' + dgPct(tot > 0 ? totRF / tot * 100 : 0, 1) + ' da carteira) em ' + rf.length + ' títulos' + (prox.length ? '; ' + fmtRS(soma(prox, function (p) { return p.saldo; })) + ' vencem em até 12 meses.' : '; nenhum título vence nos próximos 12 meses.') + (cupTot !== null ? ' Os títulos pagaram ' + fmtRS(cupTot) + ' em cupons' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + '.' : ''),
       '<div class="duas"><div>' + dgSecao('Por indexador') + dgDonut(indx, 'renda fixa', fmtCompacto(totRF)) + (kCup ? '<div style="margin-top:18px;">' + kCup + '</div>' : '') + '</div><div>' + dgSecao('Por vencimento') + dgBarras(anos, totRF, 11) + '</div></div>', 'qualidade de crédito da renda fixa.');
+    if (cupLista.length) {
+      cupLista.sort(function (x, y) { return y.v - x.v; });
+      var nPgC = Math.ceil(cupLista.length / 12);
+      for (var pgC = 0; pgC < nPgC; pgC++) {
+        var tabC = '<table class="tab-dg"><thead><tr><th class="e">Título</th><th class="e">Vencimento</th><th>Saldo bruto</th><th>Cupons pagos</th><th>% do saldo</th></tr></thead><tbody>' +
+          cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { return '<tr><td class="e">' + esc(x.p.nome) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + fmtRS(x.p.saldo) + '</td><td>' + fmtRS(x.v) + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
+          (pgC === nPgC - 1 ? '<tr class="sub"><td class="e" colspan="2"><b>Total</b></td><td><b>' + fmtRS(soma(cupLista, function (x) { return x.p.saldo; })) + '</b></td><td><b>' + fmtRS(cupTot) + '</b></td><td></td></tr>' : '') + '</tbody></table>';
+        add('RENDA FIXA POR INDEXADOR · CUPONS POR ATIVO' + (nPgC > 1 ? ' · ' + (pgC + 1) + ' DE ' + nPgC : ''), 'Cupons pagos por título' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + ': ' + fmtRS(cupTot) + ' no total, em ' + cupLista.length + (cupLista.length === 1 ? ' título.' : ' títulos.'),
+          tabC + (pgC === nPgC - 1 ? '<p class="nt">Valores informados pelo assessor. Percentual calculado sobre o saldo bruto atual de cada título.</p>' : ''), '-');
+      }
+    }
 
     // qualidade de crédito
     var G = { ok: 0, nao: 0, pend: 0 };
@@ -18316,7 +18327,7 @@ function dgOrdenar(S) {
 function dgEncadear(S) {
   var SEGUE = [['CARTEIRA DE', 'a carteira do cliente: patrimônio, aderência ao perfil e distribuição por classe.'],
     ['PROJEÇÃO DE PATRIMÔNIO', 'a projeção de patrimônio nos cenários conservador, base e otimista.'], ['ALOCAÇÃO ATUAL', 'a alocação atual e a régua de perfis.'], ['A CARTEIRA COMPARADA', 'a mesma alocação comparada, classe a classe, com cada um dos perfis.'],
-    ['FATORES DE RISCO', 'os fatores de risco e os instrumentos por trás dessa alocação.'], ['CUSTÓDIA', 'custódia e estrutura jurídica.'], ['LIQUIDEZ', 'liquidez e tributação da carteira.'], ['RENDA FIXA POR INDEXADOR', 'a renda fixa por indexador e por vencimento.'],
+    ['FATORES DE RISCO', 'os fatores de risco e os instrumentos por trás dessa alocação.'], ['CUSTÓDIA', 'custódia e estrutura jurídica.'], ['LIQUIDEZ', 'liquidez e tributação da carteira.'], ['RENDA FIXA POR INDEXADOR · CUPONS', 'os cupons pagos por título.'], ['RENDA FIXA POR INDEXADOR', 'a renda fixa por indexador e por vencimento.'],
     ['QUALIDADE DE CRÉDITO', 'a qualidade de crédito da renda fixa.'], ['CONCENTRAÇÃO POR EMISSOR', 'a concentração por emissor e a cobertura do FGC.'], ['RISCO DE CRÉDITO', 'o risco de crédito e a cobertura do FGC, emissor a emissor.'],
     ['AÇÕES E ATIVOS LISTADOS', 'as ações e os ativos listados.'], ['PREÇOS ALVO', 'os preços alvo dos ativos de renda variável.'], ['FUNDOS E GESTORES · DETALHE', 'o detalhe dos fundos da carteira.'], ['FUNDOS E GESTORES', 'os fundos, por gestora e concentração.'], ['AÇÕES POR SETOR', 'a diversificação das ações por setor.'], ['ATIVOS INTERNACIONAIS', 'os ativos internacionais, um a um.'], ['EXPOSIÇÃO INTERNACIONAL', 'a exposição fora do Brasil.'],
     ['RENTABILIDADE', 'a rentabilidade da carteira no período.'], ['BACKTEST', 'o backtest da carteira em ETFs.'], ['TESOURO DIRETO', 'os títulos do Tesouro Direto e as taxas contratadas.'], ['RESUMO DO DIAGNÓSTICO', 'o resumo do diagnóstico, tema a tema.'], ['PRÓXIMOS PASSOS', 'as prioridades de ajuste, em ordem de execução.']];
@@ -20997,31 +21008,64 @@ document.addEventListener('change', function (ev) {
 // ── Cupons pagos pela renda fixa: valor informado pelo assessor (fica em D.cupons e em uma cópia no navegador, por conta) ──
 function cpChave(d) { var c = d && d.cab && d.cab.conta; return c ? 'cons_cupons_' + c : ''; }
 function cuponsInfo(d) {
-  if (!d) return { valor: null, periodo: '' };
+  if (!d) return { valor: null, periodo: '', porAtivo: {} };
   if (!d.cupons) {
-    d.cupons = { valor: null, periodo: '' };
-    try { var k = cpChave(d), j = k ? JSON.parse(localStorage.getItem(k) || 'null') : null; if (j && typeof j === 'object') d.cupons = { valor: typeof j.valor === 'number' ? j.valor : null, periodo: j.periodo || '' }; } catch (e) {}
+    d.cupons = { valor: null, periodo: '', porAtivo: {} };
+    try { var k = cpChave(d), j = k ? JSON.parse(localStorage.getItem(k) || 'null') : null; if (j && typeof j === 'object') d.cupons = { valor: typeof j.valor === 'number' ? j.valor : null, periodo: j.periodo || '' }; if (j && j.porAtivo && typeof j.porAtivo === 'object') d.cupons.porAtivo = j.porAtivo; } catch (e) {}
   }
+  if (!d.cupons.porAtivo) d.cupons.porAtivo = {};
   return d.cupons;
 }
+// cupons por título da carteira atual (somente os preenchidos)
+function cuponsPorAtivo(d) {
+  var c = cuponsInfo(d), rf = (R && R.rf) || [], vistos = {};
+  return rf.filter(function (p) { var v = c.porAtivo[p.nome]; if (!(v > 0) || vistos[p.nome]) return false; vistos[p.nome] = 1; return true; })
+    .map(function (p) { return { p: p, v: c.porAtivo[p.nome] }; });
+}
+// total: a soma por ativo, quando houver; caso contrário, o valor total informado
+function cuponsTotal(d) {
+  var l = cuponsPorAtivo(d);
+  if (l.length) return soma(l, function (x) { return x.v; });
+  return cuponsInfo(d).valor;
+}
+function cpFmt(v) { return v === null || v === undefined ? '' : v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function cuponsCampo(rot, chave, valor, ajuda) {
   return '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">' + rot + '<input type="text" data-cp="' + chave + '" value="' + esc(valor) + '" placeholder="' + ajuda + '" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;"></label>';
 }
 function cuponsBloco() {
-  var c = cuponsInfo(D);
-  return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:620px;">' +
-    cuponsCampo('Valor total de cupons pagos (R$)', 'valor', c.valor === null ? '' : c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 'Ex.: 12.345,67') +
-    cuponsCampo('Período (opcional)', 'periodo', c.periodo, 'Ex.: últimos 12 meses') + '</div>' +
-    '<p class="nota">O valor informado aparece no diagnóstico em PDF. Deixe o campo em branco para que o diagnóstico não mencione cupons.</p>';
+  var c = cuponsInfo(D), lista = cuponsPorAtivo(D), rf = (R && R.rf) || [];
+  var total = lista.length
+    ? '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">Valor total de cupons pagos (R$)<div style="margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:var(--bg-soft, #F6F6F6);">' + cpFmt(cuponsTotal(D)) + ' <small style="font-weight:400;">(soma dos ativos)</small></div></label>'
+    : cuponsCampo('Valor total de cupons pagos (R$)', 'valor', cpFmt(c.valor), 'Ex.: 12.345,67');
+  var h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:620px;">' + total +
+    cuponsCampo('Período (opcional)', 'periodo', c.periodo, 'Ex.: últimos 12 meses') + '</div>';
+  if (rf.length) {
+    var vistos = {};
+    h += '<div class="tabela-wrap" style="margin-top:14px;"><table class="tb"><thead><tr><th class="e">Título</th><th>Saldo bruto</th><th>Cupons pagos (R$)</th><th>% do saldo</th></tr></thead><tbody>';
+    rf.filter(function (p) { if (vistos[p.nome]) return false; vistos[p.nome] = 1; return true; }).forEach(function (p, i) {
+      var v = c.porAtivo[p.nome];
+      h += '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(p.nome) + '</td><td>' + fmtBRL(p.saldo) + '</td><td style="width:170px;"><input type="text" data-cp="ativo" data-cp-nome="' + esc(p.nome) + '" value="' + cpFmt(v > 0 ? v : null) + '" placeholder="0,00" autocomplete="off" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-size:13px;text-align:right;"></td><td>' + (v > 0 && p.saldo > 0 ? fmtP(v / p.saldo * 100, 2) : '') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  return h + '<p class="nota">Informe o total da carteira ou o valor de cada título; quando houver valores por título, o total passa a ser a soma deles. Os valores aparecem no diagnóstico em PDF. Sem valores preenchidos, o diagnóstico não menciona cupons.</p>';
 }
 document.addEventListener('change', function (ev) {
   var el = ev.target, k = el && el.getAttribute ? el.getAttribute('data-cp') : null;
   if (!k || !D) return;
   var c = cuponsInfo(D);
   if (k === 'valor') { var n = tzNum(el.value); c.valor = n !== null && n > 0 ? n : null; }
+  else if (k === 'ativo') { var nm = el.getAttribute('data-cp-nome'), va = tzNum(el.value); if (va !== null && va > 0) c.porAtivo[nm] = va; else delete c.porAtivo[nm]; }
   else c.periodo = el.value.trim();
   try { var ch = cpChave(D); if (ch) localStorage.setItem(ch, JSON.stringify(c)); } catch (e) {}
-  setTimeout(function () { reanalisar(); }, 0);
+  setTimeout(function () {
+    var a = document.activeElement, foco = a && a.getAttribute ? a.getAttribute('data-cp') : null, nomeF = a && a.getAttribute ? a.getAttribute('data-cp-nome') : null;
+    reanalisar();
+    if (foco) {
+      var novo = Array.prototype.filter.call(document.querySelectorAll('[data-cp]'), function (x) { return x.getAttribute('data-cp') === foco && x.getAttribute('data-cp-nome') === nomeF; })[0];
+      if (novo) novo.focus();
+    }
+  }, 0);
 });
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
