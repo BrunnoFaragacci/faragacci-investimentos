@@ -3200,6 +3200,21 @@ h2{font-size:32px;letter-spacing:-.02em;}
     { chaves: ['CITIBANK'], cnpj8: '33479023' },
     { chaves: ['HSBC'], cnpj8: '53518684' }
   ];
+  // Usado pela Consolidação de Carteira (janela própria) para montar os mesmos indicadores fundamentalistas.
+  window.CR_IND = {
+    banco: function (emissor) {
+      if (!emissor) return null;
+      var txt = normalizar(emissor);
+      for (var i = 0; i < BANCOS_BCB.length; i++) {
+        for (var k = 0; k < BANCOS_BCB[i].chaves.length; k++) if (txt.indexOf(normalizar(BANCOS_BCB[i].chaves[k])) !== -1) return BANCOS_BCB[i].cnpj8;
+      }
+      return null;
+    },
+    credito: function (emissor) { return cnpj8CreditoPrivado(emissor); },
+    faixaEbitda: function (segmento) { return faixaEbitdaSaudavel(segmento); },
+    compacto: function (v) { return formatarCompacto(v); },
+    periodoBCB: function (am) { return formatarPeriodoBCB(am); }
+  };
 
   /* — proventos — */
   function proximoProvento(dado) {
@@ -21076,6 +21091,88 @@ document.addEventListener('click', function (ev) {
   try { var ch = cpChave(D); if (ch) localStorage.setItem(ch, JSON.stringify(c)); } catch (e) {}
   reanalisar();
 }, true);
+// ── Indicadores fundamentalistas dos emissores (mesmas fontes da análise de renda fixa do site) ──
+var IND = { chave: '', bancos: null, cp: null, carregando: false, erro: '' };
+var PAPEIS_BANCARIOS_IND = ['CDB', 'LCA', 'LCI', 'LCD', 'LC', 'LF', 'RDB', 'LIG'];
+function indFerramentas() { try { return window.opener && window.opener.CR_IND ? window.opener.CR_IND : null; } catch (e) { return null; } }
+function indGrupos() {
+  var F = indFerramentas(), b = {}, c = {}, sem = {};
+  ((R && R.rf) || []).forEach(function (p) {
+    if (p.publico) return;
+    var emi = p.emissor || p.nome, ehBanco = PAPEIS_BANCARIOS_IND.indexOf(String(p.papel || '').toUpperCase()) !== -1;
+    var cn = F ? (ehBanco ? F.banco(emi) : F.credito(emi)) : null;
+    var alvo = ehBanco ? b : c;
+    if (cn) alvo[cn] = (alvo[cn] || 0) + p.saldo;
+    else { var k = (ehBanco ? 'b:' : 'c:') + String(emi).toUpperCase(); sem[k] = sem[k] || { nome: emi, v: 0, banco: ehBanco }; sem[k].v += p.saldo; }
+  });
+  return { b: b, c: c, sem: sem };
+}
+function carregarIndicadores() {
+  var F = indFerramentas();
+  if (!F || !sb) return;
+  var g = indGrupos(), lb = Object.keys(g.b), lc = Object.keys(g.c), chave = lb.join(',') + '|' + lc.join(',');
+  if (IND.carregando || IND.chave === chave) return;
+  IND.carregando = true; IND.chave = chave; IND.erro = '';
+  Promise.all([
+    lb.length ? sb.from('bcb_dados_financeiros').select('*').in('cnpj8', lb) : Promise.resolve({ data: [] }),
+    lc.length ? sb.from('credito_privado_indicadores').select('*').in('cnpj8', lc) : Promise.resolve({ data: [] })
+  ]).then(function (r) {
+    IND.bancos = (r[0] && r[0].data) || []; IND.cp = (r[1] && r[1].data) || [];
+    if ((r[0] && r[0].error) || (r[1] && r[1].error)) IND.erro = 'Parte dos indicadores não pôde ser consultada.';
+  }).catch(function () { IND.erro = 'Não foi possível consultar os indicadores.'; IND.bancos = IND.bancos || []; IND.cp = IND.cp || []; })
+    .then(function () { IND.carregando = false; if (ST.aba === 'rf') render(); });
+}
+function indNum(v) { return v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v); }
+function indCor(cls) { return cls === 'pos' ? ' style="color:var(--green);"' : (cls === 'neg' ? ' style="color:var(--red);"' : ''); }
+function indMes(ref) { var t = String(ref || ''); return t.length >= 7 ? t.slice(5, 7) + '/' + t.slice(0, 4) : (t || '—'); }
+function indicadoresBloco() {
+  var F = indFerramentas();
+  if (!F) return '<p class="vazio">Os indicadores dependem da página principal do site. Abra a consolidação novamente a partir do site para consultá-los.</p>';
+  carregarIndicadores();
+  if (IND.carregando || IND.bancos === null) return '<p class="vazio">Consultando os indicadores dos emissores…</p>';
+  var g = indGrupos(), h = '';
+  // bancos
+  var bancos = IND.bancos.filter(function (l) { return g.b[l.cnpj8]; }).sort(function (a, b) { return String(a.nome_instituicao || '').localeCompare(String(b.nome_instituicao || '')); });
+  var semB = Object.keys(g.sem).filter(function (k) { return g.sem[k].banco; });
+  if (bancos.length || semB.length) {
+    h += '<div class="tit-sec" style="margin-top:4px;">Ativos bancários</div><div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Instituição</th><th>Total em carteira</th><th>Período</th><th title="Mínimo regulatório em torno de 11%; acima de 14% indica folga de capital confortável.">Índice de Basileia</th><th>Caixa (disponibilidades)</th><th>Captações</th><th>Lucro líquido</th><th>Receita</th></tr></thead><tbody>';
+    bancos.forEach(function (l, i) {
+      var bas = indNum(l.indice_basileia), cls = bas === null ? '' : (bas * 100 < 11 ? 'neg' : (bas * 100 < 14 ? '' : 'pos'));
+      h += '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(l.nome_instituicao || '—') + '</td><td>' + fmtBRL(g.b[l.cnpj8]) + '</td><td>' + (l.periodo ? F.periodoBCB(l.periodo) : '—') + '</td><td' + indCor(cls) + '>' + (bas === null ? '—' : fmtP(bas * 100, 2)) + '</td>' +
+        ['caixa', 'captacoes', 'lucro', 'receita'].map(function (c) { var v = indNum(l[c]); return '<td>' + (v === null ? '—' : F.compacto(v)) + '</td>'; }).join('') + '</tr>';
+    });
+    semB.forEach(function (k, i) { h += '<tr class="' + ((bancos.length + i) % 2 ? 'zebra' : '') + '"><td class="e">' + esc(g.sem[k].nome) + '</td><td>' + fmtBRL(g.sem[k].v) + '</td><td class="e" colspan="6" style="color:var(--ink-soft);font-style:italic;">Instituição sem correspondência na base do Banco Central</td></tr>'; });
+    h += '</tbody></table></div>';
+  }
+  // crédito privado
+  var cps = IND.cp.filter(function (l) { return g.c[l.cnpj8]; }).sort(function (a, b) { return String(a.nome || '').localeCompare(String(b.nome || '')); });
+  var comDados = {}; cps.forEach(function (l) { comDados[l.cnpj8] = 1; });
+  var semC = Object.keys(g.sem).filter(function (k) { return !g.sem[k].banco; }).map(function (k) { return g.sem[k]; });
+  var cnpjSem = Object.keys(g.c).filter(function (cn) { return !comDados[cn]; });
+  if (cps.length || semC.length || cnpjSem.length) {
+    var mi = function (v) { v = indNum(v); return v === null ? '—' : F.compacto(v * 1000); };
+    h += '<div class="tit-sec" style="margin-top:18px;">Crédito privado</div><div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Empresa</th><th>Total em carteira</th><th class="e">Segmento</th><th class="e">Rating</th><th>Referência</th><th>Receita líquida</th><th>EBITDA</th><th>Margem EBITDA</th><th>Lucro líquido</th><th>Caixa</th><th>Dívida bruta</th><th>Dívida curto prazo</th><th>Dívida longo prazo</th><th>Dívida líquida</th><th title="Abaixo de 2,5x a 3,0x costuma ser saudável.">Dív.líq./EBITDA</th><th title="Acima de 3,0x é confortável; abaixo de 1,5x indica dificuldade de pagar juros com a operação.">Cobertura de juros</th><th title="Acima de 1,0 indica folga financeira no curto prazo.">Liquidez corrente</th></tr></thead><tbody>';
+    var zi = 0;
+    cps.forEach(function (l) {
+      var fx = F.faixaEbitda(l.segmento), me = indNum(l.margem_ebitda), mp = me === null ? null : me * 100;
+      var clsM = mp !== null && fx ? (mp < fx[0] ? 'neg' : (mp <= fx[1] ? 'pos' : '')) : '';
+      var al = indNum(l.div_liq_ebitda), clsA = al === null ? '' : (al <= 2.5 ? 'pos' : (al > 4 ? 'neg' : ''));
+      var cj = indNum(l.indice_cobertura_juros), clsJ = cj === null ? '' : (cj >= 3 ? 'pos' : (cj < 1.5 ? 'neg' : ''));
+      var lc = indNum(l.liquidez_corrente);
+      h += '<tr class="' + (zi++ % 2 ? 'zebra' : '') + '"><td class="e">' + esc(l.nome || '—') + '</td><td>' + fmtBRL(g.c[l.cnpj8]) + '</td><td class="e">' + esc(l.segmento || '—') + '</td><td class="e">' + esc(l.rating ? l.rating + (l.rating_agencia ? ' (' + l.rating_agencia + ')' : '') : '—') + '</td><td>' + indMes(l.referencia) + '</td><td>' + mi(l.receita_liquida) + '</td><td>' + mi(l.ebitda) + '</td>' +
+        '<td' + indCor(clsM) + (fx ? ' title="Faixa saudável do segmento: ' + fx[0] + '% a ' + fx[1] + '%"' : '') + '>' + (mp === null ? '—' : fmtP(mp, 1)) + '</td><td>' + mi(l.lucro_liquido) + '</td><td>' + mi(l.caixa) + '</td><td>' + mi(l.divida_bruta) + '</td><td>' + mi(l.divida_curto_prazo) + '</td><td>' + mi(l.divida_longo_prazo) + '</td><td>' + mi(l.divida_liquida) + '</td>' +
+        '<td' + indCor(clsA) + '>' + (al === null ? '—' : numTxt(al, 1) + 'x') + '</td><td' + indCor(clsJ) + '>' + (cj === null ? '—' : numTxt(cj, 1) + 'x') + '</td><td>' + (lc === null ? '—' : numTxt(lc, 2)) + '</td></tr>';
+    });
+    var nomesSem = semC.map(function (x) { return { nome: x.nome, v: x.v }; });
+    cnpjSem.forEach(function (cn) { var p0 = ((R && R.rf) || []).filter(function (p) { return F.credito(p.emissor || p.nome) === cn; })[0]; nomesSem.push({ nome: p0 ? (p0.emissor || p0.nome) : cn, v: g.c[cn] }); });
+    nomesSem.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); }).forEach(function (x) {
+      h += '<tr class="' + (zi++ % 2 ? 'zebra' : '') + '"><td class="e">' + esc(x.nome) + '</td><td>' + fmtBRL(x.v) + '</td><td class="e" colspan="15" style="color:var(--ink-soft);font-style:italic;">Companhia não é aberta na CVM — sem dados públicos disponíveis</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  if (!h) return '<p class="vazio">A carteira não possui títulos bancários ou de crédito privado.</p>';
+  return h + '<p class="nota">Bancos: dados do Banco Central (mesma base da página "Índice de Basileia"). Crédito privado: último balanço anual disponível na CVM; segmento e rating pesquisados manualmente. Verde e vermelho indicam as faixas de referência usadas na análise de renda fixa do site.' + (IND.erro ? ' ' + IND.erro : '') + '</p>';
+}
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
@@ -21099,6 +21196,7 @@ PAGINAS.rf = function () {
   h += tile('t6', 'Emissores', barrasDim('emi') + '<div style="margin-top:10px;">' + fgcNota + '</div><p class="nota">Teto do FGC: R$ 250.000 por CPF e por conglomerado financeiro, limitado a R$ 1 milhão a cada quatro anos. CRA, CRI e debêntures não contam com a garantia do FGC.</p>', 'clique para filtrar');
   h += tile('t12', 'Títulos', F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>');
   h += tile('t12', 'Cupons pagos', cuponsBloco());
+  h += tile('t12', 'Indicadores fundamentalistas dos emissores', indicadoresBloco());
   return h + '</div>';
 };
 function tipoMov(m) {
