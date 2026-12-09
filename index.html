@@ -20488,12 +20488,25 @@ function pedirJson(url, ms) {
   if (url.indexOf('brapi-proxy') === -1) opts.headers = { 'Authorization': 'Bearer ' + SB_KEY, 'apikey': SB_KEY };
   return fetch(url, opts).then(function (r) { clearTimeout(timer); return r.ok ? r.json() : null; }).catch(function () { clearTimeout(timer); return null; });
 }
+// Quando a Brapi não responde (por exemplo, limite mensal do plano esgotado), a cotação vem do Yahoo Finance e os demais indicadores, do Investidor10.
+var BRAPI_FALHAS = 0;
+function cotacaoYahoo(tk) {
+  return pedirJson(SB_URL + '/functions/v1/cotacoes-yahoo?s=' + encodeURIComponent(tk + '.SA')).then(function (j) {
+    var c = j && j.cotacoes ? j.cotacoes[tk + '.SA'] : null;
+    return c && typeof c.preco === 'number' ? { regularMarketPrice: c.preco, regularMarketChangePercent: c.variacao, longName: c.nome || '', quoteType: '', porYahoo: true } : null;
+  });
+}
 function buscarIndicadoresAtivo(a) {
   var base = SB_URL + '/functions/v1/', brapi = base + 'brapi-proxy/quote/' + encodeURIComponent(a.ticker);
   function primeiro(j) { return j && j.results && j.results[0] ? j.results[0] : null; }
-  return pedirJson(brapi).then(primeiro).then(function (cot) {
-    if (!cot) return pedirJson(brapi).then(primeiro);   // segunda tentativa
+  var bloqueada = BRAPI_FALHAS >= 3;
+  return (bloqueada ? Promise.resolve(null) : pedirJson(brapi).then(primeiro)).then(function (cot) {
+    if (!cot && !bloqueada) return pedirJson(brapi).then(primeiro);   // segunda tentativa
     return cot;
+  }).then(function (cot) {
+    if (cot) { BRAPI_FALHAS = 0; return cot; }
+    if (!bloqueada) BRAPI_FALHAS++;
+    return cotacaoYahoo(a.ticker);
   }).then(function (cot) {
     if (!cot) return null;
     var nome = String(cot.longName || cot.shortName || '').toUpperCase();
@@ -20501,8 +20514,8 @@ function buscarIndicadoresAtivo(a) {
     var bdr = !etf && /3[1-9]$/.test(a.ticker);
     var fii = !etf && !bdr && (a.tipo === 'fii' || a.instr === 'Fundo imobiliário listado' || /IMOBILI|FDO INV IMOB/.test(nome) || String(cot.quoteType || '').toUpperCase() === 'FUND');
     var pedidos = [
-      pedirJson(brapi + '?modules=summaryProfile').then(primeiro),
-      fii ? Promise.resolve(null) : pedirJson(brapi + '?fundamental=true&dividends=true&modules=defaultKeyStatistics,financialData').then(primeiro),
+      cot.porYahoo ? Promise.resolve(null) : pedirJson(brapi + '?modules=summaryProfile').then(primeiro),
+      fii || cot.porYahoo ? Promise.resolve(null) : pedirJson(brapi + '?fundamental=true&dividends=true&modules=defaultKeyStatistics,financialData').then(primeiro),
       etf ? Promise.resolve(null) : pedirJson(base + (fii ? 'fii-dados-extra' : 'acoes-dados-extra') + '?ticker=' + encodeURIComponent(a.ticker), 12000)
     ];
     return Promise.all(pedidos).then(function (r) {
@@ -20531,7 +20544,7 @@ function buscarIndicadoresAtivo(a) {
 }
 function carregarAnaliseAtivos(forcar) {
   if (AN.carregando) return;
-  if (forcar) { AN.dados = {}; AN.tentados = {}; }
+  if (forcar) { AN.dados = {}; AN.tentados = {}; BRAPI_FALHAS = 0; }
   var fila = ativosAnalise().filter(function (a) { return !AN.tentados[a.ticker]; });
   if (!fila.length) return;
   AN.carregando = true; AN.feitos = 0; AN.total = fila.length;
