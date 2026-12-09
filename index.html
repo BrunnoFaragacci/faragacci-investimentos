@@ -15720,6 +15720,7 @@ montarFormulario();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2/dist/umd/supabase.min.js" referrerpolicy="no-referrer"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
 <style>
 :root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--ink-mute:#9A9A9A;--line:#E2E2E2;--green:#16A34A;--red:#DC2626;--radius:16px;--radius-lg:24px;--shadow-sm:0 2px 10px rgba(0,0,0,.05);}
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -15811,6 +15812,11 @@ table.tb.tb-div th{white-space:normal;vertical-align:bottom;}
 .ff-rot{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);}
 .ff-val{font-size:21px;font-weight:600;color:var(--ink);}
 .ff-val.v{color:#1F8A4C;}
+.ff-val.r{color:#C8442D;}
+.ff-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.ff-btn{background:#fff;border:1.5px solid #111;color:#000;font-family:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:8px;cursor:pointer;margin-bottom:14px;}
+.ff-btn:disabled{opacity:.6;cursor:wait;}
+#ff-captura{background:transparent;}
 .ff-tit{font-size:18px;font-weight:600;margin:0 0 4px;}
 .ff-sub{font-size:14px;font-weight:600;color:var(--ink-soft);margin:0 0 14px;}
 .ff-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.08);}
@@ -18417,6 +18423,23 @@ function dgSlides(d) {
 
   sucSlidesDg(add, d);
 
+  // fundos fechados (cadastro de Fundos Cetipados)
+  if (typeof FF !== 'undefined' && FF.lista && FF.lista.length) {
+    var TF = ffLinhas(), nFF = Math.ceil(TF.linhas.length / 9);
+    for (var pgFF = 0; pgFF < nFF; pgFF++) {
+      var tabFF = '<table class="tab-dg tab-cp-dg" style="font-size:7pt"><thead><tr><th class="e">Fundo</th><th>Data da aplicação</th><th>Qtd. cotas</th><th>Valor da cota</th><th>Valor aplicado</th><th>Valorização</th><th>Valor líquido</th><th>Dia pag. rendimento</th><th>Último dividendo pago</th><th>Yield (mês)</th></tr></thead><tbody>' +
+        TF.linhas.slice(pgFF * 9, (pgFF + 1) * 9).map(function (x) {
+          return '<tr><td class="e">' + esc(x.p.nome) + (x.ipca ? ' <span style="font-size:5.5pt;border:1px solid #BC863E;border-radius:6px;padding:0 1.2mm;color:#BC863E;">IPCA+</span>' : '') + '</td><td>' + ffDataBR(x.c.dataInicio) + '</td><td>' + (typeof x.p.qtd === 'number' ? Math.round(x.p.qtd).toLocaleString('pt-BR') : '—') + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td>' +
+            (x.ganho === null ? '<td>—</td>' : '<td class="' + (x.ganho >= 0 ? 'pos-dg' : 'neg-dg') + '">' + (x.ganhoP >= 0 ? '+' : '-') + dgPct(Math.abs(x.ganhoP), 2) + '<br>' + ffSinal(x.ganho) + '</td>') +
+            '<td>' + fmtBRL(x.p.saldo) + '</td><td>' + (x.c.diaPagamento ? x.c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (x.dTot !== null ? fmtBRL(x.dTot) : '—') + '</td><td' + (x.y !== null ? ' class="pos-dg"' : '') + '>' + (x.y !== null ? dgPct(x.y, 2) : '—') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      var kpFF = pgFF === 0 ? dgKpis([{ r: 'Total em fundos fechados', v: fmtRS(TF.tot), s: dgPct(tot > 0 ? TF.tot / tot * 100 : 0, 1) + ' da carteira' }, { r: 'Quantidade de ativos', v: String(TF.linhas.length), s: '' }, { r: 'Valorização total', v: ffSinal(TF.val).replace(/,[0-9]{2}$/, ''), s: 'sobre o valor aplicado de ' + fmtRS(TF.apl) }, { r: 'Dividendos do último mês', v: fmtRS(TF.div), s: TF.tot > 0 ? dgPct(TF.div / TF.tot * 100, 2) + ' do total em fundos fechados' : '' }]) : '';
+      add('FUNDOS FECHADOS' + (nFF > 1 ? ' · ' + (pgFF + 1) + ' DE ' + nFF : ''),
+        TF.linhas.length + (TF.linhas.length === 1 ? ' fundo fechado soma ' : ' fundos fechados somam ') + fmtRS(TF.tot) + ', com dividendos de ' + fmtRS(TF.div) + ' no último mês.',
+        kpFF + tabFF + (pgFF === nFF - 1 ? '<p class="nt">Valor aplicado: quantidade de cotas multiplicada pela base da cota (100 ou 10). Último dividendo: evento mais recente do cadastro de fundos fechados multiplicado pela quantidade de cotas. O selo IPCA+ indica fundo que rende a variação do IPCA além do dividendo.</p>' : ''), '-');
+    }
+  }
+
   // fundos e gestores
   var fundos = R.itens.filter(function (p) { var ro = rotuloInstrumento(p); return ro === 'Fundo de investimento' || (/^Fundo/i.test(ro) && !/imobili|listad/i.test(ro)); }), porG = [];
   if (fundos.length) {
@@ -18553,7 +18576,7 @@ function dgSlides(d) {
 var DG_ORDEM = ['CARTEIRA DE', 'RENTABILIDADE', 'BACKTEST',
   'ALOCAÇÃO ATUAL', 'A CARTEIRA COMPARADA', 'FATORES DE RISCO',
   'RENDA FIXA POR INDEXADOR', 'TESOURO DIRETO', 'QUALIDADE DE CRÉDITO', 'CONCENTRAÇÃO POR EMISSOR', 'RISCO DE CRÉDITO', 'INDICADORES DOS EMISSORES',
-  'FUNDOS E GESTORES', 'AÇÕES E ATIVOS LISTADOS', 'AÇÕES POR SETOR', 'PREÇOS ALVO', 'EXPOSIÇÃO INTERNACIONAL', 'ATIVOS INTERNACIONAIS',
+  'FUNDOS E GESTORES', 'FUNDOS FECHADOS', 'AÇÕES E ATIVOS LISTADOS', 'AÇÕES POR SETOR', 'PREÇOS ALVO', 'EXPOSIÇÃO INTERNACIONAL', 'ATIVOS INTERNACIONAIS',
   'CUSTÓDIA', 'LIQUIDEZ',
   'SUCESSÃO', 'RESUMO DO DIAGNÓSTICO', 'PROJEÇÃO DE PATRIMÔNIO', 'PRÓXIMOS PASSOS'];
 function dgOrdenar(S) {
@@ -18571,7 +18594,7 @@ function dgEncadear(S) {
     ['PROJEÇÃO DE PATRIMÔNIO', 'a projeção de patrimônio nos cenários conservador, base e otimista.'], ['ALOCAÇÃO ATUAL', 'a alocação atual e a régua de perfis.'], ['A CARTEIRA COMPARADA', 'a mesma alocação comparada, classe a classe, com cada um dos perfis.'],
     ['FATORES DE RISCO', 'os fatores de risco e os instrumentos por trás dessa alocação.'], ['CUSTÓDIA', 'custódia e estrutura jurídica.'], ['LIQUIDEZ', 'liquidez e tributação da carteira.'], ['RENDA FIXA POR INDEXADOR · CUPONS', 'os cupons pagos por título.'], ['RENDA FIXA POR INDEXADOR', 'a renda fixa por indexador e por vencimento.'],
     ['QUALIDADE DE CRÉDITO', 'a qualidade de crédito da renda fixa.'], ['CONCENTRAÇÃO POR EMISSOR', 'a concentração por emissor e a cobertura do FGC.'], ['RISCO DE CRÉDITO', 'o risco de crédito e a cobertura do FGC, emissor a emissor.'], ['INDICADORES DOS EMISSORES · BANCOS', 'os indicadores fundamentalistas dos bancos emissores.'], ['INDICADORES DOS EMISSORES · CRÉDITO', 'os indicadores fundamentalistas dos emissores de crédito privado.'],
-    ['AÇÕES E ATIVOS LISTADOS', 'as ações e os ativos listados.'], ['PREÇOS ALVO', 'os preços alvo dos ativos de renda variável.'], ['FUNDOS E GESTORES · DETALHE', 'o detalhe dos fundos da carteira.'], ['FUNDOS E GESTORES', 'os fundos, por gestora e concentração.'], ['AÇÕES POR SETOR', 'a diversificação das ações por setor.'], ['ATIVOS INTERNACIONAIS', 'os ativos internacionais, um a um.'], ['EXPOSIÇÃO INTERNACIONAL', 'a exposição fora do Brasil.'],
+    ['AÇÕES E ATIVOS LISTADOS', 'as ações e os ativos listados.'], ['PREÇOS ALVO', 'os preços alvo dos ativos de renda variável.'], ['FUNDOS E GESTORES · DETALHE', 'o detalhe dos fundos da carteira.'], ['FUNDOS E GESTORES', 'os fundos, por gestora e concentração.'], ['FUNDOS FECHADOS', 'os fundos fechados, com valor aplicado, valorização e dividendos.'], ['AÇÕES POR SETOR', 'a diversificação das ações por setor.'], ['ATIVOS INTERNACIONAIS', 'os ativos internacionais, um a um.'], ['EXPOSIÇÃO INTERNACIONAL', 'a exposição fora do Brasil.'],
     ['RENTABILIDADE', 'a rentabilidade da carteira no período.'], ['BACKTEST', 'o backtest da carteira em ETFs.'], ['TESOURO DIRETO', 'os títulos do Tesouro Direto e as taxas contratadas.'], ['SUCESSÃO · ESTRUTURA FAMILIAR', 'a estrutura familiar e a divisão do patrimônio na sucessão.'], ['SUCESSÃO · CONSOLIDAÇÃO DO PATRIMÔNIO', 'o patrimônio por classe, com a separação entre meação e herança.'], ['SUCESSÃO · CUSTO DE INVENTÁRIO', 'o custo estimado do inventário.'], ['SUCESSÃO · CAMINHOS', 'os caminhos para uma sucessão eficiente.'], ['RESUMO DO DIAGNÓSTICO', 'o resumo do diagnóstico, tema a tema.'], ['PRÓXIMOS PASSOS', 'as prioridades de ajuste, em ordem de execução.']];
   for (var si = 0; si < S.length; si++) {
     var mm = /data-sub="([^"]*)"/.exec((S[si + 1] || '').slice(0, 240)), nx = mm ? mm[1] : '', fr = '';
@@ -21638,38 +21661,80 @@ function ffUltimoEvento(c) {
   return ev[0] || null;
 }
 function ffDataBR(iso) { var m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
+// Linhas e totais do quadro. As cotas têm base 100 ou base 10 (cota atual a partir de 50: base 100): valor aplicado = base x quantidade de cotas.
+function ffLinhas() {
+  var tot = 0, div = 0, apl = 0, val = 0, porTipo = {}, nApl = 0;
+  var linhas = FF.lista.map(function (x) {
+    var p = x.p, c = x.c, ev = ffUltimoEvento(c);
+    var cota = (typeof p.qtd === 'number' && p.qtd > 0) ? p.saldo / p.qtd : c.cota;
+    var base = (typeof cota === 'number' && cota >= 50) ? 100 : 10;
+    var aplicado = (typeof p.qtd === 'number' && p.qtd > 0) ? base * p.qtd : null;
+    var ganho = aplicado !== null ? p.saldo - aplicado : null;
+    var ganhoP = aplicado ? ganho / aplicado * 100 : null;
+    var dTot = (ev && typeof p.qtd === 'number') ? Number(ev.valorCota) * p.qtd : null;
+    var y = (ev && typeof cota === 'number' && cota > 0) ? Number(ev.valorCota) / cota * 100 : null;
+    tot += p.saldo; if (dTot !== null) div += dTot; if (aplicado !== null) { apl += aplicado; val += ganho; nApl++; }
+    var tp = String(c.tipo || '').trim() || 'Não informado';
+    porTipo[tp] = (porTipo[tp] || 0) + p.saldo;
+    return { p: p, c: c, cota: cota, aplicado: aplicado, ganho: ganho, ganhoP: ganhoP, dTot: dTot, y: y, ipca: String(c.rentabilidadeAlvo || '').toUpperCase().indexOf('IPCA') !== -1 };
+  });
+  return { linhas: linhas, tot: tot, div: div, apl: apl, val: val, porTipo: porTipo };
+}
+function ffSinal(v) { return (v >= 0 ? '+' : '-') + fmtBRL(Math.abs(v)); }
 PAGINAS.fechados = function () {
   ffIniciar();
   if (!FF.lista.length) return '<div class="tiles">' + tile('t12', 'Fundos fechados', '<p class="resumo">' + (FF.carregando ? 'Consultando o cadastro de fundos fechados...' : 'Nenhum fundo fechado identificado na carteira.') + '</p>') + '</div>';
-  var tot = 0, div = 0, porTipo = {}, linhas = '';
-  FF.lista.forEach(function (x) {
-    var p = x.p, c = x.c, ev = ffUltimoEvento(c);
-    var cota = (typeof p.qtd === 'number' && p.qtd > 0) ? p.saldo / p.qtd : c.cota;
-    var dTot = (ev && typeof p.qtd === 'number') ? Number(ev.valorCota) * p.qtd : null;
-    var y = (ev && typeof cota === 'number' && cota > 0) ? Number(ev.valorCota) / cota * 100 : null;
-    tot += p.saldo; if (dTot !== null) div += dTot;
-    var tp = String(c.tipo || '').trim() || 'Não informado';
-    porTipo[tp] = (porTipo[tp] || 0) + p.saldo;
+  var T = ffLinhas(), tot = T.tot, div = T.div, linhas = '';
+  T.linhas.forEach(function (x) {
+    var p = x.p, c = x.c;
     var nome = c.laminaUrl ? '<a href="' + esc(c.laminaUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(p.nome) + '</a>' : esc(p.nome);
-    if (String(c.rentabilidadeAlvo || '').toUpperCase().indexOf('IPCA') !== -1) nome += '<span class="ff-ipca">IPCA+</span>';
-    linhas += '<tr><td class="n">' + nome + '</td><td>' + ffDataBR(c.dataInicio) + '</td><td>' + (typeof p.qtd === 'number' ? Math.round(p.qtd).toLocaleString('pt-BR') : '—') + '</td><td>' + (typeof cota === 'number' ? fmtBRL(cota) : '—') + '</td><td>—</td><td>—</td><td>' + fmtBRL(p.saldo) + '</td><td>' + (c.diaPagamento ? c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (dTot !== null ? fmtBRL(dTot) : '—') + '</td><td' + (y !== null ? ' class="pos" style="font-weight:400"' : '') + '>' + (y !== null ? fmtP(y) : '—') + '</td></tr>';
+    if (x.ipca) nome += '<span class="ff-ipca">IPCA+</span>';
+    var val = x.ganho === null ? '—' : '<span class="' + (x.ganho >= 0 ? 'pos' : 'neg') + '" style="font-weight:400">' + (x.ganhoP >= 0 ? '+' : '-') + fmtP(Math.abs(x.ganhoP)) + '<span style="display:block;font-size:11.5px">' + ffSinal(x.ganho) + '</span></span>';
+    linhas += '<tr><td class="n">' + nome + '</td><td>' + ffDataBR(c.dataInicio) + '</td><td>' + (typeof p.qtd === 'number' ? Math.round(p.qtd).toLocaleString('pt-BR') : '—') + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td><td>' + val + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + (c.diaPagamento ? c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (x.dTot !== null ? fmtBRL(x.dTot) : '—') + '</td><td' + (x.y !== null ? ' class="pos" style="font-weight:400"' : '') + '>' + (x.y !== null ? fmtP(x.y) : '—') + '</td></tr>';
   });
   var cards = '<div class="ff-cards">' +
     '<div class="ff-card"><span class="ff-rot">Total em fundos fechados</span><span class="ff-val">' + fmtBRL(tot) + '</span></div>' +
     '<div class="ff-card"><span class="ff-rot">Quantidade de ativos</span><span class="ff-val">' + FF.lista.length + '</span></div>' +
-    '<div class="ff-card"><span class="ff-rot">Valorização total (R$)</span><span class="ff-val v">+R$ 0,00</span></div>' +
+    '<div class="ff-card"><span class="ff-rot">Valorização total (R$)</span><span class="ff-val ' + (T.val >= 0 ? 'v' : 'r') + '">' + ffSinal(T.val) + '</span></div>' +
     '<div class="ff-card verde"><span class="ff-rot">Dividendos pagos no último mês (R$)</span><span class="ff-val v">' + fmtBRL(div) + '</span></div>' +
     '<div class="ff-card verde"><span class="ff-rot">Dividendos pagos no último mês (%)</span><span class="ff-val v">' + (tot > 0 ? fmtP(div / tot * 100) : '—') + '</span></div></div>';
-  var barras = Object.keys(porTipo).sort(function (a, b) { return porTipo[b] - porTipo[a]; }).map(function (k) {
-    var pc = tot ? porTipo[k] / tot * 100 : 0;
-    return '<div class="ff-bl"><span class="ff-bn">' + esc(k) + '</span><div class="ff-bw"><div class="ff-bf" style="width:' + pc.toFixed(1) + '%"></div></div><span class="ff-bv">' + fmtP(pc, 1) + ' <b>(' + fmtBRL(porTipo[k]) + ')</b></span></div>';
+  var barras = Object.keys(T.porTipo).sort(function (a, b) { return T.porTipo[b] - T.porTipo[a]; }).map(function (k) {
+    var pc = tot ? T.porTipo[k] / tot * 100 : 0;
+    return '<div class="ff-bl"><span class="ff-bn">' + esc(k) + '</span><div class="ff-bw"><div class="ff-bf" style="width:' + pc.toFixed(1) + '%"></div></div><span class="ff-bv">' + fmtP(pc, 1) + ' <b>(' + fmtBRL(T.porTipo[k]) + ')</b></span></div>';
   }).join('');
   var cab = ['Fundo', 'Data da aplicação', 'Qtd. cotas', 'Valor da cota', 'Valor aplicado', 'Valorização', 'Valor líquido', 'Dia pag. rendimento', 'Último dividendo pago', 'Yield (mês)'].map(function (t) { return '<th>' + t + '</th>'; }).join('');
-  var temIpca = FF.lista.some(function (x) { return String(x.c.rentabilidadeAlvo || '').toUpperCase().indexOf('IPCA') !== -1; });
-  return cards + '<h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3><div class="ff-barras">' + barras + '</div>' +
+  var temIpca = T.linhas.some(function (x) { return x.ipca; });
+  return '<div id="ff-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="1">📷 Tirar print</button></div><div class="ff-barras">' + barras + '</div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
-    (temIpca ? '<div class="ff-leg"><span class="ff-ipca">IPCA+</span> fundos com este selo rendem a variação do IPCA todo mês, além do pagamento do dividendo.</div>' : '');
+    (temIpca ? '<div class="ff-leg"><span class="ff-ipca">IPCA+</span> fundos com este selo rendem a variação do IPCA todo mês, além do pagamento do dividendo.</div>' : '') + '</div>';
 };
+// "Tirar print": copia o quadro (quadrantes, classe e tabela) como imagem para a área de transferência, como na análise de fundos fechados do site.
+document.addEventListener('click', function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest('[data-ff-print]') : null;
+  if (!b) return;
+  var alvo = document.getElementById('ff-captura');
+  if (!alvo) return;
+  if (!window.html2canvas) { alert('Não foi possível gerar a imagem agora. Tente novamente em instantes.'); return; }
+  var txt = b.textContent;
+  function fim(m, volta) { b.disabled = false; b.textContent = m || txt; if (volta) setTimeout(function () { b.textContent = txt; }, 2000); }
+  b.disabled = true; b.textContent = 'Copiando…';
+  var cap = document.createElement('div');
+  cap.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:28px;width:max-content;min-width:1100px;font-family:' + getComputedStyle(document.body).fontFamily + ';';
+  var cl = alvo.cloneNode(true);
+  var bt = cl.querySelector('[data-ff-print]'); if (bt) bt.remove();
+  var w = cl.querySelector('.ff-wrap'); if (w) w.style.overflow = 'visible';
+  cap.appendChild(cl); document.body.appendChild(cap);
+  var L = cap.scrollWidth, A = cap.scrollHeight;
+  window.html2canvas(cap, { backgroundColor: '#ffffff', scale: 2, width: L, height: A, windowWidth: L, windowHeight: A }).then(function (canvas) {
+    document.body.removeChild(cap);
+    canvas.toBlob(function (blob) {
+      if (!blob) { fim(); alert('Não foi possível gerar a imagem.'); return; }
+      if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { fim('✅ Copiado!', true); }).catch(function (e) { fim(); alert('Não foi possível copiar a imagem para a área de transferência: ' + e.message); });
+      } else { fim(); alert('Este navegador não permite copiar imagens diretamente para a área de transferência.'); }
+    }, 'image/png');
+  }).catch(function (e) { if (document.body.contains(cap)) document.body.removeChild(cap); fim(); alert('Não foi possível gerar a imagem: ' + e.message); });
+});
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
