@@ -3215,7 +3215,24 @@ h2{font-size:32px;letter-spacing:-.02em;}
     credito: function (emissor) { return cnpj8CreditoPrivado(emissor); },
     faixaEbitda: function (segmento) { return faixaEbitdaSaudavel(segmento); },
     compacto: function (v) { return formatarCompacto(v); },
-    periodoBCB: function (am) { return formatarPeriodoBCB(am); }
+    periodoBCB: function (am) { return formatarPeriodoBCB(am); },
+    // Fundos fechados (cadastro de Fundos Cetipados): devolve, para cada nome informado, os dados cadastrais
+    // (data de início, valor da cota, dia de pagamento, últimos eventos, rentabilidade-alvo, lâmina); nulo se não constar.
+    fundosFechados: function (nomes) {
+      return carregarCetipados().then(function (base) {
+        return (nomes || []).map(function (nome) {
+          var m = encontrarFundoNoCadastro(nome, base);
+          if (!m) { var semTicker = String(nome || '').replace(/^[A-Za-z0-9]{4}\d{1,2}\s*-\s*/, ''); if (semTicker !== nome) m = encontrarFundoNoCadastro(semTicker, base); }
+          if (!m) return null;
+          return {
+            nome: m.nome, tipo: m.tipo || null, ticker: m.ticker || null, cota: (typeof (m.cota || m.valor_cota) === 'number' ? (m.cota || m.valor_cota) : (Number(m.cota || m.valor_cota) || null)),
+            dataInicio: m.data_inicio || null, diaPagamento: m.diaPagamento || m.dia_pagamento || null,
+            rentabilidadeAlvo: m.rentabilidade_alvo || m.rentabilidadeAlvo || null,
+            ultimosEventos: parseUltimosEventos(m.ultimos_eventos), laminaUrl: m.lamina_url || null
+          };
+        });
+      });
+    }
   };
 
   /* — proventos — */
@@ -15788,6 +15805,32 @@ svg text{font-family:'Inter','Segoe UI',sans-serif;}
 table.tb input.in-crit{width:100%;min-width:160px;}
 table.tb.tb-div input.in-crit{width:64px;min-width:64px;padding:5px 7px;font-size:12px;text-align:right;}
 table.tb.tb-div th{white-space:normal;vertical-align:bottom;}
+.ff-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:4px 0 26px;}
+.ff-card{border:1px solid var(--line);border-radius:16px;background:#fff;padding:20px 22px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 28px rgba(0,0,0,.08);}
+.ff-card.verde{border-color:#bbf7d0;background:linear-gradient(135deg,#f0fdf4,#dcfce7);}
+.ff-rot{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);}
+.ff-val{font-size:21px;font-weight:600;color:var(--ink);}
+.ff-val.v{color:#1F8A4C;}
+.ff-tit{font-size:18px;font-weight:600;margin:0 0 4px;}
+.ff-sub{font-size:14px;font-weight:600;color:var(--ink-soft);margin:0 0 14px;}
+.ff-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.08);}
+table.ff-tab{width:100%;border-collapse:collapse;min-width:980px;}
+table.ff-tab thead th{background:#111;color:#fff;text-align:left;padding:14px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+table.ff-tab tbody td{white-space:nowrap;padding:14px 12px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top;background:#fff;}
+table.ff-tab tbody tr:last-child td{border-bottom:none;}
+table.ff-tab td.n{font-weight:600;white-space:normal;min-width:250px;}
+table.ff-tab a{color:inherit;text-decoration:none;}
+table.ff-tab a:hover{text-decoration:underline;}
+.ff-ipca{display:inline-block;background:#E0F2FE;border:1px solid #BAE6FD;color:#0369A1;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.02em;white-space:nowrap;margin-left:8px;vertical-align:middle;}
+.ff-leg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-soft);margin:14px 0 0;}
+.ff-leg .ff-ipca{margin-left:0;}
+.ff-barras{max-width:620px;margin-bottom:26px;}
+.ff-bl{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.ff-bn{font-size:12.5px;font-weight:600;min-width:120px;}
+.ff-bw{flex:1;height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden;}
+.ff-bf{height:100%;background:#111;border-radius:5px;}
+.ff-bv{font-size:12px;color:var(--ink-soft);white-space:nowrap;min-width:170px;text-align:right;}
+@media(max-width:1100px){.ff-cards{grid-template-columns:repeat(2,1fr);}}
 table.tb.tb-fii{font-size:11.5px;}
 table.tb.tb-fii th,table.tb.tb-fii td{padding-left:5px;padding-right:5px;}
 table.tb.tb-fii th{white-space:normal;vertical-align:bottom;line-height:1.25;}
@@ -19292,7 +19335,7 @@ if (window.setInterval) window.setInterval(function () { if (D && R && D.cotacoe
 // ── Estado, filtros cruzados e dimensões ──
 // Cada dimensão pode ter vários valores selecionados (união dentro da dimensão, interseção entre dimensões).
 // Os gráficos de uma dimensão mostram o cruzamento das DEMAIS dimensões e destacam os valores selecionados.
-var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito'], ['sucessao', 'Sucessão']];
+var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito'], ['fechados', 'Fundos fechados'], ['sucessao', 'Sucessão']];
 var ABAS_DEF = ABAS.slice();
 function salvarOrdemAbas() { try { localStorage.setItem('cons_ordem_abas', JSON.stringify(ABAS.map(function (a) { return a[0]; }))); } catch (e) {} }
 function aplicarOrdemAbas(ord) {
@@ -20917,7 +20960,7 @@ function aplicarTesouro(itens, d) {
   });
 }
 function temTesouro() { return !!(R && (R.itens.some(ehTesouroPos) || tzLista(D).length)); }
-function abasVisiveis() { return ABAS.filter(function (a) { if (a[0] === 'troca') return !!R && trPosicoes().length > 0; return a[0] !== 'tesouro' || temTesouro(); }); }
+function abasVisiveis() { return ABAS.filter(function (a) { if (a[0] === 'fechados') { ffIniciar(); return FF.lista.length > 0; } if (a[0] === 'troca') return !!R && trPosicoes().length > 0; return a[0] !== 'tesouro' || temTesouro(); }); }
 function aplicarAcaoTesouro(alvo) {
   function ach(sel) { return alvo && alvo.closest ? alvo.closest(sel) : null; }
   var el;
@@ -21570,6 +21613,63 @@ document.addEventListener('click', function (ev) {
   else if (d) { var p = d.split('|'); s[p[0]].splice(Number(p[1]), 1); }
   sucSalvar(); render();
 });
+// ── Fundos fechados (cadastro de Fundos Cetipados): mesmo quadro do site, a partir da posição da carteira ──
+var FF = { chave: '', lista: [], carregando: false };
+function ffCandidatos() {
+  return (R && R.itens ? R.itens : []).filter(function (p) { return !p.outra && (p.tipo === 'fii_nl' || p.tipo === 'fundo' || p.tipo === 'etf') && typeof p.saldo === 'number' && p.saldo > 0; });
+}
+function ffIniciar() {
+  var cand = ffCandidatos();
+  var chave = cand.map(function (p) { return p.nome + '|' + p.saldo; }).join(';');
+  if (chave === FF.chave || FF.carregando) return;
+  var K = indFerramentas();
+  if (!K || !K.fundosFechados) { FF.chave = chave; FF.lista = []; return; }
+  FF.carregando = true;
+  K.fundosFechados(cand.map(function (p) { return p.nome; })).then(function (res) {
+    FF.lista = [];
+    cand.forEach(function (p, i) { if (res && res[i]) FF.lista.push({ p: p, c: res[i] }); });
+    FF.chave = chave; FF.carregando = false;
+    if (FF.lista.length) render();
+  }).catch(function () { FF.chave = chave; FF.lista = []; FF.carregando = false; });
+}
+function ffUltimoEvento(c) {
+  var ev = (c.ultimosEventos || []).filter(function (e) { return e && e.data && !isNaN(Number(e.valorCota)); });
+  ev.sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
+  return ev[0] || null;
+}
+function ffDataBR(iso) { var m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
+PAGINAS.fechados = function () {
+  ffIniciar();
+  if (!FF.lista.length) return '<div class="tiles">' + tile('t12', 'Fundos fechados', '<p class="resumo">' + (FF.carregando ? 'Consultando o cadastro de fundos fechados...' : 'Nenhum fundo fechado identificado na carteira.') + '</p>') + '</div>';
+  var tot = 0, div = 0, porTipo = {}, linhas = '';
+  FF.lista.forEach(function (x) {
+    var p = x.p, c = x.c, ev = ffUltimoEvento(c);
+    var cota = (typeof p.qtd === 'number' && p.qtd > 0) ? p.saldo / p.qtd : c.cota;
+    var dTot = (ev && typeof p.qtd === 'number') ? Number(ev.valorCota) * p.qtd : null;
+    var y = (ev && typeof cota === 'number' && cota > 0) ? Number(ev.valorCota) / cota * 100 : null;
+    tot += p.saldo; if (dTot !== null) div += dTot;
+    var tp = String(c.tipo || '').trim() || 'Não informado';
+    porTipo[tp] = (porTipo[tp] || 0) + p.saldo;
+    var nome = c.laminaUrl ? '<a href="' + esc(c.laminaUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(p.nome) + '</a>' : esc(p.nome);
+    if (String(c.rentabilidadeAlvo || '').toUpperCase().indexOf('IPCA') !== -1) nome += '<span class="ff-ipca">IPCA+</span>';
+    linhas += '<tr><td class="n">' + nome + '</td><td>' + ffDataBR(c.dataInicio) + '</td><td>' + (typeof p.qtd === 'number' ? Math.round(p.qtd).toLocaleString('pt-BR') : '—') + '</td><td>' + (typeof cota === 'number' ? fmtBRL(cota) : '—') + '</td><td>—</td><td>—</td><td>' + fmtBRL(p.saldo) + '</td><td>' + (c.diaPagamento ? c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (dTot !== null ? fmtBRL(dTot) : '—') + '</td><td' + (y !== null ? ' class="pos" style="font-weight:400"' : '') + '>' + (y !== null ? fmtP(y) : '—') + '</td></tr>';
+  });
+  var cards = '<div class="ff-cards">' +
+    '<div class="ff-card"><span class="ff-rot">Total em fundos fechados</span><span class="ff-val">' + fmtBRL(tot) + '</span></div>' +
+    '<div class="ff-card"><span class="ff-rot">Quantidade de ativos</span><span class="ff-val">' + FF.lista.length + '</span></div>' +
+    '<div class="ff-card"><span class="ff-rot">Valorização total (R$)</span><span class="ff-val v">+R$ 0,00</span></div>' +
+    '<div class="ff-card verde"><span class="ff-rot">Dividendos pagos no último mês (R$)</span><span class="ff-val v">' + fmtBRL(div) + '</span></div>' +
+    '<div class="ff-card verde"><span class="ff-rot">Dividendos pagos no último mês (%)</span><span class="ff-val v">' + (tot > 0 ? fmtP(div / tot * 100) : '—') + '</span></div></div>';
+  var barras = Object.keys(porTipo).sort(function (a, b) { return porTipo[b] - porTipo[a]; }).map(function (k) {
+    var pc = tot ? porTipo[k] / tot * 100 : 0;
+    return '<div class="ff-bl"><span class="ff-bn">' + esc(k) + '</span><div class="ff-bw"><div class="ff-bf" style="width:' + pc.toFixed(1) + '%"></div></div><span class="ff-bv">' + fmtP(pc, 1) + ' <b>(' + fmtBRL(porTipo[k]) + ')</b></span></div>';
+  }).join('');
+  var cab = ['Fundo', 'Data da aplicação', 'Qtd. cotas', 'Valor da cota', 'Valor aplicado', 'Valorização', 'Valor líquido', 'Dia pag. rendimento', 'Último dividendo pago', 'Yield (mês)'].map(function (t) { return '<th>' + t + '</th>'; }).join('');
+  var temIpca = FF.lista.some(function (x) { return String(x.c.rentabilidadeAlvo || '').toUpperCase().indexOf('IPCA') !== -1; });
+  return cards + '<h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3><div class="ff-barras">' + barras + '</div>' +
+    '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
+    (temIpca ? '<div class="ff-leg"><span class="ff-ipca">IPCA+</span> fundos com este selo rendem a variação do IPCA todo mês, além do pagamento do dividendo.</div>' : '');
+};
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
@@ -22046,7 +22146,7 @@ function htmlFiltros() {
   return '<div class="filtros"><b>Filtros ativos</b>' + chips + '<span class="filtros-n">' + n + ' de ' + R.itens.length + ' posições</span><button type="button" class="btn btn-peq" data-limpar="1">Limpar filtros</button></div>';
 }
 // tópicos (grupos) e subtópicos das abas; a ordem dos subtópicos segue a ordem das abas (arrastável)
-var GRUPOS_ABAS = [['visao', 'Visão geral', ['geral', 'alertas']], ['desempenho', 'Desempenho', ['rentab', 'backtest']], ['carteira', 'Carteira', ['alocacao', 'inst', 'posicoes']], ['rvg', 'Renda variável', ['rv', 'analise']], ['intlg', 'Internacional', ['intl']], ['rfg', 'Renda fixa', ['rf', 'tesouro', 'credito', 'troca']], ['suc', 'Sucessão', ['sucessao']]];
+var GRUPOS_ABAS = [['visao', 'Visão geral', ['geral', 'alertas']], ['desempenho', 'Desempenho', ['rentab', 'backtest']], ['carteira', 'Carteira', ['alocacao', 'inst', 'posicoes']], ['rvg', 'Renda variável', ['rv', 'analise']], ['intlg', 'Internacional', ['intl']], ['rfg', 'Renda fixa', ['rf', 'tesouro', 'credito', 'troca']], ['ffg', 'Fundos fechados', ['fechados']], ['suc', 'Sucessão', ['sucessao']]];
 var ULT_SUB = {};
 function gruposAbas() {
   var vis = abasVisiveis(), usados = {}, gs = [];
