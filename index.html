@@ -15828,6 +15828,7 @@ table.ff-tab td.n{font-weight:600;white-space:normal;min-width:250px;}
 table.ff-tab a{color:inherit;text-decoration:none;}
 table.ff-tab .pos,table.ff-tab .neg{font-weight:400;}
 .ff-cards.auto{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));}
+.ff-colar{border:1px solid var(--line);border-radius:16px;background:#fff;padding:16px 20px;margin:0 0 22px;box-shadow:0 10px 28px rgba(0,0,0,.08);}
 .ff-nota{font-size:12px;color:var(--ink-soft);margin-top:12px;line-height:1.5;}
 .ff-busca{padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:12.5px;width:240px;max-width:100%;margin-bottom:14px;}
 table.ff-tab a:hover{text-decoration:underline;}
@@ -20757,14 +20758,37 @@ function rvLinhas() {
   return linhasAnalise().map(function (l) {
     var pm = PMEDIO[l.a.ticker] > 0 ? PMEDIO[l.a.ticker] : null;
     l.pm = pm;
-    l.varPM = pm && l.d.preco ? (l.d.preco / pm - 1) * 100 : null;
-    l.ganho = l.varPM !== null && l.qtd ? (l.d.preco - pm) * l.qtd : null;
+    var pr = l.d.preco || (l.qtd && !l.estimada ? l.a.saldo / l.qtd : null);
+    l.varPM = pm && pr ? (pr / pm - 1) * 100 : null;
+    l.ganho = l.varPM !== null && l.qtd ? (pr - pm) * l.qtd : null;
     l.custo = pm && l.qtd ? pm * l.qtd : null;
     l.fii = l.d.classe ? l.d.classe === 'fii' : l.a.tipo === 'fii';
     return l;
   });
 }
 function rvMercado(v) { return v ? (v >= 1e9 ? 'R$ ' + celNum(v / 1e9, 2, ' bi') : 'R$ ' + celNum(v / 1e6, 2, ' mi')) : '—'; }
+// Preços médios colados pelo assessor (cópia da posição por ativo: código, quantidades, preço médio, rentabilidade, última cotação e posição)
+var PM_MSG = null;
+function pmLer(txt) {
+  var tok = String(txt || '').replace(/R[$]\\s*/g, 'R$').split(/\\s+/).filter(Boolean), res = [], atual = null;
+  tok.forEach(function (t) {
+    if (/^[A-Za-z]{4}[0-9]{1,2}$/.test(t)) { atual = { ticker: t.toUpperCase(), pm: null }; res.push(atual); return; }
+    if (atual && atual.pm === null && t.indexOf('R$') === 0) { var v = parseFloat(t.replace('R$', '').split('.').join('').replace(',', '.')); if (!isNaN(v) && v > 0) atual.pm = v; }
+  });
+  return res.filter(function (r) { return r.pm !== null; });
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest('[data-pm-colar]') : null;
+  if (!b || MODO_CLIENTE) return;
+  var cx = document.getElementById('pm-texto'), lista = pmLer(cx ? cx.value : ''), m = document.getElementById('pm-msg');
+  if (!lista.length) { PM_MSG = { t: 'Não foi possível identificar ativos com preço médio no texto. Cole as linhas da posição, com o código do ativo e os valores em reais.', erro: true }; if (m) { m.textContent = PM_MSG.t; m.className = 'resumo neg'; } return; }
+  var ativos = {}; ativosAnalise().forEach(function (a) { ativos[a.ticker] = true; });
+  var n = 0, fora = [];
+  lista.forEach(function (r) { if (ativos[r.ticker]) { PMEDIO[r.ticker] = Math.round(r.pm * 100) / 100; n++; } else fora.push(r.ticker); });
+  PM_MSG = { t: n + (n === 1 ? ' preço médio registrado.' : ' preços médios registrados.') + (fora.length ? ' Não constam na carteira: ' + fora.join(', ') + '.' : ''), erro: false };
+  if (n) agendarGravacao();
+  render();
+});
 PAGINAS.rvsite = function () {
   var ativos = ativosAnalise();
   if (!ativos.length) return '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
@@ -20793,7 +20817,8 @@ PAGINAS.rvsite = function () {
       '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td><td>' + esc(l.fii ? (d.vacancia || '—') : '—') + '</td></tr>';
   }).join('');
   var topo = '<div class="barra-sl"><button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
-  return topo + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Ações e FIIs</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
+  var colar = MODO_CLIENTE ? '' : '<div class="ff-colar"><div class="ff-rot" style="margin-bottom:8px;">Preços médios por texto</div><textarea id="pm-texto" class="in-crit" rows="4" placeholder="Cole aqui as linhas da posição por ativo (código, quantidades, preço médio, rentabilidade, última cotação e posição)" style="width:100%;min-width:0;font-family:inherit;"></textarea><div class="barra-sl" style="margin:8px 0 0;"><button type="button" class="btn btn-peq" data-pm-colar="1">Importar preços médios</button><span id="pm-msg" class="resumo' + (PM_MSG && PM_MSG.erro ? ' neg' : '') + '" style="margin:0;">' + (PM_MSG ? esc(PM_MSG.t) : '') + '</span></div></div>';
+  return topo + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Ações e FIIs</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. † Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. d Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
 };
