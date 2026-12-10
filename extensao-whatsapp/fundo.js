@@ -3,7 +3,7 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 chrome.runtime.onMessage.addListener((pedido, remetente, responder) => {
   if (!remetente.url || !remetente.url.startsWith(PAGINA)) return;
-  if (pedido.tipo === 'presente') { responder({ ok: true }); return; }
+  if (pedido.tipo === 'presente') { responder({ ok: true, versao: chrome.runtime.getManifest().version }); return; }
   if (pedido.tipo !== 'enviar') return;
   // impede que o Chrome suspenda a extensão no meio de um envio
   const ativo = setInterval(() => chrome.runtime.getPlatformInfo(), 20000);
@@ -36,7 +36,8 @@ async function abrir(url) {
       if (mudou.status === 'complete' && iniciou) { clearTimeout(prazo); chrome.tabs.onUpdated.removeListener(ouvir); ok(); }
     }
     chrome.tabs.onUpdated.addListener(ouvir);
-    chrome.tabs.update(id, { url: url, active: true }).catch(falha);
+    // o WhatsApp só monta a tela da imagem com a janela à vista
+    chrome.tabs.update(id, { url: url, active: true }).then((t) => chrome.windows.update(t.windowId, { focused: true })).catch(falha);
   });
   return id;
 }
@@ -67,6 +68,8 @@ async function enviarNaPagina(imagem, texto) {
 
   if (!(await esperar(() => caixa() || invalido(), 90))) return { ok: false, erro: 'A conversa não abriu. Confirme se o WhatsApp Web está conectado.' };
   if (invalido()) return { ok: false, semConta: true, erro: 'Número sem WhatsApp.' };
+  // o texto do endereço entra na caixa quando a conversa termina de carregar
+  if (texto) await esperar(() => caixa() && caixa().textContent.trim(), 15);
   await dormir(1500);
 
   let legenda = null;
@@ -76,10 +79,12 @@ async function enviarNaPagina(imagem, texto) {
     const bytes = Uint8Array.from(atob(partes[1]), (c) => c.charCodeAt(0));
     const dados = new DataTransfer();
     dados.items.add(new File([bytes], 'imagem.' + (tipo === 'image/png' ? 'png' : 'jpg'), { type: tipo }));
-    colar(caixa(), dados);
     // o campo de legenda só existe quando a tela de imagem abre
-    legenda = await esperar(() => Array.from(document.querySelectorAll('div[contenteditable="true"]'))
-      .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length), 30);
+    const campoLegenda = () => Array.from(document.querySelectorAll('div[contenteditable="true"]'))
+      .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length);
+    colar(caixa(), dados);
+    legenda = await esperar(campoLegenda, 12);
+    if (!legenda && caixa()) { colar(caixa(), dados); legenda = await esperar(campoLegenda, 25); }
     if (!legenda) return { ok: false, erro: 'A imagem não foi anexada.' };
     await dormir(1500);
     if (texto && !legenda.textContent.trim()) {

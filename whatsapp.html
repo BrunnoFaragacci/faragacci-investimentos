@@ -46,6 +46,15 @@ textarea{width:100%;min-height:140px;resize:vertical;}
 
   <div class="card" id="aviso-login" hidden>Entre na sua conta na <a href="index.html">página inicial</a> e abra esta tela novamente.</div>
 
+  <div class="card" id="aviso-versao" hidden>
+    <h2>Atualize a extensão</h2>
+    <ol>
+      <li>No Chrome, abra o endereço <b>chrome://extensions</b>.</li>
+      <li>No quadro da extensão, clique no ícone de recarregar (seta circular).</li>
+      <li>Recarregue esta página.</li>
+    </ol>
+  </div>
+
   <div class="card" id="aviso-extensao" hidden>
     <h2>Instale a extensão (somente na primeira vez)</h2>
     <ol>
@@ -106,6 +115,7 @@ var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJh
 var clientes = [], marcados = {}, imagem = null, enviando = false, pararPedido = false;
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
+var VERSAO_EXTENSAO = '1.0.2';
 
 function criar(tag, texto, classe) {
   var e = document.createElement(tag);
@@ -276,8 +286,9 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
   $('tela').hidden = false;
   desenharLista();
   var presente = await extensao({ tipo: 'presente' }, 2000);
-  if (!presente || !presente.ok) {
-    $('aviso-extensao').hidden = false;
+  var atual = presente && presente.ok && presente.versao === VERSAO_EXTENSAO;
+  if (!atual) {
+    $(presente && presente.ok ? 'aviso-versao' : 'aviso-extensao').hidden = false;
     $('testar').disabled = true; $('disparar').disabled = true;
   }
 })();
