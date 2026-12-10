@@ -15722,6 +15722,7 @@ montarFormulario();
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>
 <style>
 :root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--ink-mute:#9A9A9A;--line:#E2E2E2;--green:#16A34A;--red:#DC2626;--radius:16px;--radius-lg:24px;--shadow-sm:0 2px 10px rgba(0,0,0,.05);}
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -15982,7 +15983,7 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
       <label for="arq-carteira" id="lbl-carregar" class="btn btn-primary" style="cursor:pointer;">⬆ Carregar arquivos (um ou vários)</label>
       <input type="file" id="arq-carteira" accept=".pdf,.xlsx,.xls,.csv" multiple hidden>
       <label for="arq-massa" class="btn" style="cursor:pointer;" title="Envie os relatórios XPerformance de vários clientes de uma só vez">⬆ Atualização mensal em massa</label>
-      <input type="file" id="arq-massa" accept=".pdf" multiple hidden>
+      <input type="file" id="arq-massa" accept=".pdf,.zip" multiple hidden>
       <span id="status" style="font-size:12.5px;color:var(--ink-soft);">Nenhum arquivo carregado.</span>
       <span style="flex:1"></span>
       <button type="button" class="btn" id="btn-minha-carteira" data-minha-carteira="0" hidden>Ver minha carteira (como cliente)</button>
@@ -16098,10 +16099,14 @@ function extrairLinhasPDF(pdf) {
 }
 
 function pNumPrimeiro(t) { var m = /-?[\\d.]+,\\d+/.exec(String(t)); return m ? pNum(m[0]) : null; }
+// opções (ex.: ABCBA245, "BBAS3 (CALL)") e contratos futuros (ex.: WINZ26, WDOF27)
+function ehDerivativo(nome) { var n = String(nome || '').trim(); return /[(](CALL|PUT)[)]/i.test(n) || /^[A-Z]{4}[A-X][0-9]{2,3}[A-Z]?$/.test(n) || /^(WIN|WDO|IND|DOL|BIT|WSP)[FGHJKMNQUVXZ][0-9]{2}$/.test(n); }
 function detalharAtivo(p) {
   var up = p.nome.toUpperCase();
   var mt = /^([A-Z][A-Z0-9]{3}\\d{1,2})(?:\\s+-\\s+|$)/.exec(up);
-  if (/^(LCA|LCI|LCD|CRA|CRI|CDCA|CCB|CPR|CDB|LC|LF|LIG|DEB|RDB|NTN-?[A-Z]?|LTN|LFT|TESOURO)(\\s|$)/.test(up)) {
+  if (ehDerivativo(p.nome)) {
+    p.tipo = 'opcao';
+  } else if (/^(LCA|LCI|LCD|CRA|CRI|CDCA|CCB|CPR|CDB|LC|LF|LIG|DEB|RDB|NTN-?[A-Z]?|LTN|LFT|TESOURO)(\\s|$)/.test(up)) {
     p.tipo = 'rf';
     var mp = /^(\\S+)\\s*(.*?)\\s*-\\s*([A-Z]{3})\\/(\\d{4})\\s*(?:-\\s*(.*))?$/i.exec(p.nome);
     p.papel = up.split(/\\s/)[0];
@@ -16138,7 +16143,10 @@ function lerColunasPos(ln) {
   var qty = resto[0], toks = resto.slice(1);
   var mm = /^(\\d+\\.\\d{1,2}|[A-Za-zÀ-ÿ]+)(-?[\\d.]*\\d,\\d+%)$/.exec(qty);
   if (mm) { qty = mm[1]; toks = [mm[2]].concat(toks); }
-  return { nome: m[1].trim(), valor: m[2], qty: qty, toks: toks };
+  // saldo negativo (opções vendidas): "-R$", com o sinal lido junto do nome
+  var nome = m[1].trim(), valor = m[2];
+  if (/(^|\\s)-$/.test(m[1]) && ln.charAt(m[1].length) === 'R') { nome = nome.slice(0, -1).trim(); valor = '-' + valor; }
+  return { nome: nome, valor: valor, qty: qty, toks: toks };
 }
 
 function lerRelatorio(brutas) {
@@ -16191,7 +16199,7 @@ function lerRelatorio(brutas) {
       r.evol.push({ mes: MESES_ABREV[m[1]] || 0, ano: 2000 + Number(m[2]), rot: m[1] + '/' + m[2], ini: pNum(m[3]), mov: pNum(m[4]), ir: pNum(m[5]), iof: pNum(m[6]), fin: pNum(m[7]), ganho: pNum(m[8]), rent: pNum(m[9]), pcdi: pNum(m[10]) });
       continue;
     }
-    if ((m = /^(.+?)\\s*\\(\\s*([\\d.]+,\\d+)\\s*%\\s*\\)\\s*R\\$\\s*([\\d.]+,\\d{2})\\s*(.*)$/.exec(l))) {
+    if ((m = /^(.+?)\\s*\\(\\s*(-?[\\d.]+,\\d+)\\s*%\\s*\\)\\s*(-?R\\$\\s*[\\d.]+,\\d{2})\\s*(.*)$/.exec(l))) {
       var rest = m[4].split(/\\s+/).filter(Boolean);
       r.estrategias.push({ nome: m[1].trim(), chave: chaveClasse(m[1]) || 'outros', aloc: pNum(m[2]), saldo: pNum(m[3]),
         mes: pNum(rest[0]), ano: pNum(rest[1]), m12: pNum(rest[2]), m24: pNum(rest[3]) });
@@ -16232,7 +16240,8 @@ function lerRelatorio(brutas) {
       // nota de rodapé (ex.: ³, gross up) lida na linha de valores: o nome do ativo fica abaixo (ou acima e abaixo) dela
       var nota = /^[1-9¹²³⁴-⁹]$/.test(inline || '');
       if (nota) inline = '';
-      if (col.qty === '-') { // linha de estratégia
+      var rotulo = inline || (buf.length ? buf[buf.length - 1] : '');
+      if (col.qty === '-' && !nota && !ehDerivativo(rotulo) && !(/^-/.test(col.valor) && !chaveClasse(rotulo))) { // linha de estratégia
         soltar();
         var nomeE = inline || (buf.length ? buf[buf.length - 1] : '');
         estr = { nome: nomeE, chave: chaveClasse(nomeE) || 'outros' };
@@ -16244,7 +16253,7 @@ function lerRelatorio(brutas) {
       else if (ult && (nota || ult.nota)) {
         // o ativo anterior fica com as linhas que completam o nome dele (nome vazio, terminado em hífen ou "+", ou fragmento de taxa)
         var nA = (ult.antes + ' ' + ult.cont.join(' ')).trim();
-        while (buf.length && (!nA || /[-+–]$/.test(nA) || /^(-?[\\d.]+,\\d+%|CDI|IPC-?A)(\\s|$)/i.test(buf[0]))) { nA = (nA + ' ' + buf[0]).trim(); ult.cont.push(buf.shift()); }
+        var rfRe = /^(LCA|LCI|LCD|CRA|CRI|CDCA|CCB|CPR|CDB|LC|LF|LIG|DEB|RDB)\\s/; while (buf.length && (!nA || /[-+–]$/.test(nA) || /^([-+–]\\s|(-?[\\d.]+,\\d+%|CDI|IPC-?A)(\\s|$))/i.test(buf[0]) || /^[a-zà-ÿ]/.test(buf[0]) || (rfRe.test(nA) && nA.indexOf('%') === -1 && !rfRe.test(buf[0]) && /%/.test(buf[0])))) { nA = (nA + ' ' + buf[0]).trim(); ult.cont.push(buf.shift()); }
         antes = buf.join(' ');
       }
       else if (ult) { ult.cont = ult.cont.concat(buf.slice(0, -1)); antes = buf.length ? buf[buf.length - 1] : ''; }
@@ -16313,6 +16322,7 @@ function rotuloInstrumento(p) {
   if (p.tipo === 'outro') return p.instr;
   if (p.tipo === 'caixa') return 'Saldo e proventos';
   if (p.tipo === 'coe') return 'COE (nota estruturada)';
+  if (p.tipo === 'opcao') return 'Opções e futuros';
   if (p.tipo === 'prev') return 'Previdência privada';
   if (p.tipo === 'acao') return 'Ações';
   if (p.tipo === 'fii') return 'Fundo imobiliário listado';
@@ -16335,7 +16345,7 @@ function classificar(p) {
   if (p.tipo === 'outro') return { liq: publico || p.liq, trib: p.trib };
   var up = p.nome.toUpperCase(), liq = 'sem', trib = 'trib';
   if (p.tipo === 'caixa') liq = 'd0';
-  else if (p.tipo === 'acao' || p.tipo === 'etf' || p.tipo === 'fii') liq = 'bolsa';
+  else if (p.tipo === 'acao' || p.tipo === 'etf' || p.tipo === 'fii' || p.tipo === 'opcao') liq = 'bolsa';
   else if (p.tipo === 'fii_nl' || p.tipo === 'coe') liq = 'sem';
   else if (p.tipo === 'rf') liq = p.liqFixa || publico || 'venc';
   else if (p.tipo === 'prev') liq = 'fundo';
@@ -17534,12 +17544,14 @@ function identificarArquivo(arquivo) {
 
 // Reúne as fontes identificadas: o relatório XPerformance (ou, na falta dele, a posição detalhada da XP) é o arquivo-base;
 // os demais viram uma entrada por arquivo, cada uma com o nome da respectiva instituição (editável).
+function semDetalhe(rel) { return !rel.posicoes.length && rel.estrategias.some(function (e) { return e.chave !== 'caixa' && e.saldo > 0; }); }
 function consolidarFontes(fontes, modo, nomeForcado) {
   var erros = [], infos = [], lidos = [], ok = [];
   fontes.forEach(function (f) {
     if (f.tipo === 'erro') { erros.push(f.arq + ': ' + f.msg); return; }
     if (f.tipo === 'usd' && !f.itens) { erros.push(f.arq + ': planilha em US$ reconhecida, mas a cotação do dólar não pôde ser obtida. Informe a cotação (aba Instituições) e adicione o arquivo novamente.'); return; }
-    if (!(f.rel ? f.rel.posicoes.length : (f.itens ? f.itens.length : 0))) { erros.push(f.arq + ': nenhum ativo foi identificado. Cadastre os ativos manualmente com "Adicionar instituição manualmente".'); return; }
+    if (f.rel && !f.rel.posicoes.length && semDetalhe(f.rel)) { erros.push(f.arq + ': o relatório não traz a posição detalhada dos ativos. Gere-o novamente na plataforma com essa seção.'); return; }
+    if (!(f.rel ? true : (f.itens ? f.itens.length : 0))) { erros.push(f.arq + ': nenhum ativo foi identificado. Cadastre os ativos manualmente com "Adicionar instituição manualmente".'); return; }
     ok.push(f);
   });
   if (!ok.length) return { ok: false, erros: erros, infos: infos, lidos: lidos };
@@ -18309,10 +18321,10 @@ function dgSlides(d) {
     // concentração por emissor e FGC
     var rotSt = { ok: 'Passa', nao: 'Não passa', pend: 'Sem classificação' };
     var linhasF = lemis.filter(function (e) { return e.tipo === 'Banco'; });
-    var tf = linhasF.length ? '<table class="tab-dg"><thead><tr><th class="e">Emissor</th><th>Posição</th><th>% carteira</th><th>Acima do FGC</th><th class="e">Segmento</th><th class="e">Análise</th></tr></thead><tbody>' + linhasF.slice(0, 12).map(function (e) {
+    var tf = linhasF.length ? '<table class="tab-dg"><thead><tr><th class="e">Emissor</th><th>Posição</th><th>% carteira</th><th>Acima do FGC</th><th class="e">Segmento</th><th class="e">Análise</th></tr></thead><tbody>' + linhasF.slice(0, 9).map(function (e) {
       var acima = /^S[12]$/.test(e.seg || '') ? 'dispensa' : (e.fgc > 250000 ? fmtRS(e.fgc - 250000) : 'coberto');
       return '<tr><td class="e">' + esc(e.r) + '</td><td>' + fmtRS(e.v) + '</td><td>' + dgPct(tot > 0 ? e.v / tot * 100 : 0, 1) + '</td><td>' + acima + '</td><td class="e">' + esc(e.seg || '—') + '</td><td class="e">' + rotSt[e.st] + '</td></tr>';
-    }).join('') + '</tbody></table><p class="nt">Teto do FGC: R$ 250.000 por CPF e por conglomerado financeiro. Emissores dos segmentos S1 e S2 dispensam o limite nesta análise.</p>' : '<p class="vazio-dg">Nenhuma emissão bancária identificada.</p>';
+    }).join('') + '</tbody></table><p class="nt">Teto do FGC: R$ 250.000 por CPF e por conglomerado financeiro. Emissores dos segmentos S1 e S2 dispensam o limite nesta análise.' + (linhasF.length > 9 ? ' Mais ' + (linhasF.length - 9) + ' emissores bancários de menor exposição.' : '') + '</p>' : '<p class="vazio-dg">Nenhuma emissão bancária identificada.</p>';
     var acimaN = linhasF.filter(function (e) { return !/^S[12]$/.test(e.seg || '') && e.fgc > 250000; }).length;
     add('CONCENTRAÇÃO POR EMISSOR E COBERTURA DO FGC', lemis.length + ' emissores na carteira, o maior com ' + dgPct(tot > 0 && lemis[0] ? lemis[0].v / tot * 100 : 0, 1) + ' do patrimônio. ' + (acimaN ? acimaN + (acimaN === 1 ? ' emissor bancário' : ' emissores bancários') + ' acima do teto do FGC.' : 'Nenhuma emissão bancária acima do teto do FGC.'),
       '<div class="duas"><div>' + dgSecao('Top emissores e conglomerados') + dgBarras(lemis.map(function (e) { return { r: e.r, v: e.v }; }), tot, 11) + '</div><div>' + dgSecao('Emissões bancárias e FGC') + tf + '</div></div>', 'ações e ativos listados.');
@@ -18758,6 +18770,19 @@ function abrirDiagnostico(jaConsultou) {
   });
   contar();
 }
+// reduz o conteúdo das páginas que passariam do rodapé, conforme a quantidade de itens da carteira
+function dgAjustar(doc) {
+  Array.prototype.forEach.call(doc.querySelectorAll('.slide'), function (s) {
+    var corpo = s.querySelector('.corpo'), pe = s.querySelector('.seguinte') || s.querySelector('.rodape');
+    if (!corpo || !pe) return;
+    for (var z = 1; z >= 0.6; z -= 0.025) {
+      corpo.style.zoom = z === 1 ? '' : z.toFixed(3);
+      var fundo = 0;
+      Array.prototype.forEach.call(corpo.querySelectorAll('*'), function (e) { var b = e.getBoundingClientRect(); if (b.width && b.height && !(e.ownerSVGElement)) fundo = Math.max(fundo, b.bottom); });
+      if (fundo <= pe.getBoundingClientRect().top - 2) break;
+    }
+  });
+}
 function gerarDiagnostico(d, lista, titulo) {
   titulo = titulo || 'Diagnóstico de carteira';
   var w = window.open('', '_blank');
@@ -18768,6 +18793,7 @@ function gerarDiagnostico(d, lista, titulo) {
     '<style>' + dgCss() + '</' + 'style></head><body>' +
     '<div class="barra-tela"><span>' + esc(titulo) + ' · ' + n + ' páginas. Na janela de impressão, escolha <b>Salvar como PDF</b>, orientação <b>paisagem</b>, margens <b>nenhuma</b> e ative <b>Gráficos de segundo plano</b>.</span><button type="button" onclick="window.print()">Imprimir / Salvar como PDF</button></div>' + corpo + '</body></html>';
   w.document.open(); w.document.write(html); w.document.close();
+  try { dgAjustar(w.document); } catch (e) {}
   setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 1500);
   return true;
 }
@@ -20799,10 +20825,29 @@ document.addEventListener('click', function (ev) {
 // ── Atualização mensal em massa: um relatório XPerformance por cliente, identificado pelo número da conta ──
 // Clientes cadastrados são atualizados e registrados no histórico; contas sem cadastro ficam pendentes até a criação do cliente.
 var MASSA = { linhas: [], fundos: [], msg: '', rodando: false, clientes: [] };
-function massaPendentes() { try { return JSON.parse(localStorage.getItem('cons_pendentes') || '[]') || []; } catch (e) { return []; } }
+// as pendências ficam no IndexedDB do navegador: um lote mensal não cabe no limite do localStorage
+function massaBanco(modo, fn) {
+  return new Promise(function (res, rej) {
+    var ab = indexedDB.open('fi_consolidacao', 1);
+    ab.onupgradeneeded = function () { ab.result.createObjectStore('kv'); };
+    ab.onerror = function () { rej(ab.error); };
+    ab.onsuccess = function () {
+      var db = ab.result, tx = db.transaction('kv', modo), req = fn(tx.objectStore('kv'));
+      tx.oncomplete = function () { db.close(); res(req.result); };
+      tx.onerror = tx.onabort = function () { db.close(); rej(tx.error); };
+    };
+  });
+}
+function massaPendentes() {
+  return massaBanco('readonly', function (st) { return st.get('pendentes'); }).then(function (v) {
+    if (v) return v;
+    try { return JSON.parse(localStorage.getItem('cons_pendentes') || '[]') || []; } catch (e) { return []; }
+  }).catch(function () { return MASSA.pend || []; });
+}
 function massaGuardarPendentes(lista) {
   MASSA.pend = lista;
-  try { localStorage.setItem('cons_pendentes', JSON.stringify(lista)); } catch (e) { MASSA.msg = 'Não foi possível guardar as pendências neste navegador; crie os clientes antes de fechar a janela.'; }
+  massaBanco('readwrite', function (st) { return st.put(lista, 'pendentes'); }).then(function () { try { localStorage.removeItem('cons_pendentes'); } catch (e) {} })
+    .catch(function () { MASSA.msg = 'Não foi possível guardar as pendências neste navegador; crie os clientes antes de fechar a janela.'; massaRender(); });
 }
 function massaContaDoNome(n) { var m = /^\\s*([0-9]{5,})\\s*[|]/.exec(n || ''); return m ? m[1] : ''; }
 function massaNomeDoArquivo(arq) { var m = /XPerformance\\s*-\\s*[0-9]+\\s+(.+?)\\s*-\\s*Ref/i.exec(arq || ''); return m ? m[1].trim() : ''; }
@@ -20856,7 +20901,40 @@ function massaCarregarContas() {
     return mapa;
   });
 }
+// "RENDIMENTO FUNDO FECHADO BALCÃO <nome abreviado>": valor recebido dividido pela quantidade de cotas, por fundo e mês
+function massaRendimentos(itens) {
+  var res = {};
+  itens.forEach(function (it) {
+    var pos = {}, soma1 = {};
+    (it.D.posicoes || []).forEach(function (p) { if (p.qtd > 0 && /^(fii_nl|fundo|etf)$/.test(p.tipo || '')) pos[p.nome] = (pos[p.nome] || 0) + p.qtd; });
+    (it.D.movs || []).forEach(function (m) {
+      var x = /^RENDIMENTOS? FUNDO FECHADO BALC[ÃA]O (.+)$/i.exec(m.hist || '');
+      if (!x || !(m.valor > 0)) return;
+      var curto = compacto(x[1]), achados = Object.keys(pos).filter(function (n) { return compacto(n).indexOf(curto) === 0; });
+      if (achados.length !== 1) return;
+      var mes = String(m.data).split('/').reverse().slice(0, 2).join('-'), k = achados[0] + '|' + mes;
+      soma1[k] = (soma1[k] || 0) + m.valor;
+    });
+    Object.keys(soma1).forEach(function (k) { var i = k.lastIndexOf('|'), n = k.slice(0, i); (res[n] = res[n] || []).push({ mes: k.slice(i + 1), valor: soma1[k] / pos[n] }); });
+  });
+  return res;
+}
+// valor mais frequente entre os clientes que receberam no mês
+function massaSugestao(f, mes) {
+  var v = (f.porCota && f.porCota[mes]) || [];
+  if (!v.length) return null;
+  var cont = {}, melhor = null;
+  v.forEach(function (x) { var k = (Math.round(x * 10000) / 10000).toFixed(4); cont[k] = (cont[k] || 0) + 1; if (melhor === null || cont[k] > cont[melhor]) melhor = k; });
+  return { valor: Number(melhor), iguais: cont[melhor], total: v.length };
+}
+function massaMesDosRelatorios() {
+  var cont = {};
+  MASSA.fundos.forEach(function (f) { Object.keys(f.porCota || {}).forEach(function (m) { cont[m] = (cont[m] || 0) + f.porCota[m].length; }); });
+  return Object.keys(cont).sort(function (a, b) { return cont[b] - cont[a]; })[0] || massaMesAnterior();
+}
+function massaNumero(v) { return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false }); }
 function massaFundos(itens) {
+  MASSA.divs = massaRendimentos(itens);
   var K = indFerramentas(), nomes = {};
   itens.forEach(function (it) { (it.D.posicoes || []).forEach(function (p) { if (p.tipo === 'fii_nl' || p.tipo === 'fundo' || p.tipo === 'etf') nomes[p.nome] = 1; }); });
   var lista = Object.keys(nomes);
@@ -20865,7 +20943,12 @@ function massaFundos(itens) {
   return K.fundosFechados(lista).then(function (res) {
     var vistos = {};
     MASSA.fundos.forEach(function (f) { vistos[f.id] = 1; });
-    (res || []).forEach(function (f) { if (f && f.id && !vistos[f.id]) { vistos[f.id] = 1; MASSA.fundos.push(f); } });
+    (res || []).forEach(function (f, i) {
+      if (!f || !f.id) return;
+      if (!vistos[f.id]) { vistos[f.id] = f; f.porCota = {}; MASSA.fundos.push(f); }
+      var alvo = vistos[f.id] === 1 ? MASSA.fundos.filter(function (x) { return x.id === f.id; })[0] : vistos[f.id];
+      (MASSA.divs[lista[i]] || []).forEach(function (r) { alvo.porCota = alvo.porCota || {}; (alvo.porCota[r.mes] = alvo.porCota[r.mes] || []).push(r.valor); });
+    });
     MASSA.fundos.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
   }).catch(function () {});
 }
@@ -20886,32 +20969,46 @@ function massaRender() {
       pend.map(function (p, i) { return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(p.conta) + '</td><td class="e"><input type="text" class="in-crit" data-massa-nome="' + esc(p.conta) + '" value="' + esc(p.nome) + '" placeholder="Nome completo" autocomplete="off"></td><td class="e"><select data-massa-vinc="' + esc(p.conta) + '"><option value="">— criar novo —</option>' + livres.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.nome) + '</option>'; }).join('') + '</select></td><td>' + esc(p.D.cab.data) + '</td><td>' + fmtBRL(p.D.kpi.patrimonio || 0) + '</td><td><button type="button" class="btn btn-peq" data-massa-criar="' + esc(p.conta) + '"' + (MASSA.rodando ? ' disabled' : '') + '>Criar cliente</button> <button type="button" class="rm" data-massa-descartar="' + esc(p.conta) + '" title="Retirar das pendências">×</button></td></tr>'; }).join('') + '</tbody></table></div>';
   }
   if (MASSA.fundos.length) {
-    var mes = massaMesAnterior();
-    h += '<div class="tit-sec" style="margin-top:18px;">Dividendos dos fundos fechados</div><p class="card-sub">Informe o valor pago por cota no mês. O valor fica gravado no cadastro dos fundos e passa a valer para todos os clientes. Campos em branco não alteram o cadastro.</p>' +
+    var mes = MASSA.mes || massaMesDosRelatorios();
+    h += '<div class="tit-sec" style="margin-top:18px;">Dividendos dos fundos fechados</div><p class="card-sub">Os valores preenchidos foram calculados pelos rendimentos que constam nos relatórios enviados (valor recebido dividido pela quantidade de cotas). Confira, ajuste se necessário e salve. Os valores ficam gravados no cadastro dos fundos e passam a valer para todos os clientes. Campos em branco não alteram o cadastro.</p>' +
       '<div class="barra-sl"><span class="rot-sl">Mês do pagamento</span><input type="month" id="massa-mes" class="in-crit" style="min-width:0" value="' + mes + '"></div><div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Fundo</th><th class="e">Último registro</th><th>Novo dividendo por cota (R$)</th></tr></thead><tbody>' +
       MASSA.fundos.map(function (f, i) {
         var ev = ffUltimoEvento(f), txt = ev ? String(ev.data).split('-').reverse().join('/') + ' · ' + fmtBRL(Number(ev.valorCota)) : 'sem registro';
-        return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(f.nome) + '</td><td class="e">' + esc(txt) + '</td><td><input type="text" class="in-crit" style="min-width:0;width:130px;text-align:right" data-massa-div="' + esc(f.id) + '" inputmode="decimal" autocomplete="off" placeholder="0,00"></td></tr>';
+        return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(f.nome) + '</td><td class="e">' + esc(txt) + '</td><td>' + (function () { var sg = massaSugestao(f, mes); return (sg ? '<small style="color:var(--ink-soft);margin-right:8px;">' + sg.iguais + ' de ' + sg.total + (sg.total === 1 ? ' cliente' : ' clientes') + '</small>' : '') + '<input type="text" class="in-crit" style="min-width:0;width:130px;text-align:right" data-massa-div="' + esc(f.id) + '" inputmode="decimal" autocomplete="off" placeholder="0,00" value="' + (sg ? massaNumero(sg.valor) : '') + '">'; })() + '</td></tr>';
       }).join('') + '</tbody></table></div><div class="barra-sl" style="margin-top:10px;"><button type="button" class="btn btn-peq btn-primary" data-massa-salvar-div="1">Salvar dividendos</button><span id="massa-div-msg" style="font-size:12.5px;"></span></div>';
   }
   cx.innerHTML = h + '</div>';
+}
+// arquivos ZIP: considera os PDFs que estão dentro de cada um
+function massaExpandir(arqs) {
+  return Promise.all(arqs.map(function (a) {
+    if (!/[.]zip$/i.test(a.name)) return [a];
+    if (!window.JSZip) { MASSA.linhas.push({ arq: a.name, erro: true, situacao: 'Ignorado: não foi possível abrir o ZIP; extraia o PDF e envie novamente.' }); return []; }
+    return JSZip.loadAsync(a).then(function (z) {
+      var nomes = Object.keys(z.files).filter(function (n) { return /[.]pdf$/i.test(n) && !z.files[n].dir; });
+      if (!nomes.length) MASSA.linhas.push({ arq: a.name, erro: true, situacao: 'Ignorado: o ZIP não contém PDF.' });
+      return Promise.all(nomes.map(function (n) { return z.files[n].async('blob').then(function (b) { return new File([b], n.split('/').pop(), { type: 'application/pdf' }); }); }));
+    }).catch(function () { MASSA.linhas.push({ arq: a.name, erro: true, situacao: 'Ignorado: não foi possível abrir o ZIP.' }); return []; });
+  })).then(function (grupos) { return [].concat.apply([], grupos); });
 }
 function processarMassa(lista) {
   var arqs = Array.prototype.slice.call(lista || []);
   if (!arqs.length || MASSA.rodando) return;
   if (!logado || !sb) { MASSA.msg = 'Entre no site com a sua conta para usar a atualização em massa.'; massaRender(); return; }
-  MASSA.rodando = true; MASSA.linhas = []; MASSA.fundos = []; MASSA.pend = massaPendentes();
+  MASSA.rodando = true; MASSA.linhas = []; MASSA.fundos = []; MASSA.mes = ''; MASSA.pend = MASSA.pend || [];
   MASSA.msg = 'Lendo ' + arqs.length + (arqs.length > 1 ? ' arquivos...' : ' arquivo...'); massaRender();
   var pendente = null;
   if (tGravar && D && R && CLI.id) { clearTimeout(tGravar); tGravar = null; pendente = gravarConsolidacao(); }
   var lidos = [];
-  Promise.resolve(pendente).then(function () {
+  Promise.resolve(pendente).then(massaPendentes).then(function (guardadas) { MASSA.pend = guardadas; return massaExpandir(arqs); }).then(function (pdfs) {
+    arqs = pdfs;
     return arqs.reduce(function (cadeia, a, i) {
       return cadeia.then(function () {
         MASSA.msg = 'Lendo arquivo ' + (i + 1) + ' de ' + arqs.length + '...'; massaRender();
         return identificarArquivo(a).then(function (f) {
           if (f.tipo !== 'xperf' || !f.rel.cab || !f.rel.cab.conta) { MASSA.linhas.push({ arq: a.name, erro: true, situacao: 'Ignorado: não é um relatório XPerformance com número de conta.' }); return; }
           var rel = f.rel;
+          if (semDetalhe(rel)) { MASSA.linhas.push({ arq: a.name, conta: rel.cab.conta, erro: true, situacao: 'Ignorado: o relatório não traz a posição detalhada dos ativos; gere-o novamente.' }); return; }
           rel.inst = f.inst || INST_PADRAO; rel.instAuto = !!f.inst; rel.arquivo = f.arq; rel.rotulo = f.rotulo; rel.origem = rel.origem || f.rotulo;
           lidos.push({ arq: a.name, conta: rel.cab.conta, D: rel });
         }).catch(function () { MASSA.linhas.push({ arq: a.name, erro: true, situacao: 'Ignorado: não foi possível ler o arquivo.' }); });
@@ -20973,6 +21070,7 @@ function massaCriar(conta) {
     carregarClientes(); carregarSalvas();
   }).catch(function (e) { MASSA.rodando = false; massaRender(); alert('Não foi possível concluir o cadastro: ' + (e && e.message ? e.message : e)); });
 }
+document.addEventListener('change', function (ev) { var t = ev.target; if (t && t.id === 'massa-mes') { MASSA.mes = t.value; massaRender(); } });
 function massaSalvarDividendos() {
   var campoMes = document.getElementById('massa-mes'), msg = document.getElementById('massa-div-msg'), mes = campoMes ? campoMes.value : '';
   function dizer(t, erro) { if (msg) { msg.textContent = t; msg.style.color = erro ? 'var(--red)' : 'var(--green)'; } }
@@ -21020,9 +21118,11 @@ document.addEventListener('click', function (ev) {
 });
 // pendências de envios anteriores continuam visíveis ao reabrir a ferramenta
 function massaIniciar() {
-  MASSA.pend = massaPendentes();
-  if (!MASSA.pend.length || !logado || !sb) return;
-  massaCarregarContas().then(function () { MASSA.msg = 'Há contas de envios anteriores aguardando cadastro.'; massaRender(); }).catch(function () {});
+  if (!logado || !sb) return;
+  massaPendentes().then(function (lista) {
+    MASSA.pend = lista;
+    if (lista.length) return massaCarregarContas().then(function () { MASSA.msg = 'Há contas de envios anteriores aguardando cadastro.'; massaRender(); });
+  }).catch(function () {});
 }
 // Ações (com ETFs e BDRs) e fundos imobiliários são apresentados em telas separadas
 function rvTela(fiis) {
