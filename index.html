@@ -10809,7 +10809,7 @@ tbody tr:hover td{background:var(--bg-soft);}
       <input type="text" id="cliente-novo-nome" placeholder="Nome do cliente" autocomplete="off">
       <input type="tel" id="cliente-novo-celular" placeholder="Celular (opcional)" autocomplete="off" maxlength="16">
       <input type="email" id="cliente-novo-email" placeholder="E-mail (opcional)" autocomplete="off">
-      <select id="cliente-novo-curva" title="Curva de relacionamento"><option value="">Curva de relacionamento</option><option value="A">Curva A</option><option value="B">Curva B</option><option value="C">Curva C</option></select>
+      <select id="cliente-novo-curva" title="Curva de relacionamento"><option value="">Curva de relacionamento</option><option value="A">Curva A</option><option value="B">Curva B</option><option value="C">Curva C</option><option value="D">Curva D</option></select>
       <button type="button" class="btn" id="btn-adicionar">Adicionar</button>
       <button type="button" class="btn btn-outline" id="btn-cancelar" hidden>Cancelar</button>
     </div>
@@ -10854,7 +10854,7 @@ function mascaraCelular(v) {
   return '(' + d.slice(0, 2) + ') ' + d.slice(2, corte) + (d.length > corte ? '-' + d.slice(corte) : '');
 }
 function opcoesCurva(atual) {
-  return ['', 'A', 'B', 'C'].map(function(v) { return '<option value="' + v + '"' + ((atual || '') === v ? ' selected' : '') + '>' + (v || '—') + '</option>'; }).join('');
+  return ['', 'A', 'B', 'C', 'D'].map(function(v) { return '<option value="' + v + '"' + ((atual || '') === v ? ' selected' : '') + '>' + (v || '—') + '</option>'; }).join('');
 }
 // o mesmo formulário do topo serve para adicionar e para editar
 function editarCliente(c) {
