@@ -17731,6 +17731,7 @@ function processarArquivos(lista, modo) {
     document.getElementById('painel').hidden = false;
     render();
     agendarGravacao();
+    dividendosDaCarteira();
     dizer('✓ ' + r.lidos.length + (r.lidos.length > 1 ? ' arquivos lidos' : ' arquivo lido') + ' — ' + r.lidos.map(function (x) { return x.arq + ' → ' + x.inst; }).join(' · ') + '.' + (r.erros.length ? ' Atenção: ' + r.erros.join(' ') : ''), r.erros.length > 0);
   });
 }
@@ -21055,6 +21056,53 @@ function massaFundos(itens) {
       (MASSA.divs[lista[i]] || []).forEach(function (r) { alvo.porCota = alvo.porCota || {}; (alvo.porCota[r.mes] = alvo.porCota[r.mes] || []).push(r.valor); });
     });
     MASSA.fundos.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+    return dividendosAutomaticos(MASSA.fundos).then(function (n) {
+      MASSA.gravados = n;
+      if (n && K.limparFundos) K.limparFundos();
+    });
+  }).catch(function () {});
+}
+// grava sem confirmação os meses ainda sem registro; valor já cadastrado nunca é substituído
+function dividendosAutomaticos(fundos) {
+  if (!ehMaster || !sb) return Promise.resolve(0);
+  return Promise.all(fundos.map(function (f) {
+    var ev = (f.ultimosEventos || []).slice(), novo = false;
+    Object.keys(f.porCota || {}).forEach(function (mes) {
+      if (ev.some(function (e) { return e.data === mes; })) return;
+      var s = massaSugestao(f, mes);
+      // sem maioria entre os relatórios, o valor fica para conferência manual
+      if (!s || s.iguais * 2 <= s.total || !(s.valor > 0 && s.valor < 1000)) return;
+      ev.push({ data: mes, valorCota: s.valor }); novo = true;
+    });
+    if (!novo) return false;
+    ev.sort(function (a, b) { return String(a.data).localeCompare(String(b.data)); });
+    return sb.from('fundos_cetipados').update({ ultimos_eventos: JSON.stringify(ev) }).eq('id', f.id).select('id').then(function (r) {
+      var ok = !r.error && r.data && r.data.length;
+      if (ok) f.ultimosEventos = ev;
+      return !!ok;
+    });
+  })).then(function (rs) { return rs.filter(Boolean).length; });
+}
+// o mesmo para o envio de um relatório avulso
+function dividendosDaCarteira() {
+  var K = indFerramentas();
+  if (!ehMaster || !D || !K || !K.fundosFechados) return;
+  var divs = massaRendimentos([{ D: D }]), lista = Object.keys(divs);
+  if (!lista.length) return;
+  if (K.limparFundos) K.limparFundos();
+  K.fundosFechados(lista).then(function (res) {
+    var porId = {};
+    (res || []).forEach(function (f, i) {
+      if (!f || !f.id) return;
+      var alvo = porId[f.id] || (porId[f.id] = f);
+      alvo.porCota = alvo.porCota || {};
+      divs[lista[i]].forEach(function (r) { (alvo.porCota[r.mes] = alvo.porCota[r.mes] || []).push(r.valor); });
+    });
+    return dividendosAutomaticos(Object.keys(porId).map(function (k) { return porId[k]; }));
+  }).then(function (n) {
+    if (!n) return;
+    if (K.limparFundos) K.limparFundos();
+    FF.chave = ''; ffIniciar(); render();
   }).catch(function () {});
 }
 function massaRender() {
@@ -21075,12 +21123,12 @@ function massaRender() {
   }
   if (MASSA.fundos.length) {
     var mes = MASSA.mes || massaMesDosRelatorios();
-    h += '<div class="tit-sec" style="margin-top:18px;">Dividendos dos fundos fechados</div><p class="card-sub">Os valores preenchidos foram calculados pelos rendimentos que constam nos relatórios enviados (valor recebido dividido pela quantidade de cotas). Confira, ajuste se necessário e salve. Os valores ficam gravados no cadastro dos fundos e passam a valer para todos os clientes. Campos em branco não alteram o cadastro.</p>' +
+    h += '<div class="tit-sec" style="margin-top:18px;">Dividendos dos fundos fechados</div><p class="card-sub">' + (MASSA.gravados ? '<b>' + MASSA.gravados + (MASSA.gravados === 1 ? ' fundo atualizado' : ' fundos atualizados') + ' automaticamente.</b> ' : '') + 'Os valores são calculados pelos rendimentos que constam nos relatórios (valor recebido dividido pela quantidade de cotas) e gravados nos meses ainda sem registro. Para corrigir algum, altere o campo e salve. Os valores ficam gravados no cadastro dos fundos e passam a valer para todos os clientes. Campos em branco não alteram o cadastro.</p>' +
       '<div class="barra-sl"><span class="rot-sl">Mês do pagamento</span><input type="month" id="massa-mes" class="in-crit" style="min-width:0" value="' + mes + '"></div><div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Fundo</th><th class="e">Último registro</th><th>Novo dividendo por cota (R$)</th></tr></thead><tbody>' +
       MASSA.fundos.map(function (f, i) {
         var ev = ffUltimoEvento(f), txt = ev ? String(ev.data).split('-').reverse().join('/') + ' · ' + fmtBRL(Number(ev.valorCota)) : 'sem registro';
         return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(f.nome) + '</td><td class="e">' + esc(txt) + '</td><td>' + (function () { var sg = massaSugestao(f, mes); return (sg ? '<small style="color:var(--ink-soft);margin-right:8px;">' + sg.iguais + ' de ' + sg.total + (sg.total === 1 ? ' cliente' : ' clientes') + '</small>' : '') + '<input type="text" class="in-crit" style="min-width:0;width:130px;text-align:right" data-massa-div="' + esc(f.id) + '" inputmode="decimal" autocomplete="off" placeholder="0,00" value="' + (sg ? massaNumero(sg.valor) : '') + '">'; })() + '</td></tr>';
-      }).join('') + '</tbody></table></div><div class="barra-sl" style="margin-top:10px;"><button type="button" class="btn btn-peq btn-primary" data-massa-salvar-div="1">Salvar dividendos</button><span id="massa-div-msg" style="font-size:12.5px;"></span></div>';
+      }).join('') + '</tbody></table></div><div class="barra-sl" style="margin-top:10px;"><button type="button" class="btn btn-peq btn-primary" data-massa-salvar-div="1">Salvar correções</button><span id="massa-div-msg" style="font-size:12.5px;"></span></div>';
   }
   cx.innerHTML = h + '</div>';
 }
