@@ -19370,7 +19370,7 @@ if (window.setInterval) window.setInterval(function () { if (D && R && D.cotacoe
 // ── Estado, filtros cruzados e dimensões ──
 // Cada dimensão pode ter vários valores selecionados (união dentro da dimensão, interseção entre dimensões).
 // Os gráficos de uma dimensão mostram o cruzamento das DEMAIS dimensões e destacam os valores selecionados.
-var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['rvsite', 'Ações e FIIs'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito'], ['fechados', 'Fundos fechados'], ['sucessao', 'Sucessão']];
+var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['rvacoes', 'Ações'], ['rvsite', 'FIIs'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito'], ['fechados', 'Fundos fechados'], ['sucessao', 'Sucessão']];
 var ABAS_DEF = ABAS.slice();
 function salvarOrdemAbas() { try { localStorage.setItem('cons_ordem_abas', JSON.stringify(ABAS.map(function (a) { return a[0]; }))); } catch (e) {} }
 function aplicarOrdemAbas(ord) {
@@ -20561,7 +20561,7 @@ function carregarAnaliseAtivos(forcar) {
   if (!fila.length) return;
   AN.carregando = true; AN.feitos = 0; AN.total = fila.length;
   function redesenhar() {
-    if (ST.aba !== 'analise' && ST.aba !== 'rv' && ST.aba !== 'rvsite') return;
+    if (ST.aba !== 'analise' && ST.aba !== 'rv' && ST.aba !== 'rvsite' && ST.aba !== 'rvacoes') return;
     var f = document.activeElement;
     if (f && f.getAttribute && (f.getAttribute('data-teto') || f.getAttribute('data-pm'))) { setTimeout(redesenhar, 1500); return; }
     render();
@@ -21024,39 +21024,44 @@ function massaIniciar() {
   if (!MASSA.pend.length || !logado || !sb) return;
   massaCarregarContas().then(function () { MASSA.msg = 'Há contas de envios anteriores aguardando cadastro.'; massaRender(); }).catch(function () {});
 }
-PAGINAS.rvsite = function () {
+// Ações (com ETFs e BDRs) e fundos imobiliários são apresentados em telas separadas
+function rvTela(fiis) {
   var ativos = ativosAnalise();
   if (!ativos.length) return '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
   if (!ST.imprimir && !AN.carregando && ativos.some(function (a) { return !AN.tentados[a.ticker]; })) setTimeout(carregarAnaliseAtivos, 0);
-  var q = compacto(ST.busca), todas = rvLinhas(), ls = todas;
+  var q = compacto(ST.busca), todas = rvLinhas().filter(function (l) { return !!l.fii === fiis; }), ls = todas;
+  if (!todas.length) return '<p class="vazio">' + (fiis ? 'Nenhum fundo imobiliário na carteira.' : 'Nenhuma ação, ETF ou BDR na carteira.') + '</p>';
   if (q) ls = ls.filter(function (l) { return compacto(l.a.ticker).indexOf(q) !== -1 || compacto(l.d.segmento || '').indexOf(q) !== -1 || compacto(l.d.tipoFundo || '').indexOf(q) !== -1; });
   var tot = soma(todas, function (l) { return l.a.saldo; }), prov = soma(todas, function (l) { return l.prov || 0; });
   var comPM = todas.filter(function (l) { return l.ganho !== null; }), ganho = soma(comPM, function (l) { return l.ganho; }), custo = soma(comPM, function (l) { return l.custo; }), provPM = soma(comPM, function (l) { return l.prov || 0; });
   function yTipo(txt) { var a = todas.filter(function (l) { return l.fii && compacto(l.d.tipoFundo || '').indexOf(txt) !== -1; }), v = soma(a, function (l) { return l.a.saldo; }); return v > 0 ? soma(a, function (l) { return l.prov || 0; }) / v * 100 : null; }
   var yP = yTipo('papel'), yT = yTipo('tijolo'), up = mediaPonderada(todas, function (l) { return !l.fii && l.d.classe === 'acao' ? l.upside : null; });
   function card(rot, val, verde, cor, pct) { return '<div class="ff-card' + (verde ? ' verde' : '') + '"><span class="ff-rot">' + rot + '</span><span class="ff-val' + (verde ? ' v' : (cor ? ' ' + cor : '')) + '">' + val + '</span>' + (pct ? '<span class="ff-pct ' + cor + '">' + pct + '</span>' : '') + '</div>'; }
-  var cards = '<div class="ff-cards auto">' + card('Total em renda variável', fmtBRL(tot)) + card('Quantidade de ativos', String(todas.length)) +
+  var cards = '<div class="ff-cards auto">' + card(fiis ? 'Total em fundos imobiliários' : 'Total em ações, ETFs e BDRs', fmtBRL(tot)) + card('Quantidade de ativos', String(todas.length)) +
     card('Variação total (R$)', comPM.length ? ffSinal(ganho) : '—', false, comPM.length ? (ganho >= 0 ? 'v' : 'r') : '', comPM.length && custo > 0 ? (ganho >= 0 ? '+' : '-') + fmtP(Math.abs(ganho / custo * 100)) : '') +
     card('Total de dividendos a pagar', prov > 0 ? fmtBRL(prov) : '—', true) +
     card('Yield da carteira (mês)', prov > 0 && tot > 0 ? fmtP(prov / tot * 100, 2) : '—', true) +
     card('Yield on cost (mês)', provPM > 0 && custo > 0 ? fmtP(provPM / custo * 100, 2) : '—', true) +
     (yP !== null ? card('Yield papel (mês)', fmtP(yP, 2), true) : '') + (yT !== null ? card('Yield tijolo (mês)', fmtP(yT, 2), true) : '') +
     (up !== null ? card('Potencial de upside (XP)', fmtPs(up, 2), false) : '') + '</div>';
-  var cab = ['Ativo', 'Segmento', 'Tipo de FII', 'Quantidade', 'Preço médio', 'Cotação atual', 'Valor total', 'Variação', 'P/L', 'P/VP', 'Dividend Yield (12m)', 'ROE', 'Próximos proventos', 'Total de proventos', 'Preço Alvo (XP)', 'Upside (XP)', 'Valor de mercado', 'Liquidez diária', 'Vacância média'].map(function (t) { return '<th>' + t + '</th>'; }).join('');
+  var so = fiis ? ['P/L', 'ROE', 'Preço Alvo (XP)', 'Upside (XP)'] : ['Tipo de FII', 'Vacância média'];   // colunas que não se aplicam à classe
+  var cab = ['Ativo', 'Segmento', 'Tipo de FII', 'Quantidade', 'Preço médio', 'Cotação atual', 'Valor total', 'Variação', 'P/L', 'P/VP', 'Dividend Yield (12m)', 'ROE', 'Próximos proventos', 'Total de proventos', 'Preço Alvo (XP)', 'Upside (XP)', 'Valor de mercado', 'Liquidez diária', 'Vacância média'].filter(function (t) { return so.indexOf(t) === -1; }).map(function (t) { return '<th>' + t + '</th>'; }).join('');
   var linhas = ls.map(function (l) {
     var d = l.d, tk = l.a.ticker;
     var variacao = l.varPM !== null ? '<td class="' + (l.varPM >= 0 ? 'pos' : 'neg') + '">' + (l.varPM >= 0 ? '+' : '-') + celNum(Math.abs(l.varPM), 2, '%') + (l.ganho !== null ? '<span style="display:block;font-size:11.5px">' + ffSinal(l.ganho) + '</span>' : '') + '</td>' : (d.var === null || d.var === undefined ? '<td>—</td>' : '<td class="' + (d.var >= 0 ? 'pos' : 'neg') + '">' + (d.var >= 0 ? '+' : '-') + celNum(Math.abs(d.var), 2, '%') + ' <small>d</small></td>');
     var up2 = l.upside === null || l.upside === undefined ? '<td>—</td>' : '<td class="' + (l.upside >= 0 ? 'pos' : 'neg') + '">' + (l.upside >= 0 ? '+' : '-') + celNum(Math.abs(l.upside), 2, '%') + '</td>';
-    return '<tr><td class="n">' + esc(tk) + '</td><td>' + esc(d.segmento || (AN.tentados[tk] && !AN.carregando ? 'Não consultado' : '…')) + '</td><td>' + esc(l.fii ? (d.tipoFundo || '—') : '—') + '</td><td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + (l.pm ? fmtBRL(l.pm) : '—') + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td>' + variacao +
-      '<td>' + (l.fii ? '—' : celNum(d.pl, 2)) + '</td><td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + '</td><td>' + (l.fii ? '—' : celNum(d.roe, 2, '%')) + '</td><td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td><td>' + (l.anual ? fmtBRL(l.anual) : '—') + '</td><td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2 +
-      '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td><td>' + esc(l.fii ? (d.vacancia || '—') : '—') + '</td></tr>';
+    return '<tr><td class="n">' + esc(tk) + '</td><td>' + esc(d.segmento || (AN.tentados[tk] && !AN.carregando ? 'Não consultado' : '…')) + '</td>' + (fiis ? '<td>' + esc(d.tipoFundo || '—') + '</td>' : '') + '<td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + (l.pm ? fmtBRL(l.pm) : '—') + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td>' + variacao +
+      (fiis ? '' : '<td>' + celNum(d.pl, 2) + '</td>') + '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + '</td>' + (fiis ? '' : '<td>' + celNum(d.roe, 2, '%') + '</td>') + '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td><td>' + (l.anual ? fmtBRL(l.anual) : '—') + '</td>' + (fiis ? '' : '<td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2) +
+      '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td>' + (fiis ? '<td>' + esc(d.vacancia || '—') + '</td>' : '') + '</tr>';
   }).join('');
   var topo = '<div class="barra-sl"><button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
   var colar = MODO_CLIENTE ? '' : '<div class="ff-colar"><div class="ff-rot" style="margin-bottom:8px;">Preços médios por texto</div><textarea id="pm-texto" class="in-crit" rows="4" placeholder="Cole aqui as linhas da posição por ativo (código, quantidades, preço médio, rentabilidade, última cotação e posição)" style="width:100%;min-width:0;font-family:inherit;"></textarea><div class="barra-sl" style="margin:8px 0 0;"><button type="button" class="btn btn-peq" data-pm-colar="1">Importar preços médios</button><span id="pm-msg" class="resumo' + (PM_MSG && PM_MSG.erro ? ' neg' : '') + '" style="margin:0;">' + (PM_MSG ? esc(PM_MSG.t) : '') + '</span></div></div>';
-  return topo + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Ações e FIIs</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
+  return topo + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. † Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. d Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
 };
+PAGINAS.rvacoes = function () { return rvTela(false); };
+PAGINAS.rvsite = function () { return rvTela(true); };
 PAGINAS.rv = function () {
   carregarTetosRecom();
   var todos = R.itens.filter(ehRV), lista = filtrados(null).filter(ehRV), q = compacto(ST.busca);
@@ -21305,7 +21310,7 @@ function aplicarTesouro(itens, d) {
   });
 }
 function temTesouro() { return !!(R && (R.itens.some(ehTesouroPos) || tzLista(D).length)); }
-function abasVisiveis() { return ABAS.filter(function (a) { if (a[0] === 'rvsite') return !!R && ativosAnalise().length > 0; if (a[0] === 'fechados') { ffIniciar(); return FF.lista.length > 0; } if (a[0] === 'troca') return !!R && trPosicoes().length > 0; return a[0] !== 'tesouro' || temTesouro(); }); }
+function abasVisiveis() { return ABAS.filter(function (a) { if (a[0] === 'rvsite' || a[0] === 'rvacoes') return !!R && ativosAnalise().length > 0 && rvLinhas().some(function (l) { return !!l.fii === (a[0] === 'rvsite'); }); if (a[0] === 'fechados') { ffIniciar(); return FF.lista.length > 0; } if (a[0] === 'troca') return !!R && trPosicoes().length > 0; return a[0] !== 'tesouro' || temTesouro(); }); }
 function aplicarAcaoTesouro(alvo) {
   function ach(sel) { return alvo && alvo.closest ? alvo.closest(sel) : null; }
   var el;
@@ -22533,7 +22538,7 @@ function htmlFiltros() {
   return '<div class="filtros"><b>Filtros ativos</b>' + chips + '<span class="filtros-n">' + n + ' de ' + R.itens.length + ' posições</span><button type="button" class="btn btn-peq" data-limpar="1">Limpar filtros</button></div>';
 }
 // tópicos (grupos) e subtópicos das abas; a ordem dos subtópicos segue a ordem das abas (arrastável)
-var GRUPOS_ABAS = [['visao', 'Visão geral', ['geral', 'alertas']], ['desempenho', 'Desempenho', ['rentab', 'backtest']], ['carteira', 'Carteira', ['alocacao', 'inst', 'posicoes']], ['rvg', 'Renda variável', ['rv', 'rvsite', 'analise']], ['intlg', 'Internacional', ['intl']], ['rfg', 'Renda fixa', ['rf', 'tesouro', 'credito', 'troca']], ['ffg', 'Fundos fechados', ['fechados']], ['suc', 'Sucessão', ['sucessao']]];
+var GRUPOS_ABAS = [['visao', 'Visão geral', ['geral', 'alertas']], ['desempenho', 'Desempenho', ['rentab', 'backtest']], ['carteira', 'Carteira', ['alocacao', 'inst', 'posicoes']], ['rvg', 'Renda variável', ['rv', 'rvacoes', 'rvsite', 'analise']], ['intlg', 'Internacional', ['intl']], ['rfg', 'Renda fixa', ['rf', 'tesouro', 'credito', 'troca']], ['ffg', 'Fundos fechados', ['fechados']], ['suc', 'Sucessão', ['sucessao']]];
 var ULT_SUB = {};
 function gruposAbas() {
   var vis = abasVisiveis(), usados = {}, gs = [];
