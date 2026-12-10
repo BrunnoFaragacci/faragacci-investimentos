@@ -1,0 +1,106 @@
+const PAGINA = 'https://brunnofaragacci.github.io/faragacci-investimentos/whatsapp.html';
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+
+chrome.runtime.onMessage.addListener((pedido, remetente, responder) => {
+  if (!remetente.url || !remetente.url.startsWith(PAGINA)) return;
+  if (pedido.tipo === 'presente') { responder({ ok: true }); return; }
+  if (pedido.tipo !== 'enviar') return;
+  // impede que o Chrome suspenda a extensão no meio de um envio
+  const ativo = setInterval(() => chrome.runtime.getPlatformInfo(), 20000);
+  enviar(pedido)
+    .catch((e) => ({ ok: false, erro: String((e && e.message) || e) }))
+    .then((r) => { clearInterval(ativo); responder(r); });
+  return true;
+});
+
+async function enviar(p) {
+  if (!/^55\d{10,11}$/.test(p.telefone)) return { ok: false, semConta: true, erro: 'Número de celular inválido.' };
+  await dormir(Math.min(Math.max(p.espera || 0, 0), 120) * 1000);
+  const url = 'https://web.whatsapp.com/send?phone=' + p.telefone + '&text=' + encodeURIComponent(p.texto || '');
+  const aba = await abrir(url);
+  const [r] = await chrome.scripting.executeScript({ target: { tabId: aba }, world: 'MAIN', func: enviarNaPagina, args: [p.imagem || null, p.texto || ''] });
+  return (r && r.result) || { ok: false, erro: 'O WhatsApp Web não respondeu.' };
+}
+
+// reaproveita a aba do WhatsApp, porque o WhatsApp Web só funciona em uma por vez
+async function abrir(url) {
+  const abas = await chrome.tabs.query({ url: 'https://web.whatsapp.com/*' });
+  let id = abas.length ? abas[0].id : null;
+  if (id === null) id = (await chrome.windows.create({ url: 'about:blank', focused: true })).tabs[0].id;
+  await new Promise((ok, falha) => {
+    let iniciou = false;
+    const prazo = setTimeout(() => { chrome.tabs.onUpdated.removeListener(ouvir); falha(new Error('O WhatsApp Web demorou a carregar.')); }, 60000);
+    function ouvir(aba, mudou) {
+      if (aba !== id) return;
+      if (mudou.status === 'loading') iniciou = true;
+      if (mudou.status === 'complete' && iniciou) { clearTimeout(prazo); chrome.tabs.onUpdated.removeListener(ouvir); ok(); }
+    }
+    chrome.tabs.onUpdated.addListener(ouvir);
+    chrome.tabs.update(id, { url: url, active: true }).catch(falha);
+  });
+  return id;
+}
+
+// executada dentro da página do WhatsApp Web: precisa ser autossuficiente
+async function enviarNaPagina(imagem, texto) {
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function esperar(condicao, segundos) {
+    const fim = Date.now() + segundos * 1000;
+    while (Date.now() < fim) { const v = condicao(); if (v) return v; await dormir(400); }
+    return null;
+  }
+  const caixa = () => document.querySelector('#main footer div[contenteditable="true"]');
+  const invalido = () => Array.from(document.querySelectorAll('div[role="dialog"]')).some((d) => /inv[aá]lid/i.test(d.textContent));
+  function botaoEnviar() {
+    const achados = Array.from(document.querySelectorAll('[data-icon="send"], [data-icon="wds-ic-send-filled"], [aria-label="Enviar"], [aria-label="Send"]'))
+      .map((e) => e.closest('button, [role="button"]') || e)
+      .filter((e) => e.getClientRects().length);
+    return achados.find((e) => !e.closest('footer')) || achados[0] || null;
+  }
+  function colar(alvo, dados) {
+    alvo.focus();
+    alvo.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
+  }
+
+  if (!(await esperar(() => caixa() || invalido(), 90))) return { ok: false, erro: 'A conversa não abriu. Confirme se o WhatsApp Web está conectado.' };
+  if (invalido()) return { ok: false, semConta: true, erro: 'Número sem WhatsApp.' };
+  await dormir(1500);
+
+  let legenda = null;
+  if (imagem) {
+    const partes = imagem.split(',');
+    const tipo = partes[0].slice(5, partes[0].indexOf(';'));
+    const bytes = Uint8Array.from(atob(partes[1]), (c) => c.charCodeAt(0));
+    const dados = new DataTransfer();
+    dados.items.add(new File([bytes], 'imagem.' + (tipo === 'image/png' ? 'png' : 'jpg'), { type: tipo }));
+    const miniaturas = () => document.querySelectorAll('img[src^="blob:"]').length;
+    const antes = miniaturas();
+    colar(caixa(), dados);
+    if (!(await esperar(() => miniaturas() > antes, 30))) return { ok: false, erro: 'A imagem não foi anexada.' };
+    await dormir(1500);
+    legenda = Array.from(document.querySelectorAll('div[contenteditable="true"]'))
+      .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length) || null;
+    if (texto && !legenda) return { ok: false, erro: 'O campo de legenda da imagem não foi encontrado.' };
+    if (texto && !legenda.textContent.trim()) {
+      const t = new DataTransfer();
+      t.setData('text/plain', texto);
+      colar(legenda, t);
+      await dormir(700);
+      if (!legenda.textContent.trim()) return { ok: false, erro: 'Não foi possível escrever a legenda.' };
+    }
+  }
+
+  const botao = await esperar(botaoEnviar, 20);
+  if (!botao) return { ok: false, erro: 'O botão de enviar não foi encontrado.' };
+  botao.click();
+
+  const saiu = await esperar(() => {
+    if (imagem) return !document.querySelector('[data-icon="x-viewer"]') && (!legenda || !legenda.isConnected || !legenda.getClientRects().length);
+    return caixa() && !caixa().textContent.trim();
+  }, 30);
+  if (!saiu) return { ok: false, incerto: true, erro: 'Envio não confirmado: confira a conversa.' };
+  // aguarda o relógio de "enviando" sumir antes de abrir a próxima conversa
+  await dormir(2000);
+  const concluiu = await esperar(() => !document.querySelector('#main [data-icon="msg-time"]'), 60);
+  return concluiu ? { ok: true } : { ok: false, incerto: true, erro: 'A mensagem ficou pendente: confira a conexão.' };
+}

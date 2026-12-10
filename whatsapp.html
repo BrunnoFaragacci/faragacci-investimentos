@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Disparo no WhatsApp — Faragacci Investimentos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2/dist/umd/supabase.js" integrity="sha256-6MVI+htiTxo+/n5J4b2QjlkOKQoQWjglES7N1nZf0Xw=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--red:#DC2626;--green:#16A34A;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);}
+.nav{background:var(--bg);border-bottom:1px solid var(--line);padding:14px 24px;}
+.nav a{font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;}
+.container{max-width:960px;margin:0 auto;padding:28px 20px;}
+h1{font-size:24px;margin-bottom:6px;}
+h2{font-size:15px;margin-bottom:12px;}
+.sub{font-size:13px;color:var(--ink-soft);margin-bottom:20px;line-height:1.6;}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:20px;font-size:13.5px;line-height:1.6;}
+.card ol{padding-left:20px;}
+textarea,input[type=text],input[type=tel],select{font-family:inherit;font-size:13.5px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;}
+textarea{width:100%;min-height:140px;resize:vertical;}
+.linha{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px;}
+.btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid var(--ink);cursor:pointer;font-family:inherit;background:var(--ink);color:var(--bg);}
+.btn.claro{background:var(--bg);color:var(--ink);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+#previa-imagem{max-width:220px;max-height:220px;border-radius:8px;border:1px solid var(--line);display:block;margin-top:12px;}
+#previa{white-space:pre-wrap;background:var(--bg-soft);border-radius:8px;padding:12px 14px;margin-top:12px;}
+.lista{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:12px;}
+.lista label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);}
+.lista label span:nth-child(2){flex:1;}
+.lista small{color:var(--ink-soft);}
+.sem{opacity:.45;}
+.curvas label{display:inline-flex;gap:6px;align-items:center;margin-right:14px;}
+#registro div{padding:4px 0;border-bottom:1px solid var(--line);}
+.ruim{color:var(--red);}
+.bom{color:var(--green);}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<header class="nav"><a href="index.html">← Faragacci Investimentos</a></header>
+<div class="container">
+  <h1>Disparo no WhatsApp</h1>
+  <p class="sub">Escreva a mensagem, anexe uma imagem se quiser, escolha os clientes e confirme uma única vez. O envio é feito pelo seu WhatsApp Web, uma conversa por vez.</p>
+
+  <div class="card" id="aviso-login" hidden>Entre na sua conta na <a href="index.html">página inicial</a> e abra esta tela novamente.</div>
+
+  <div class="card" id="aviso-extensao" hidden>
+    <h2>Instale a extensão (somente na primeira vez)</h2>
+    <ol>
+      <li>No Chrome, abra o endereço <b>chrome://extensions</b>.</li>
+      <li>Ative o <b>Modo do desenvolvedor</b>, no canto superior direito.</li>
+      <li>Clique em <b>Carregar sem compactação</b> e selecione a pasta <b>extensao-whatsapp</b>, dentro da pasta do site no seu computador.</li>
+      <li>Recarregue esta página e deixe o WhatsApp Web conectado no mesmo Chrome.</li>
+    </ol>
+  </div>
+
+  <div id="tela" hidden>
+    <div class="card">
+      <h2>1. Mensagem</h2>
+      <textarea id="texto" placeholder="Olá <<nome>>, tudo bem?"></textarea>
+      <p class="sub" style="margin:6px 0 0;">Use &lt;&lt;nome&gt;&gt; para inserir o primeiro nome de cada cliente.</p>
+      <div class="linha">
+        <input type="file" id="imagem" accept="image/jpeg,image/png">
+        <button type="button" class="btn claro" id="tirar-imagem" hidden>Remover imagem</button>
+      </div>
+      <img id="previa-imagem" alt="Imagem anexada" hidden>
+      <div id="previa" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Clientes</h2>
+      <div class="curvas" id="curvas"></div>
+      <div class="linha">
+        <input type="text" id="busca" placeholder="Buscar por nome ou conta">
+        <button type="button" class="btn claro" id="marcar">Marcar os exibidos</button>
+        <button type="button" class="btn claro" id="desmarcar">Desmarcar todos</button>
+        <b id="contagem"></b>
+      </div>
+      <div class="lista" id="lista"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Teste e envio</h2>
+      <div class="linha" style="margin-top:0;">
+        <input type="tel" id="teste-numero" placeholder="Seu celular com DDD">
+        <button type="button" class="btn claro" id="testar">Enviar teste</button>
+      </div>
+      <div class="linha">
+        <label>Intervalo entre mensagens
+          <select id="intervalo"><option value="15">15 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select>
+        </label>
+        <button type="button" class="btn" id="disparar">Disparar</button>
+        <button type="button" class="btn claro" id="parar" hidden>Parar depois da atual</button>
+      </div>
+      <p class="sub" style="margin:12px 0 0;">O WhatsApp pode bloquear números que enviam muitas mensagens em sequência, sobretudo a quem não tem o seu contato salvo. Envie em lotes pequenos e apenas a quem espera o seu contato. Durante o envio, mantenha esta página aberta e não use a aba do WhatsApp Web.</p>
+      <p id="situacao" style="margin-top:12px;font-weight:600;"></p>
+      <div id="registro"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
+var clientes = [], marcados = {}, imagem = null, enviando = false, pararPedido = false;
+var $ = function (id) { return document.getElementById(id); };
+var CHAVE_ENVIOS = 'fi_whatsapp_envios';
+
+function criar(tag, texto, classe) {
+  var e = document.createElement(tag);
+  if (texto !== undefined) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+
+// ponte com a extensão
+var pendentes = {}, sequencia = 0;
+window.addEventListener('message', function (e) {
+  if (e.source !== window || !e.data || e.data.de !== 'fi-extensao') return;
+  var f = pendentes[e.data.id];
+  if (f) { delete pendentes[e.data.id]; f(e.data.r); }
+});
+function extensao(pedido, prazo) {
+  return new Promise(function (ok) {
+    var id = ++sequencia;
+    pendentes[id] = ok;
+    window.postMessage({ de: 'fi-pagina', id: id, pedido: pedido }, location.origin);
+    setTimeout(function () { if (pendentes[id]) { delete pendentes[id]; ok(null); } }, prazo);
+  });
+}
+
+function contaENome(c) {
+  var p = String(c.nome || '').split('|');
+  return p.length > 1 ? { conta: p[0].trim(), nome: p.slice(1).join('|').trim() } : { conta: '', nome: p[0].trim() };
+}
+function primeiroNome(c) {
+  var n = (contaENome(c).nome.split(' ')[0] || '').toLowerCase();
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+function telefone(v) {
+  var d = String(v || '').replace(/\D/g, '');
+  if (d.length === 10 || d.length === 11) d = '55' + d;
+  return /^55\d{10,11}$/.test(d) ? d : '';
+}
+function mensagemPara(c) { return $('texto').value.split('<<nome>>').join(primeiroNome(c)).trim(); }
+
+function exibidos() {
+  var termo = $('busca').value.trim().toLowerCase();
+  var curvas = Array.prototype.filter.call(document.querySelectorAll('#curvas input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
+  return clientes.filter(function (c) {
+    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || String(c.nome).toLowerCase().indexOf(termo) > -1);
+  });
+}
+function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular); }); }
+
+function desenharLista() {
+  var lista = $('lista');
+  lista.textContent = '';
+  exibidos().forEach(function (c) {
+    var tel = telefone(c.celular);
+    var linha = criar('label', undefined, tel ? '' : 'sem');
+    var caixa = criar('input');
+    caixa.type = 'checkbox'; caixa.checked = !!marcados[c.id]; caixa.disabled = !tel || enviando;
+    caixa.onchange = function () { marcados[c.id] = caixa.checked; contar(); };
+    var x = contaENome(c);
+    linha.appendChild(caixa);
+    linha.appendChild(criar('span', x.nome + (x.conta ? ' (' + x.conta + ')' : '')));
+    linha.appendChild(criar('small', (c.curva_relacionamento ? 'Curva ' + c.curva_relacionamento : 'Sem curva') + ' · ' + (tel ? c.celular : 'sem celular válido')));
+    lista.appendChild(linha);
+  });
+  contar();
+}
+function contar() { $('contagem').textContent = selecionados().length + ' selecionado(s)'; }
+
+function desenharPrevia() {
+  var texto = $('texto').value.trim();
+  var exemplo = selecionados()[0] || clientes[0];
+  $('previa').hidden = !texto || !exemplo;
+  if (texto && exemplo) $('previa').textContent = mensagemPara(exemplo);
+}
+
+function lerEnvios() { try { return JSON.parse(localStorage.getItem(CHAVE_ENVIOS)) || {}; } catch (e) { return {}; } }
+function assinatura() {
+  var s = $('texto').value.trim() + '|' + (imagem ? imagem.length + imagem.slice(-80) : ''), h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return 'm' + h;
+}
+
+function registrar(texto, classe) { $('registro').insertBefore(criar('div', texto, classe), $('registro').firstChild); }
+function travar(sim) {
+  enviando = sim;
+  ['texto', 'imagem', 'tirar-imagem', 'testar', 'disparar', 'marcar', 'desmarcar', 'intervalo'].forEach(function (id) { $(id).disabled = sim; });
+  $('parar').hidden = !sim;
+  desenharLista();
+}
+window.addEventListener('beforeunload', function (e) { if (enviando) { e.preventDefault(); e.returnValue = ''; } });
+
+async function testar() {
+  var tel = telefone($('teste-numero').value);
+  if (!tel) { alert('Informe um celular com DDD.'); return; }
+  if (!$('texto').value.trim() && !imagem) { alert('Escreva a mensagem ou anexe uma imagem.'); return; }
+  travar(true); $('parar').hidden = true;
+  $('situacao').textContent = 'Enviando o teste...';
+  var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara({ nome: 'Cliente' }), imagem: imagem, espera: 0 }, 300000);
+  travar(false);
+  $('situacao').textContent = r && r.ok ? 'Teste enviado. Confira a conversa no WhatsApp.' : 'O teste falhou: ' + ((r && r.erro) || 'a extensão não respondeu.');
+}
+
+async function disparar() {
+  if (!$('texto').value.trim() && !imagem) { alert('Escreva a mensagem ou anexe uma imagem.'); return; }
+  var chave = assinatura(), envios = lerEnvios(), feitos = envios[chave] || [];
+  var vistos = {}, fila = [];
+  selecionados().forEach(function (c) {
+    var tel = telefone(c.celular);
+    if (!vistos[tel] && feitos.indexOf(tel) === -1) { vistos[tel] = true; fila.push(c); }
+  });
+  var ignorados = selecionados().length - fila.length;
+  if (!fila.length) { alert(ignorados ? 'Todos os selecionados já receberam esta mensagem.' : 'Selecione ao menos um cliente.'); return; }
+  var pergunta = 'Enviar para ' + fila.length + ' cliente(s)' + (imagem ? ', com imagem' : '') + '?' +
+    (ignorados ? '\n' + ignorados + ' selecionado(s) serão ignorados (número repetido ou mensagem já recebida).' : '') +
+    '\n\nExemplo:\n' + mensagemPara(fila[0]);
+  if (!confirm(pergunta)) return;
+
+  pararPedido = false; travar(true); $('registro').textContent = '';
+  var enviados = 0, falhas = 0, seguidas = 0;
+  for (var i = 0; i < fila.length && !pararPedido; i++) {
+    var c = fila[i], tel = telefone(c.celular), nome = contaENome(c).nome;
+    $('situacao').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + ': ' + nome;
+    var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara(c), imagem: imagem, espera: i ? Number($('intervalo').value) : 0 }, 420000);
+    if (r && r.ok) {
+      enviados++; seguidas = 0;
+      feitos.push(tel); envios[chave] = feitos; localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios));
+      registrar(nome + ': enviado', 'bom');
+    } else {
+      falhas++;
+      if (!(r && r.semConta)) seguidas++;
+      registrar(nome + ': ' + ((r && r.erro) || 'a extensão não respondeu.'), 'ruim');
+      if (!r || seguidas >= 3) { registrar('Envio interrompido após falhas seguidas.', 'ruim'); break; }
+    }
+  }
+  travar(false);
+  $('situacao').textContent = 'Concluído: ' + enviados + ' enviado(s), ' + falhas + ' falha(s), ' + (fila.length - enviados - falhas) + ' não enviado(s).';
+}
+
+$('texto').oninput = desenharPrevia;
+$('busca').oninput = desenharLista;
+$('imagem').onchange = function () {
+  var arquivo = this.files[0];
+  if (!arquivo) return;
+  if (arquivo.size > 5 * 1024 * 1024) { alert('Use uma imagem de até 5 MB.'); this.value = ''; return; }
+  var leitor = new FileReader();
+  leitor.onload = function () { imagem = leitor.result; $('previa-imagem').src = imagem; $('previa-imagem').hidden = false; $('tirar-imagem').hidden = false; };
+  leitor.readAsDataURL(arquivo);
+};
+$('tirar-imagem').onclick = function () { imagem = null; $('imagem').value = ''; $('previa-imagem').hidden = true; this.hidden = true; };
+$('marcar').onclick = function () { exibidos().forEach(function (c) { if (telefone(c.celular)) marcados[c.id] = true; }); desenharLista(); desenharPrevia(); };
+$('desmarcar').onclick = function () { marcados = {}; desenharLista(); desenharPrevia(); };
+$('testar').onclick = testar;
+$('disparar').onclick = disparar;
+$('parar').onclick = function () { pararPedido = true; this.hidden = true; };
+
+(async function () {
+  var sessao = (await sb.auth.getSession()).data.session;
+  if (!sessao) { $('aviso-login').hidden = false; return; }
+  var res = await sb.from('clientes').select('id,nome,celular,curva_relacionamento').eq('user_id', sessao.user.id);
+  if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
+  clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });
+  ['A', 'B', 'C', 'D', ''].forEach(function (curva) {
+    var rotulo = criar('label'), caixa = criar('input');
+    caixa.type = 'checkbox'; caixa.value = curva; caixa.checked = true; caixa.onchange = desenharLista;
+    rotulo.appendChild(caixa);
+    rotulo.appendChild(document.createTextNode(curva ? 'Curva ' + curva : 'Sem curva'));
+    $('curvas').appendChild(rotulo);
+  });
+  $('tela').hidden = false;
+  desenharLista();
+  var presente = await extensao({ tipo: 'presente' }, 2000);
+  if (!presente || !presente.ok) {
+    $('aviso-extensao').hidden = false;
+    $('testar').disabled = true; $('disparar').disabled = true;
+  }
+})();
+</script>
+</body>
+</html>
