@@ -18,7 +18,7 @@ async function enviar(p) {
   await dormir(Math.min(Math.max(p.espera || 0, 0), 120) * 1000);
   const url = 'https://web.whatsapp.com/send?phone=' + p.telefone + '&text=' + encodeURIComponent(p.texto || '');
   const aba = await abrir(url);
-  const [r] = await chrome.scripting.executeScript({ target: { tabId: aba }, world: 'MAIN', func: enviarNaPagina, args: [p.imagem || null, p.texto || ''] });
+  const [r] = await chrome.scripting.executeScript({ target: { tabId: aba }, world: 'MAIN', func: enviarNaPagina, args: [p.arquivos || [], p.texto || ''] });
   return (r && r.result) || { ok: false, erro: 'O WhatsApp Web não respondeu.' };
 }
 
@@ -43,7 +43,7 @@ async function abrir(url) {
 }
 
 // executada dentro da página do WhatsApp Web: precisa ser autossuficiente
-async function enviarNaPagina(imagem, texto) {
+async function enviarNaPagina(arquivos, texto) {
   const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
   async function esperar(condicao, segundos) {
     const fim = Date.now() + segundos * 1000;
@@ -72,44 +72,52 @@ async function enviarNaPagina(imagem, texto) {
   if (texto) await esperar(() => caixa() && caixa().textContent.trim(), 15);
   await dormir(1500);
 
-  let legenda = null;
-  if (imagem) {
-    const partes = imagem.split(',');
-    const tipo = partes[0].slice(5, partes[0].indexOf(';'));
-    const bytes = Uint8Array.from(atob(partes[1]), (c) => c.charCodeAt(0));
-    const dados = new DataTransfer();
-    dados.items.add(new File([bytes], 'imagem.' + (tipo === 'image/png' ? 'png' : 'jpg'), { type: tipo }));
-    // o campo de legenda só existe quando a tela de imagem abre
-    const campoLegenda = () => Array.from(document.querySelectorAll('div[contenteditable="true"]'))
-      .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length);
-    colar(caixa(), dados);
-    legenda = await esperar(campoLegenda, 12);
-    if (!legenda && caixa()) { colar(caixa(), dados); legenda = await esperar(campoLegenda, 25); }
-    if (!legenda) return { ok: false, erro: 'A imagem não foi anexada.' };
-    await dormir(1500);
-    if (texto && !legenda.textContent.trim()) {
-      const t = new DataTransfer();
-      t.setData('text/plain', texto);
-      colar(legenda, t);
-      await dormir(700);
-      if (!legenda.textContent.trim()) return { ok: false, erro: 'Não foi possível escrever a legenda.' };
-    }
-  }
-
-  const botao = await esperar(botaoEnviar, 20);
-  if (!botao) return { ok: false, erro: 'O botão de enviar não foi encontrado.' };
-  botao.click();
-
-  const saiu = await esperar(() => {
-    if (imagem) return !legenda.isConnected || !legenda.getClientRects().length;
-    return caixa() && !caixa().textContent.trim();
-  }, 30);
-  if (!saiu) return { ok: false, incerto: true, erro: 'Envio não confirmado: confira a conversa.' };
-  // aguarda o relógio de "enviando" sumir antes de abrir a próxima conversa
-  await dormir(2000);
   const pendente = () => Array.from(document.querySelectorAll('#main [data-icon], #main svg title'))
     .some((i) => (i.getAttribute('data-icon') || i.textContent) === 'msg-time');
-  if (imagem) await dormir(4000);
-  const concluiu = await esperar(() => !pendente(), 60);
-  return concluiu ? { ok: true } : { ok: false, incerto: true, erro: 'A mensagem ficou pendente: confira a conexão.' };
+
+  // um envio para cada arquivo (imagem ou PDF), com o texto como legenda do primeiro; sem arquivo, só o texto
+  const total = Math.max(arquivos.length, 1);
+  for (let n = 0; n < total; n++) {
+    const arquivo = arquivos[n] || null;
+    const falhar = (erro, incerto) => (n
+      ? { ok: false, incerto: true, erro: 'Somente parte dos arquivos foi enviada: confira a conversa.' }
+      : { ok: false, incerto: incerto, erro: erro });
+    let legenda = null;
+    if (arquivo) {
+      const partes = arquivo.dados.split(',');
+      const tipo = partes[0].slice(5, partes[0].indexOf(';'));
+      const bytes = Uint8Array.from(atob(partes[1]), (c) => c.charCodeAt(0));
+      const dados = new DataTransfer();
+      dados.items.add(new File([bytes], arquivo.nome, { type: tipo }));
+      // o campo de legenda só existe quando a tela do arquivo abre
+      const campoLegenda = () => Array.from(document.querySelectorAll('div[contenteditable="true"]'))
+        .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length);
+      colar(caixa(), dados);
+      legenda = await esperar(campoLegenda, 12);
+      if (!legenda && caixa()) { colar(caixa(), dados); legenda = await esperar(campoLegenda, 25); }
+      if (!legenda) return falhar('O arquivo não foi anexado.');
+      await dormir(1500);
+      if (!n && texto && !legenda.textContent.trim()) {
+        const t = new DataTransfer();
+        t.setData('text/plain', texto);
+        colar(legenda, t);
+        await dormir(700);
+        if (!legenda.textContent.trim()) return falhar('Não foi possível escrever a legenda.');
+      }
+    }
+
+    const botao = await esperar(botaoEnviar, 20);
+    if (!botao) return falhar('O botão de enviar não foi encontrado.');
+    botao.click();
+
+    const saiu = await esperar(() => {
+      if (arquivo) return !legenda.isConnected || !legenda.getClientRects().length;
+      return caixa() && !caixa().textContent.trim();
+    }, 30);
+    if (!saiu) return falhar('Envio não confirmado: confira a conversa.', true);
+    // aguarda o relógio de "enviando" sumir antes de seguir
+    await dormir(arquivo ? 6000 : 2000);
+    if (!(await esperar(() => !pendente(), 60))) return falhar('A mensagem ficou pendente: confira a conexão.', true);
+  }
+  return { ok: true };
 }

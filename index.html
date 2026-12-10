@@ -10813,7 +10813,7 @@ tbody tr:hover td{background:var(--bg-soft);}
   <h1>Meus Clientes</h1>
   <p class="sub">Cadastre os clientes que você acompanha. Clique no nome de um cliente para editar os dados dele; os preços-alvo de venda ficam no botão "Preços-alvo". Cada cliente cadastrado é visível apenas para você. Ao informar o e-mail do cliente, ele passa a visualizar a própria carteira, somente para leitura, em "Consolidação de Carteira", depois que você criar a conta de acesso dele no painel do Supabase e clicar em "Liberar acesso".</p>
 
-  <p style="margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn" id="btn-novo">+ Novo cliente</button><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="whatsapp.html" target="_blank">Disparo no WhatsApp</a></p>
+  <p style="margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn" id="btn-novo">+ Novo cliente</button><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="whatsapp.html" target="_blank">Disparo no WhatsApp</a><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="email.html" target="_blank">E-mail aos clientes</a></p>
 
   <div class="card" style="padding:0;overflow:hidden;">
     <div id="lista-conteudo"><p class="vazio">Carregando...</p></div>
@@ -16112,6 +16112,7 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
       <button type="button" class="btn btn-primary" data-salvar="1">💾 Salvar carteira</button>
       <button type="button" class="btn btn-primary" id="btn-excel">⬇ Exportar Excel</button>
       <button type="button" class="btn btn-primary" id="btn-diagnostico" title="Gera o diagnóstico da carteira em formato de apresentação (paisagem), pronto para salvar em PDF">📄 Diagnóstico em PDF</button>
+      <button type="button" class="btn" id="btn-email-diag" title="Abre a tela de e-mail com o cliente e o modelo preenchidos; anexe o PDF salvo">E-mail ao cliente</button>
       <button type="button" class="btn btn-primary" id="btn-resumo-zap" title="Gera uma imagem de uma página com os pontos principais da carteira, para enviar ao investidor">📱 Resumo em imagem</button>
       <button type="button" class="btn btn-primary" id="btn-resumo-rv" title="Gera uma imagem com o resumo da análise apenas da renda variável">📈 Resumo de renda variável</button>
       <span class="msg-salvar" style="font-size:12.5px;"></span>
@@ -19017,13 +19018,20 @@ function mostrarImagem(cv, rotulo) {
   fundo.id = 'rz-fundo';
   fundo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;overflow:auto;padding:20px 12px;';
   fundo.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + rotulo + '" style="background:#fff;color:#111;border-radius:14px;max-width:640px;margin:0 auto;padding:14px;">' +
-    '<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><span data-rz="msg" style="font-size:12.5px;margin-right:auto;"></span><button type="button" class="btn btn-primary" data-rz="copiar">Copiar imagem</button><button type="button" class="btn" data-rz="fechar">Fechar</button></div>' +
+    '<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><span data-rz="msg" style="font-size:12.5px;margin-right:auto;"></span><button type="button" class="btn btn-primary" data-rz="copiar">Copiar imagem</button><button type="button" class="btn" data-rz="baixar">Baixar imagem</button><button type="button" class="btn" data-rz="fechar">Fechar</button></div>' +
     '<img alt="' + rotulo + '" style="width:100%;height:auto;display:block;border:1px solid #E2E2E2;border-radius:8px;" src="' + cv.toDataURL('image/png') + '"></div>';
   document.body.appendChild(fundo);
   fundo.addEventListener('click', function (ev) {
     var acao = ev.target.getAttribute ? ev.target.getAttribute('data-rz') : '';
     if (ev.target === fundo || acao === 'fechar') { document.body.removeChild(fundo); return; }
     if (acao === 'copiar') copiarResumo(cv, fundo.querySelector('[data-rz="msg"]'));
+    if (acao === 'baixar') {
+      // o nome do arquivo identifica o cliente nas telas de envio
+      var a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = rotulo + ' - ' + dgDados().cliente.replace(/[\\\\/:*?"<>|]+/g, ' ') + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
   });
 }
 document.getElementById('btn-resumo-zap').addEventListener('click', abrirResumoImagem);
@@ -21105,6 +21113,10 @@ function dividendosDaCarteira() {
     FF.chave = ''; ffIniciar(); render();
   }).catch(function () {});
 }
+document.addEventListener('click', function (ev) {
+  if (!ev.target || ev.target.id !== 'btn-email-diag') return;
+  window.open('email.html' + (CLI && CLI.id ? '?cliente=' + encodeURIComponent(CLI.id) : ''), '_blank');
+});
 function massaRender() {
   var cx = document.getElementById('massa-res');
   if (!cx) return;

@@ -76,6 +76,10 @@ textarea{width:100%;min-height:140px;resize:vertical;}
       </div>
       <img id="previa-imagem" alt="Imagem anexada" hidden>
       <div id="previa" hidden></div>
+      <div class="linha"><b>Diagnóstico ou resumo de cada cliente</b></div>
+      <p class="sub" style="margin:0 0 6px;">Selecione os PDFs ou as imagens, um ou vários de uma vez. Cada arquivo segue somente para o cliente indicado ao lado; confira antes de disparar. Havendo arquivos aqui, clientes sem arquivo ficam de fora.</p>
+      <input type="file" id="individuais" accept=".pdf,.png,.jpg,.jpeg" multiple>
+      <div id="lista-individuais"></div>
     </div>
 
     <div class="card">
@@ -110,12 +114,15 @@ textarea{width:100%;min-height:140px;resize:vertical;}
   </div>
 </div>
 
+<script src="anexos-clientes.js"></script>
 <script>
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
 var clientes = [], marcados = {}, imagem = null, enviando = false, pararPedido = false;
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
-var VERSAO_EXTENSAO = '1.0.2';
+var VERSAO_EXTENSAO = '1.0.3';
+AnexosClientes.iniciar({ entrada: $('individuais'), lista: $('lista-individuais'), clientes: function () { return clientes; }, contaENome: contaENome,
+  aoMudar: function (id) { if (id) marcados[id] = true; desenharLista(); } });
 
 function criar(tag, texto, classe) {
   var e = document.createElement(tag);
@@ -162,7 +169,13 @@ function exibidos() {
     return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || String(c.nome).toLowerCase().indexOf(termo) > -1);
   });
 }
-function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular); }); }
+function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
+// arquivos que cada cliente recebe: a imagem comum, se houver, e os dele
+function arquivosDe(c) {
+  var comuns = imagem ? [{ nome: imagem.indexOf('data:image/png') === 0 ? 'imagem.png' : 'imagem.jpg', dados: imagem }] : [];
+  return comuns.concat((c ? AnexosClientes.de(c.id) : []).map(function (a) { return { nome: a.nome, dados: a.dados }; }));
+}
+function temConteudo() { return !!($('texto').value.trim() || imagem || AnexosClientes.ativo()); }
 
 function desenharLista() {
   var lista = $('lista');
@@ -191,8 +204,9 @@ function desenharPrevia() {
 }
 
 function lerEnvios() { try { return JSON.parse(localStorage.getItem(CHAVE_ENVIOS)) || {}; } catch (e) { return {}; } }
-function assinatura() {
-  var s = $('texto').value.trim() + '|' + (imagem ? imagem.length + imagem.slice(-80) : ''), h = 0;
+function assinatura(c) {
+  var s = $('texto').value.trim() + '|' + (imagem ? imagem.length + imagem.slice(-80) : '') +
+    AnexosClientes.de(c.id).map(function (a) { return '|' + a.nome + a.tamanho + a.dados.slice(-60); }).join(''), h = 0;
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return 'm' + h;
 }
@@ -200,6 +214,7 @@ function assinatura() {
 function registrar(texto, classe) { $('registro').insertBefore(criar('div', texto, classe), $('registro').firstChild); }
 function travar(sim) {
   enviando = sim;
+  AnexosClientes.travar(sim);
   ['texto', 'imagem', 'tirar-imagem', 'testar', 'disparar', 'marcar', 'desmarcar', 'intervalo'].forEach(function (id) { $(id).disabled = sim; });
   $('parar').hidden = !sim;
   desenharLista();
@@ -209,26 +224,29 @@ window.addEventListener('beforeunload', function (e) { if (enviando) { e.prevent
 async function testar() {
   var tel = telefone($('teste-numero').value);
   if (!tel) { alert('Informe um celular com DDD.'); return; }
-  if (!$('texto').value.trim() && !imagem) { alert('Escreva a mensagem ou anexe uma imagem.'); return; }
+  if (!temConteudo()) { alert('Escreva a mensagem ou anexe um arquivo.'); return; }
+  var exemplo = selecionados()[0];
   travar(true); $('parar').hidden = true;
   $('situacao').textContent = 'Enviando o teste...';
-  var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara({ nome: 'Cliente' }), imagem: imagem, espera: 0 }, 300000);
+  var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara(exemplo || { nome: 'Cliente' }), arquivos: arquivosDe(exemplo), espera: 0 }, 300000);
   travar(false);
   $('situacao').textContent = r && r.ok ? 'Teste enviado. Confira a conversa no WhatsApp.' : 'O teste falhou: ' + ((r && r.erro) || 'a extensão não respondeu.');
 }
 
 async function disparar() {
-  if (!$('texto').value.trim() && !imagem) { alert('Escreva a mensagem ou anexe uma imagem.'); return; }
-  var chave = assinatura(), envios = lerEnvios(), feitos = envios[chave] || [];
-  var vistos = {}, fila = [];
+  if (!temConteudo()) { alert('Escreva a mensagem ou anexe um arquivo.'); return; }
+  var envios = lerEnvios(), vistos = {}, fila = [];
   selecionados().forEach(function (c) {
-    var tel = telefone(c.celular);
-    if (!vistos[tel] && feitos.indexOf(tel) === -1) { vistos[tel] = true; fila.push(c); }
+    var tel = telefone(c.celular), chave = assinatura(c), id = tel + chave;
+    if (!vistos[id] && (envios[chave] || []).indexOf(tel) === -1) { vistos[id] = true; fila.push(c); }
   });
   var ignorados = selecionados().length - fila.length;
   if (!fila.length) { alert(ignorados ? 'Todos os selecionados já receberam esta mensagem.' : 'Selecione ao menos um cliente.'); return; }
+  var soltos = AnexosClientes.semCliente();
   var pergunta = 'Enviar para ' + fila.length + ' cliente(s)' + (imagem ? ', com imagem' : '') + '?' +
     (ignorados ? '\n' + ignorados + ' selecionado(s) serão ignorados (número repetido ou mensagem já recebida).' : '') +
+    (soltos ? '\n' + soltos + ' arquivo(s) sem cliente indicado não serão enviados.' : '') +
+    (AnexosClientes.ativo() ? '\n\nArquivos:\n' + fila.slice(0, 15).map(function (c) { return contaENome(c).nome + ' ← ' + AnexosClientes.de(c.id).map(function (a) { return a.nome; }).join(', '); }).join('\n') + (fila.length > 15 ? '\n(confira os demais na lista da tela)' : '') : '') +
     '\n\nExemplo:\n' + mensagemPara(fila[0]);
   if (!confirm(pergunta)) return;
 
@@ -237,10 +255,10 @@ async function disparar() {
   for (var i = 0; i < fila.length && !pararPedido; i++) {
     var c = fila[i], tel = telefone(c.celular), nome = contaENome(c).nome;
     $('situacao').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + ': ' + nome;
-    var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara(c), imagem: imagem, espera: i ? Number($('intervalo').value) : 0 }, 420000);
+    var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara(c), arquivos: arquivosDe(c), espera: i ? Number($('intervalo').value) : 0 }, 420000);
     if (r && r.ok) {
       enviados++; seguidas = 0;
-      feitos.push(tel); envios[chave] = feitos; localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios));
+      var chave = assinatura(c); envios[chave] = (envios[chave] || []).concat(tel); localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios));
       registrar(nome + ': enviado', 'bom');
     } else {
       falhas++;

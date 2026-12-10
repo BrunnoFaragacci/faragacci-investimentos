@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>E-mail aos clientes — Faragacci Investimentos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2/dist/umd/supabase.js" integrity="sha256-6MVI+htiTxo+/n5J4b2QjlkOKQoQWjglES7N1nZf0Xw=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--red:#DC2626;--green:#16A34A;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);}
+.nav{background:var(--bg);border-bottom:1px solid var(--line);padding:14px 24px;}
+.nav a{font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;}
+.container{max-width:960px;margin:0 auto;padding:28px 20px;}
+h1{font-size:24px;margin-bottom:6px;}
+h2{font-size:15px;margin-bottom:12px;}
+.sub{font-size:13px;color:var(--ink-soft);margin-bottom:20px;line-height:1.6;}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:20px;font-size:13.5px;line-height:1.6;}
+.card ol{padding-left:20px;}
+textarea,input[type=text],input[type=tel],select{font-family:inherit;font-size:13.5px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;}
+textarea{width:100%;min-height:140px;resize:vertical;}
+.linha{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px;}
+.btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid var(--ink);cursor:pointer;font-family:inherit;background:var(--ink);color:var(--bg);}
+.btn.claro{background:var(--bg);color:var(--ink);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+#previa-imagem{max-width:220px;max-height:220px;border-radius:8px;border:1px solid var(--line);display:block;margin-top:12px;}
+#previa{white-space:pre-wrap;background:var(--bg-soft);border-radius:8px;padding:12px 14px;margin-top:12px;}
+.lista{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:12px;}
+.lista label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);}
+.lista label span:nth-child(2){flex:1;}
+.lista small{color:var(--ink-soft);}
+.sem{opacity:.45;}
+.curvas label{display:inline-flex;gap:6px;align-items:center;margin-right:14px;}
+#registro div{padding:4px 0;border-bottom:1px solid var(--line);}
+.ruim{color:var(--red);}
+.bom{color:var(--green);}
+[hidden]{display:none !important;}
+#assunto{width:100%;margin-bottom:12px;}
+input[type=email]{font-family:inherit;font-size:13.5px;}
+#anexos div{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);}
+#anexos span{flex:1;}
+.radio label{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;}
+</style>
+</head>
+<body>
+<header class="nav"><a href="index.html">← Faragacci Investimentos</a></header>
+<div class="container">
+  <h1>E-mail aos clientes</h1>
+  <p class="sub">Escreva a mensagem, anexe arquivos se quiser e escolha os clientes. A tela gera rascunhos que você abre no Outlook, revisa e envia. Nada é enviado automaticamente.</p>
+
+  <div class="card" id="aviso-login" hidden>Entre na sua conta na <a href="index.html">página inicial</a> e abra esta tela novamente.</div>
+
+  <div id="tela" hidden>
+    <div class="card">
+      <h2>1. Mensagem</h2>
+      <div class="linha" style="margin:0 0 12px;"><button type="button" class="btn claro" id="modelo-diagnostico">Usar modelo: diagnóstico de carteira</button></div>
+      <input type="text" id="assunto" placeholder="Assunto">
+      <textarea id="texto" placeholder="Olá <<nome>>, tudo bem?"></textarea>
+      <p class="sub" style="margin:6px 0 0;">Use &lt;&lt;nome&gt;&gt; para o primeiro nome do cliente. A sua assinatura não é incluída: insira-a no Outlook, antes de enviar.</p>
+      <div class="linha"><input type="file" id="arquivos" multiple></div>
+      <div id="anexos"></div>
+      <div class="linha"><b>Diagnóstico ou resumo de cada cliente</b></div>
+      <p class="sub" style="margin:0 0 6px;">Selecione os PDFs ou as imagens, um ou vários de uma vez. Cada arquivo segue somente para o cliente indicado ao lado; confira antes de gerar. Havendo arquivos aqui, clientes sem arquivo ficam de fora.</p>
+      <input type="file" id="individuais" accept=".pdf,.png,.jpg,.jpeg" multiple>
+      <div id="lista-individuais"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Clientes</h2>
+      <div class="curvas" id="curvas"></div>
+      <div class="linha">
+        <input type="text" id="busca" placeholder="Buscar por nome ou conta">
+        <button type="button" class="btn claro" id="marcar">Marcar os exibidos</button>
+        <button type="button" class="btn claro" id="desmarcar">Desmarcar todos</button>
+        <b id="contagem"></b>
+      </div>
+      <div class="lista" id="lista"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Gerar rascunhos</h2>
+      <div class="radio">
+        <label><input type="radio" name="modo" value="um" checked><span>Um rascunho para cada cliente, com o nome dele</span></label>
+        <label><input type="radio" name="modo" value="cco"><span>Um único rascunho, com todos em cópia oculta (sem nome personalizado)</span></label>
+      </div>
+      <div class="linha"><button type="button" class="btn" id="gerar">Gerar rascunhos</button></div>
+      <p id="situacao" style="margin-top:12px;font-weight:600;"></p>
+      <p class="sub" style="margin:8px 0 0;">Abra o arquivo baixado: ele aparece no Outlook como mensagem ainda não enviada. Para guardá-la em Rascunhos, pressione Ctrl+S. Com vários clientes, o download é um arquivo ZIP com uma mensagem para cada um.</p>
+    </div>
+  </div>
+</div>
+
+<script src="anexos-clientes.js"></script>
+<script>
+var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
+var clientes = [], marcados = {}, anexos = [];
+var $ = function (id) { return document.getElementById(id); };
+
+function criar(tag, texto, classe) {
+  var e = document.createElement(tag);
+  if (texto !== undefined) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+function contaENome(c) {
+  var p = String(c.nome || '').split('|');
+  return p.length > 1 ? { conta: p[0].trim(), nome: p.slice(1).join('|').trim() } : { conta: '', nome: p[0].trim() };
+}
+function primeiroNome(c) {
+  var n = (contaENome(c).nome.split(' ')[0] || '').toLowerCase();
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+function temEmail(c) { return /^[^ @<>,;"]+@[^ @<>,;"]+[.][^ @<>,;"]+$/.test(c.email || ''); }
+function exibidos() {
+  var termo = $('busca').value.trim().toLowerCase();
+  var curvas = Array.prototype.filter.call(document.querySelectorAll('#curvas input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
+  return clientes.filter(function (c) {
+    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || String(c.nome).toLowerCase().indexOf(termo) > -1);
+  });
+}
+function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && temEmail(c) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
+// anexos comuns a todos e os arquivos do próprio cliente
+function anexosDe(c) {
+  return anexos.concat((c ? AnexosClientes.de(c.id) : []).map(function (a) { return { nome: a.nome, tipo: a.tipo, dados: a.dados.split(',')[1] }; }));
+}
+function contar() { $('contagem').textContent = selecionados().length + ' selecionado(s)'; }
+function desenharLista() {
+  var lista = $('lista');
+  lista.textContent = '';
+  exibidos().forEach(function (c) {
+    var ok = temEmail(c), x = contaENome(c);
+    var linha = criar('label', undefined, ok ? '' : 'sem');
+    var caixa = criar('input');
+    caixa.type = 'checkbox'; caixa.checked = !!marcados[c.id]; caixa.disabled = !ok;
+    caixa.onchange = function () { marcados[c.id] = caixa.checked; contar(); };
+    linha.appendChild(caixa);
+    linha.appendChild(criar('span', x.nome + (x.conta ? ' (' + x.conta + ')' : '')));
+    linha.appendChild(criar('small', (c.curva_relacionamento ? 'Curva ' + c.curva_relacionamento : 'Sem curva') + ' · ' + (ok ? c.email : 'sem e-mail')));
+    lista.appendChild(linha);
+  });
+  contar();
+}
+function desenharAnexos() {
+  $('anexos').textContent = '';
+  anexos.forEach(function (a, i) {
+    var linha = criar('div');
+    linha.appendChild(criar('span', a.nome + ' · ' + (a.tamanho / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB'));
+    var b = criar('button', 'Remover', 'btn claro');
+    b.type = 'button'; b.onclick = function () { anexos.splice(i, 1); desenharAnexos(); };
+    linha.appendChild(b);
+    $('anexos').appendChild(linha);
+  });
+}
+
+// ── montagem do rascunho (.eml) ──
+function base64Texto(s) {
+  var bytes = new TextEncoder().encode(s), bin = '';
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function quebrar(b64) { return (b64.match(/.{1,76}/g) || []).join('\r\n'); }
+// cabeçalhos com acentos são divididos em blocos curtos, sem partir um caractere ao meio
+function cabecalho(s) {
+  var partes = Array.from(String(s).replace(/[\r\n]+/g, ' ')), blocos = [];
+  for (var i = 0; i < partes.length; i += 12) blocos.push('=?UTF-8?B?' + base64Texto(partes.slice(i, i + 12).join('')) + '?=');
+  return blocos.join('\r\n ');
+}
+function corpoHtml(texto) {
+  var seguro = texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>\r\n');
+  return '<html><head><meta charset="utf-8"></head><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;">' + seguro + '</body></html>';
+}
+function montarEml(destino, assunto, texto, arquivos) {
+  var limite = '----=_parte_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  var l = ['X-Unsent: 1'];
+  if (destino.para) l.push('To: ' + destino.para);
+  if (destino.cco) l.push('Bcc: ' + destino.cco.join(',\r\n '));
+  l.push('Subject: ' + cabecalho(assunto), 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="' + limite + '"', '',
+    '--' + limite, 'Content-Type: text/html; charset="utf-8"', 'Content-Transfer-Encoding: base64', '', quebrar(base64Texto(corpoHtml(texto))));
+  arquivos.forEach(function (a) {
+    var nome = cabecalho(a.nome);
+    l.push('--' + limite, 'Content-Type: ' + a.tipo + ';\r\n name="' + nome + '"', 'Content-Transfer-Encoding: base64',
+      'Content-Disposition: attachment;\r\n filename="' + nome + '"', '', quebrar(a.dados));
+  });
+  l.push('--' + limite + '--', '');
+  return l.join('\r\n');
+}
+function nomeArquivo(s) { return String(s).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'mensagem'; }
+function baixar(blob, nome) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+}
+
+async function gerar() {
+  var assunto = $('assunto').value.trim(), texto = $('texto').value.trim(), lista = selecionados();
+  var cco = document.querySelector('input[name=modo]:checked').value === 'cco';
+  if (!assunto || !texto) { alert('Preencha o assunto e a mensagem.'); return; }
+  if (!lista.length) { alert('Selecione ao menos um cliente com e-mail.'); return; }
+  if (cco && (assunto + texto).indexOf('<<nome>>') > -1) { alert('Retire <<nome>> para usar um único rascunho em cópia oculta.'); return; }
+  if (cco && AnexosClientes.ativo()) { alert('Com arquivos individuais, use um rascunho para cada cliente.'); return; }
+  if (AnexosClientes.semCliente()) { alert('Há arquivo sem cliente indicado. Escolha o cliente ou remova o arquivo.'); return; }
+  var personalizar = function (t, c) { return t.split('<<nome>>').join(primeiroNome(c)); };
+  if (cco) {
+    var enderecos = lista.map(function (c) { return c.email; }).filter(function (e, i, v) { return v.indexOf(e) === i; });
+    baixar(new Blob([montarEml({ cco: enderecos }, assunto, texto, anexos)], { type: 'message/rfc822' }), nomeArquivo(assunto) + '.eml');
+  } else if (lista.length === 1) {
+    var c = lista[0];
+    baixar(new Blob([montarEml({ para: c.email }, personalizar(assunto, c), personalizar(texto, c), anexosDe(c))], { type: 'message/rfc822' }), nomeArquivo(contaENome(c).nome) + '.eml');
+  } else {
+    var zip = new JSZip(), usados = {};
+    lista.forEach(function (c) {
+      var base = nomeArquivo(contaENome(c).nome), n = usados[base] = (usados[base] || 0) + 1;
+      zip.file(base + (n > 1 ? ' ' + n : '') + '.eml', montarEml({ para: c.email }, personalizar(assunto, c), personalizar(texto, c), anexosDe(c)));
+    });
+    $('situacao').textContent = 'Preparando o arquivo...';
+    baixar(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), 'rascunhos.zip');
+  }
+  $('situacao').textContent = (cco ? 'Rascunho gerado, com ' + enderecos.length + ' destinatário(s) em cópia oculta.' : lista.length + ' rascunho(s) gerado(s).') + ' Veja a pasta Downloads.';
+}
+
+AnexosClientes.iniciar({ entrada: $('individuais'), lista: $('lista-individuais'), clientes: function () { return clientes; }, contaENome: contaENome,
+  aoMudar: function (id) { if (id) marcados[id] = true; desenharLista(); } });
+$('arquivos').onchange = function () {
+  var novos = Array.prototype.slice.call(this.files);
+  this.value = '';
+  var total = anexos.reduce(function (s, a) { return s + a.tamanho; }, 0) + novos.reduce(function (s, a) { return s + a.size; }, 0);
+  if (total > 20 * 1048576) { alert('Os anexos somam mais de 20 MB, acima do que o e-mail costuma aceitar.'); return; }
+  novos.forEach(function (f) {
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      anexos.push({ nome: f.name, tamanho: f.size, tipo: /^[\w.+-]+\/[\w.+-]+$/.test(f.type) ? f.type : 'application/octet-stream', dados: String(leitor.result).split(',')[1] || '' });
+      desenharAnexos();
+    };
+    leitor.readAsDataURL(f);
+  });
+};
+$('modelo-diagnostico').onclick = function () {
+  if ($('texto').value.trim() && !confirm('Substituir o texto atual pelo modelo?')) return;
+  $('assunto').value = 'Diagnóstico da sua carteira';
+  $('texto').value = 'Olá <<nome>>, tudo bem?\n\nSegue em anexo o diagnóstico da sua carteira de investimentos.\n\nPodemos agendar uma conversa para analisarmos os pontos principais? Informe o melhor dia e horário.\n\nFico à disposição.';
+};
+$('busca').oninput = desenharLista;
+$('marcar').onclick = function () { exibidos().forEach(function (c) { if (temEmail(c)) marcados[c.id] = true; }); desenharLista(); };
+$('desmarcar').onclick = function () { marcados = {}; desenharLista(); };
+$('gerar').onclick = gerar;
+
+(async function () {
+  var sessao = (await sb.auth.getSession()).data.session;
+  if (!sessao) { $('aviso-login').hidden = false; return; }
+  var res = await sb.from('clientes').select('id,nome,email,curva_relacionamento').eq('user_id', sessao.user.id);
+  if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
+  clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });
+  ['A', 'B', 'C', 'D', ''].forEach(function (curva) {
+    var rotulo = criar('label'), caixa = criar('input');
+    caixa.type = 'checkbox'; caixa.value = curva; caixa.checked = true; caixa.onchange = desenharLista;
+    rotulo.appendChild(caixa);
+    rotulo.appendChild(document.createTextNode(curva ? 'Curva ' + curva : 'Sem curva'));
+    $('curvas').appendChild(rotulo);
+  });
+  $('tela').hidden = false;
+  // aberta a partir da consolidação: já vem com o cliente e o modelo de diagnóstico
+  var alvo = new URLSearchParams(location.search).get('cliente');
+  if (alvo && clientes.some(function (c) { return c.id === alvo; })) {
+    marcados[alvo] = true;
+    $('busca').value = contaENome(clientes.filter(function (c) { return c.id === alvo; })[0]).nome;
+    $('modelo-diagnostico').click();
+  }
+  desenharLista();
+})();
+</script>
+</body>
+</html>

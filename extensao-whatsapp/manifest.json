@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Faragacci Investimentos — Disparo no WhatsApp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Envia pelo WhatsApp Web as mensagens preparadas na tela de disparo do site.",
   "permissions": ["scripting"],
   "host_permissions": ["https://web.whatsapp.com/*"],
