@@ -15806,8 +15806,13 @@ montarFormulario();
 </html>`);
   }
 
-  function abrirConsolidacaoCarteira() {
-    var win = window.open('', '_blank');
+  function abrirConsolidacaoCarteira(alvo) {
+    // alvo: quadro oculto usado pelas telas de envio para gerar os resumos em lote
+    if (alvo && alvo.document && !sessaoAtual) {
+      supabaseClient.auth.getSession().then(function (r) { sessaoAtual = (r.data && r.data.session) || null; if (sessaoAtual) abrirConsolidacaoCarteira(alvo); });
+      return;
+    }
+    var win = alvo && alvo.document ? alvo : window.open('', '_blank');
     if (!win) { alert('Permita pop-ups para este site e tente novamente.'); return; }
     escreverConteudoJanela(win, `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -16779,7 +16784,7 @@ function iniciarCriterios() {
     return sb.from('profiles').select('role').eq('id', u.id).single().then(function (x) { return !!(x.data && x.data.role === 'master'); });
   }).then(function (m) { ehMaster = !!m; return Promise.all([carregarCriterios(), carregarClientes(), carregarSalvas()]); }).then(function () { massaIniciar(); return carregarMinhaCarteira(); })
     .catch(function () { logado = false; })
-    .then(function () { aposAlterarCriterios(); });
+    .then(function () { aposAlterarCriterios(); window.LOTE_PRONTO = LOTE && logado; });
 }
 
 // editor de critérios (cartão independente do painel; pode ser aberto sem carregar uma carteira)
@@ -19396,8 +19401,26 @@ function gravarConsolidacao() {
   });
 }
 function lembrarCliente(id) { try { localStorage.setItem('cons_ultimo_cliente', id || ''); } catch (e) {} }
+var LOTE = false;
+try { LOTE = !!(window.frameElement && window.frameElement.getAttribute('data-lote')); } catch (e) {}
+// resumo em imagem de um cliente a partir da carteira salva, sem abrir a tela nem regravar dados
+function gerarResumoDe(id, nome) {
+  return sb.from('consolidacao_atual').select('dados').eq('cliente_id', id).maybeSingle().then(function (r) {
+    if (r.error) throw r.error;
+    var dd = r.data && r.data.dados;
+    if (!dd || !dd.D) return null;
+    MODO_CLIENTE = true; CLI = { id: '', nome: nome }; DONO = '';
+    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {};
+    if (!D.vazia) D.inst = D.inst || INST_PADRAO;
+    if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else zerarPerfis('');
+    ST.cambio = dd.cambio || '';
+    R = analisar(D); recalcularCredito();
+    document.getElementById('in-cliente').value = nomeSemConta(nome);
+    return desenharResumo().toDataURL('image/png');
+  });
+}
 function retomarUltimoCliente() {
-  if (!ehMaster) return;
+  if (!ehMaster || LOTE) return;
   var id = '';
   try { id = localStorage.getItem('cons_ultimo_cliente') || ''; } catch (e) {}
   var c = CLIENTES.filter(function (x) { return x.id === id; })[0];
@@ -32844,7 +32867,8 @@ if (btnExportarExcelPesquisa) {
   document.getElementById('btn-nav-consorcio').addEventListener('click', abrirConsorcio);
   document.getElementById('btn-nav-sucessorio').addEventListener('click', abrirPlanejamentoSucessorio);
   document.getElementById('btn-nav-holding').addEventListener('click', abrirViabilidadeHolding);
-  document.getElementById('btn-nav-consolidacao').addEventListener('click', abrirConsolidacaoCarteira);
+  document.getElementById('btn-nav-consolidacao').addEventListener('click', function () { abrirConsolidacaoCarteira(); });
+  window.abrirConsolidacaoCarteira = abrirConsolidacaoCarteira;
   document.getElementById('btn-nav-mapa-calor').addEventListener('click', abrirMapaCalor);
   document.getElementById('btn-nav-valuation').addEventListener('click', abrirValuation);
   document.getElementById('btn-nav-opcoes').addEventListener('click', abrirOpcoes);

@@ -21,22 +21,36 @@ var AnexosClientes = (function () {
   function desenhar() {
     var cx = op.lista;
     cx.textContent = '';
+    cx.style.cssText = 'max-height:280px;overflow:auto;';
     var clientes = op.clientes();
+    if (itens.length > 1) {
+      var todos = criar('button', 'Remover todos os ' + itens.length + ' arquivos');
+      todos.type = 'button'; todos.className = 'btn claro'; todos.disabled = travado;
+      todos.onclick = function () { itens.forEach(function (x) { if (x.chave) FilaEnvio.apagar(x.chave); }); itens = []; desenhar(); op.aoMudar([]); };
+      cx.appendChild(todos);
+    }
     itens.forEach(function (a, i) {
       var linha = criar('div');
       linha.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);';
       var nome = criar('span', a.nome);
       nome.style.cssText = 'flex:1;min-width:200px;overflow-wrap:anywhere;';
-      var sel = criar('select');
-      sel.appendChild(new Option('Escolha o cliente', ''));
-      clientes.forEach(function (c) {
-        var x = op.contaENome(c);
-        sel.appendChild(new Option(x.nome + (x.conta ? ' (' + x.conta + ')' : ''), c.id));
-      });
-      sel.value = a.cliente;
-      if (!a.cliente) sel.style.borderColor = '#b00020';
-      sel.disabled = travado;
-      sel.onchange = function () { a.cliente = sel.value; desenhar(); op.aoMudar(a.cliente); };
+      var sel;
+      if (a.chave) {
+        // gerado para um cliente definido: não há o que escolher
+        var dono = clientes.filter(function (c) { return c.id === a.cliente; })[0];
+        sel = criar('small', dono ? op.contaENome(dono).nome : '');
+      } else {
+        sel = criar('select');
+        sel.appendChild(new Option('Escolha o cliente', ''));
+        clientes.forEach(function (c) {
+          var x = op.contaENome(c);
+          sel.appendChild(new Option(x.nome + (x.conta ? ' (' + x.conta + ')' : ''), c.id));
+        });
+        sel.value = a.cliente;
+        if (!a.cliente) sel.style.borderColor = '#b00020';
+        sel.disabled = travado;
+        sel.onchange = function () { a.cliente = sel.value; desenhar(); op.aoMudar(a.cliente); };
+      }
       var b = criar('button', 'Remover');
       b.type = 'button'; b.className = 'btn claro'; b.disabled = travado;
       b.onclick = function () { if (a.chave) FilaEnvio.apagar(a.chave); itens.splice(i, 1); desenhar(); op.aoMudar(''); };
@@ -71,12 +85,14 @@ var AnexosClientes = (function () {
       return FilaEnvio.listar().then(function (fila) {
         var conhecidos = {};
         op.clientes().forEach(function (c) { conhecidos[c.id] = true; });
+        var ids = [];
+        itens = itens.filter(function (a) { return !a.chave; });
         fila.filter(function (f) { return conhecidos[f.cliente]; }).forEach(function (f) {
           var tipo = f.dados.slice(5, f.dados.indexOf(';'));
           itens.push({ chave: f.chave, nome: f.nome, tipo: tipo, tamanho: Math.round(f.dados.length * 0.75), dados: f.dados, cliente: f.cliente });
-          op.aoMudar(f.cliente);
+          ids.push(f.cliente);
         });
-        desenhar();
+        desenhar(); op.aoMudar(ids);
       }).catch(function () {});
     },
     // depois de enviado, o arquivo sai da fila
