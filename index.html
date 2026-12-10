@@ -989,7 +989,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     fetch(NOTICIAS_MERCADO_URL)
       .then(function(r) { return r.json(); })
       .then(function(dados) {
-        var lista = (dados && Array.isArray(dados.noticias)) ? dados.noticias : [];
+        var lista = (dados && Array.isArray(dados.noticias)) ? dados.noticias.slice(0, 6) : [];
         if (!lista.length) {
           grid.innerHTML = '<p class="table-note">Não foi possível carregar as notícias no momento.</p>';
           return;
