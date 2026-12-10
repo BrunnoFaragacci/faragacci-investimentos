@@ -10757,14 +10757,17 @@ h2{font-size:32px;letter-spacing:-.02em;}
 body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;}
 .nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
 .nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
-.container{max-width:1000px;margin:0 auto;padding:32px 20px;}
+.container{max-width:1240px;margin:0 auto;padding:32px 20px;}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;color:var(--og);margin-bottom:14px;}
 .eyebrow::before{content:"";width:18px;height:2px;background:var(--orange);display:inline-block;}
 h1{font-size:24px;font-weight:700;margin-bottom:6px;}
 .sub{font-size:13px;color:var(--ink-soft);margin-bottom:24px;}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:20px;}
-.form-row{display:flex;gap:10px;}
-.form-row input{flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);}
+.form-row{display:flex;gap:10px;flex-wrap:wrap;}
+.form-row select,.curva-sel{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;}
+.curva-sel{padding:5px 8px;font-size:12.5px;}
+.tabela-rolagem{overflow-x:auto;}
+.form-row input{flex:1;min-width:180px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);}
 .form-row input:focus{outline:none;border-color:var(--orange);}
 .btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;background:var(--orange);color:#fff;transition:opacity .15s;}
 .btn:hover{opacity:.85;}
@@ -10804,8 +10807,11 @@ tbody tr:hover td{background:var(--bg-soft);}
   <div class="card">
     <div class="form-row">
       <input type="text" id="cliente-novo-nome" placeholder="Nome do cliente" autocomplete="off">
-      <input type="email" id="cliente-novo-email" placeholder="E-mail do cliente (opcional)" autocomplete="off">
+      <input type="tel" id="cliente-novo-celular" placeholder="Celular (opcional)" autocomplete="off" maxlength="16">
+      <input type="email" id="cliente-novo-email" placeholder="E-mail (opcional)" autocomplete="off">
+      <select id="cliente-novo-curva" title="Curva de relacionamento"><option value="">Curva de relacionamento</option><option value="A">Curva A</option><option value="B">Curva B</option><option value="C">Curva C</option></select>
       <button type="button" class="btn" id="btn-adicionar">Adicionar</button>
+      <button type="button" class="btn btn-outline" id="btn-cancelar" hidden>Cancelar</button>
     </div>
     <p class="erro" id="erro-form" hidden></p>
   </div>
@@ -10838,6 +10844,30 @@ function sincronizarSessaoDoOpener() {
 }
 
 var clientesCache = [];
+var editandoId = null;
+var CAMPOS = ['cliente-novo-nome', 'cliente-novo-celular', 'cliente-novo-email', 'cliente-novo-curva'];
+
+function mascaraCelular(v) {
+  var d = String(v || '').replace(/[^0-9]/g, '').slice(0, 11);
+  if (d.length < 3) return d;
+  var corte = d.length > 10 ? 7 : 6;
+  return '(' + d.slice(0, 2) + ') ' + d.slice(2, corte) + (d.length > corte ? '-' + d.slice(corte) : '');
+}
+function opcoesCurva(atual) {
+  return ['', 'A', 'B', 'C'].map(function(v) { return '<option value="' + v + '"' + ((atual || '') === v ? ' selected' : '') + '>' + (v || '—') + '</option>'; }).join('');
+}
+// o mesmo formulário do topo serve para adicionar e para editar
+function editarCliente(c) {
+  editandoId = c ? c.id : null;
+  document.getElementById('cliente-novo-nome').value = c ? c.nome : '';
+  document.getElementById('cliente-novo-celular').value = c ? (c.celular || '') : '';
+  document.getElementById('cliente-novo-email').value = c ? (c.email || '') : '';
+  document.getElementById('cliente-novo-curva').value = c ? (c.curva_relacionamento || '') : '';
+  document.getElementById('btn-adicionar').textContent = c ? 'Salvar' : 'Adicionar';
+  document.getElementById('btn-cancelar').hidden = !c;
+  document.getElementById('erro-form').hidden = true;
+  if (c) { window.scrollTo(0, 0); document.getElementById('cliente-novo-nome').focus(); }
+}
 
 function abrirPaginaCliente(id, nome) {
   if (window.opener && window.opener.abrirDiversificacaoCliente) {
@@ -10874,17 +10904,29 @@ function renderizarLista() {
   var linhas = clientesCache.map(function(c) {
     return '<tr>' +
       '<td><button type="button" class="nome-link" data-acao="abrir" data-id="' + c.id + '">' + escHtml(c.nome) + '</button></td>' +
+      '<td style="white-space:nowrap;">' + (c.celular ? escHtml(c.celular) : '—') + '</td>' +
       '<td class="email-cel">' + (c.email ? escHtml(c.email) : '—') + '</td>' +
+      '<td><select class="curva-sel" data-curva="' + c.id + '" title="Curva de relacionamento">' + opcoesCurva(c.curva_relacionamento) + '</select></td>' +
       '<td>' + rotuloAcesso(c) + '</td>' +
       '<td><div class="acoes-cel">' +
       botaoAcesso(c) +
-      '<button type="button" class="btn btn-outline btn-sm" data-acao="email" data-id="' + c.id + '">' + (c.email ? 'Alterar e-mail' : 'Cadastrar e-mail') + '</button>' +
-      '<button type="button" class="btn btn-outline btn-sm" data-acao="renomear" data-id="' + c.id + '">Renomear</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" data-acao="editar" data-id="' + c.id + '">Editar</button>' +
       '<button type="button" class="btn btn-excluir btn-sm" data-acao="excluir" data-id="' + c.id + '">Excluir</button>' +
       '</div></td>' +
       '</tr>';
   }).join('');
-  cont.innerHTML = '<table><thead><tr><th>Cliente</th><th>E-mail</th><th>Acesso à carteira</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table>';
+  cont.innerHTML = '<div class="tabela-rolagem"><table><thead><tr><th>Cliente</th><th>Celular</th><th>E-mail</th><th>Curva</th><th>Acesso à carteira</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-curva]'), function(sel) {
+    sel.addEventListener('change', function() {
+      var c = clientesCache.find(function(x) { return String(x.id) === sel.getAttribute('data-curva'); });
+      if (!c) return;
+      sb.from('clientes').update({ curva_relacionamento: sel.value || null }).eq('id', c.id).then(function(r) {
+        if (r.error) { alert('Erro ao salvar a curva: ' + r.error.message); sel.value = c.curva_relacionamento || ''; return; }
+        c.curva_relacionamento = sel.value || null;
+      });
+    });
+  });
 
   Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="abrir"]'), function(btn) {
     btn.addEventListener('click', function() {
@@ -10913,32 +10955,10 @@ function renderizarLista() {
       });
     });
   });
-  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="email"]'), function(btn) {
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="editar"]'), function(btn) {
     btn.addEventListener('click', function() {
       var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
-      if (!c) return;
-      var novo = prompt('E-mail de ' + c.nome + ' (deixe em branco para remover o acesso):', c.email || '');
-      if (novo === null) return;
-      novo = novo.trim().toLowerCase();
-      if (novo && !emailValido(novo)) { alert('Informe um e-mail válido.'); return; }
-      sb.from('clientes').update({ email: novo || null, usuario_id: null, acesso_bloqueado: false }).eq('id', c.id).then(function(r) {
-        if (r.error) { alert('Erro ao salvar o e-mail: ' + r.error.message); return; }
-        carregarClientes();
-      });
-    });
-  });
-  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="renomear"]'), function(btn) {
-    btn.addEventListener('click', function() {
-      var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
-      if (!c) return;
-      var novoNome = prompt('Novo nome para "' + c.nome + '":', c.nome);
-      if (novoNome === null) return;
-      novoNome = novoNome.trim();
-      if (!novoNome) return;
-      sb.from('clientes').update({ nome: novoNome }).eq('id', c.id).then(function(r) {
-        if (r.error) { alert('Erro ao renomear: ' + r.error.message); return; }
-        carregarClientes();
-      });
+      if (c) editarCliente(c);
     });
   });
   Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="excluir"]'), function(btn) {
@@ -10948,6 +10968,7 @@ function renderizarLista() {
       if (!confirm('Remover "' + c.nome + '" e os dados cadastrados para ele?')) return;
       sb.from('clientes').delete().eq('id', c.id).then(function(r) {
         if (r.error) { alert('Erro ao excluir: ' + r.error.message); return; }
+        if (String(editandoId) === String(c.id)) editarCliente(null);
         carregarClientes();
       });
     });
@@ -10956,7 +10977,7 @@ function renderizarLista() {
 
 function carregarClientes() {
   var cont = document.getElementById('lista-conteudo');
-  sb.from('clientes').select('id,nome,email').order('nome', { ascending: true }).then(function(r) {
+  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento').order('nome', { ascending: true }).then(function(r) {
     if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar clientes: ' + r.error.message + '</p>'; return; }
     clientesCache = r.data || [];
     renderizarLista();
@@ -10970,31 +10991,40 @@ function carregarClientes() {
 }
 
 document.getElementById('btn-adicionar').addEventListener('click', function() {
-  var input = document.getElementById('cliente-novo-nome');
   var elErro = document.getElementById('erro-form');
   var botao = document.getElementById('btn-adicionar');
+  function falhar(m) { elErro.textContent = m; elErro.hidden = false; }
   elErro.hidden = true;
-  var nome = (input.value || '').trim();
-  var email = (document.getElementById('cliente-novo-email').value || '').trim().toLowerCase();
-  if (!nome) { elErro.textContent = 'Informe o nome do cliente.'; elErro.hidden = false; return; }
-  if (email && !emailValido(email)) { elErro.textContent = 'Informe um e-mail válido ou deixe o campo em branco.'; elErro.hidden = false; return; }
+  var nome = document.getElementById('cliente-novo-nome').value.trim();
+  var celular = mascaraCelular(document.getElementById('cliente-novo-celular').value);
+  var email = document.getElementById('cliente-novo-email').value.trim().toLowerCase();
+  var curva = document.getElementById('cliente-novo-curva').value;
+  var digitos = celular.replace(/[^0-9]/g, '').length;
+  if (!nome) { falhar('Informe o nome do cliente.'); return; }
+  if (digitos && digitos < 10) { falhar('Informe o celular com o DDD ou deixe o campo em branco.'); return; }
+  if (email && !emailValido(email)) { falhar('Informe um e-mail válido ou deixe o campo em branco.'); return; }
 
-  botao.disabled = true; botao.textContent = 'Adicionando...';
+  var dados = { nome: nome, celular: celular || null, email: email || null, curva_relacionamento: curva || null };
+  var id = editandoId, atual = id ? clientesCache.find(function(x) { return String(x.id) === String(id); }) : null;
+  botao.disabled = true; botao.textContent = id ? 'Salvando...' : 'Adicionando...';
   sb.auth.getUser().then(function(res) {
     var usuario = res && res.data && res.data.user;
     if (!usuario) throw new Error('Sessão expirada. Feche esta aba, entre novamente no site e tente de novo.');
-    return sb.from('clientes').insert({ nome: nome, email: email || null, user_id: usuario.id });
+    if (!id) { dados.user_id = usuario.id; return sb.from('clientes').insert(dados); }
+    // um e-mail diferente encerra o acesso concedido ao anterior
+    if (atual && (atual.email || '').toLowerCase() !== email) { dados.usuario_id = null; dados.acesso_bloqueado = false; }
+    return sb.from('clientes').update(dados).eq('id', id);
   }).then(function(r) {
     if (r.error) throw r.error;
-    input.value = '';
-    document.getElementById('cliente-novo-email').value = '';
+    editarCliente(null);
     carregarClientes();
   }).catch(function(e) {
-    elErro.textContent = 'Erro ao adicionar cliente: ' + (e && e.message ? e.message : String(e));
-    elErro.hidden = false;
-  }).finally(function() { botao.disabled = false; botao.textContent = 'Adicionar'; });
+    falhar('Erro ao salvar o cliente: ' + (e && e.message ? e.message : String(e)));
+  }).finally(function() { botao.disabled = false; botao.textContent = editandoId ? 'Salvar' : 'Adicionar'; });
 });
-['cliente-novo-nome', 'cliente-novo-email'].forEach(function(id) {
+document.getElementById('btn-cancelar').addEventListener('click', function() { editarCliente(null); });
+document.getElementById('cliente-novo-celular').addEventListener('input', function() { this.value = mascaraCelular(this.value); });
+CAMPOS.forEach(function(id) {
   document.getElementById(id).addEventListener('keydown', function(ev) {
     if (ev.key === 'Enter') document.getElementById('btn-adicionar').click();
   });
