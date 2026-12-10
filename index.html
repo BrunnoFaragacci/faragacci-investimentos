@@ -3218,6 +3218,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     periodoBCB: function (am) { return formatarPeriodoBCB(am); },
     // Fundos fechados (cadastro de Fundos Cetipados): devolve, para cada nome informado, os dados cadastrais
     // (data de início, valor da cota, dia de pagamento, últimos eventos, rentabilidade-alvo, lâmina); nulo se não constar.
+    limparFundos: function () { _cetipadosBaseCache = null; },
     fundosFechados: function (nomes) {
       return carregarCetipados().then(function (base) {
         return (nomes || []).map(function (nome) {
@@ -3225,7 +3226,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
           if (!m) { var semTicker = String(nome || '').replace(/^[A-Za-z0-9]{4}\d{1,2}\s*-\s*/, ''); if (semTicker !== nome) m = encontrarFundoNoCadastro(semTicker, base); }
           if (!m) return null;
           return {
-            nome: m.nome, tipo: m.tipo || null, ticker: m.ticker || null, cota: (typeof (m.cota || m.valor_cota) === 'number' ? (m.cota || m.valor_cota) : (Number(m.cota || m.valor_cota) || null)),
+            id: m.id, nome: m.nome, tipo: m.tipo || null, ticker: m.ticker || null, cota: (typeof (m.cota || m.valor_cota) === 'number' ? (m.cota || m.valor_cota) : (Number(m.cota || m.valor_cota) || null)),
             dataInicio: m.data_inicio || null, diaPagamento: m.diaPagamento || m.dia_pagamento || null,
             rentabilidadeAlvo: m.rentabilidade_alvo || m.rentabilidadeAlvo || null,
             ultimosEventos: parseUltimosEventos(m.ultimos_eventos), laminaUrl: m.lamina_url || null
@@ -15980,10 +15981,13 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
     <div class="barra-acoes">
       <label for="arq-carteira" id="lbl-carregar" class="btn btn-primary" style="cursor:pointer;">⬆ Carregar arquivos (um ou vários)</label>
       <input type="file" id="arq-carteira" accept=".pdf,.xlsx,.xls,.csv" multiple hidden>
+      <label for="arq-massa" class="btn" style="cursor:pointer;" title="Envie os relatórios XPerformance de vários clientes de uma só vez">⬆ Atualização mensal em massa</label>
+      <input type="file" id="arq-massa" accept=".pdf" multiple hidden>
       <span id="status" style="font-size:12.5px;color:var(--ink-soft);">Nenhum arquivo carregado.</span>
       <span style="flex:1"></span>
       <button type="button" class="btn" id="btn-minha-carteira" data-minha-carteira="0" hidden>Ver minha carteira (como cliente)</button>
     </div>
+    <div id="massa-res"></div>
   </div>
 
   <div class="card" id="area-salvas" hidden>
@@ -16662,7 +16666,7 @@ function iniciarCriterios() {
     var u = res && res.data && res.data.user;
     if (!u) return false;
     return sb.from('profiles').select('role').eq('id', u.id).single().then(function (x) { return !!(x.data && x.data.role === 'master'); });
-  }).then(function (m) { ehMaster = !!m; return Promise.all([carregarCriterios(), carregarClientes(), carregarSalvas()]); }).then(function () { return carregarMinhaCarteira(); })
+  }).then(function (m) { ehMaster = !!m; return Promise.all([carregarCriterios(), carregarClientes(), carregarSalvas()]); }).then(function () { massaIniciar(); return carregarMinhaCarteira(); })
     .catch(function () { logado = false; })
     .then(function () { aposAlterarCriterios(); });
 }
@@ -20792,6 +20796,234 @@ document.addEventListener('click', function (ev) {
   if (n) agendarGravacao();
   render();
 });
+// ── Atualização mensal em massa: um relatório XPerformance por cliente, identificado pelo número da conta ──
+// Clientes cadastrados são atualizados e registrados no histórico; contas sem cadastro ficam pendentes até a criação do cliente.
+var MASSA = { linhas: [], fundos: [], msg: '', rodando: false, clientes: [] };
+function massaPendentes() { try { return JSON.parse(localStorage.getItem('cons_pendentes') || '[]') || []; } catch (e) { return []; } }
+function massaGuardarPendentes(lista) {
+  MASSA.pend = lista;
+  try { localStorage.setItem('cons_pendentes', JSON.stringify(lista)); } catch (e) { MASSA.msg = 'Não foi possível guardar as pendências neste navegador; crie os clientes antes de fechar a janela.'; }
+}
+function massaContaDoNome(n) { var m = /^\\s*([0-9]{5,})\\s*[|]/.exec(n || ''); return m ? m[1] : ''; }
+function massaNomeDoArquivo(arq) { var m = /XPerformance\\s*-\\s*[0-9]+\\s+(.+?)\\s*-\\s*Ref/i.exec(arq || ''); return m ? m[1].trim() : ''; }
+function massaData(br) { var m = /^([0-9]{2})\\/([0-9]{2})\\/([0-9]{4})$/.exec(br || ''); return m ? Number(m[3] + m[2] + m[1]) : 0; }
+function massaMesAnterior() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function massaValorOutras(outras) { return soma(outras || [], function (o) { return soma(o.itens || [], function (i) { return Number(i.valor) || 0; }); }); }
+function massaRegistro(cli, dd) {
+  var d = dd.D, k = d.kpi || { per: {} }, per = k.per || {}, iso = dataRefISO(d);
+  return { cliente_id: cli.id, cliente_nome: cli.nome, conta: (d.cab && d.cab.conta) || null, data_ref: iso, patrimonio: k.patrimonio, patrimonio_outras: massaValorOutras(dd.outras),
+    rent_ano: per.ano ? per.ano.rent : null, rent_12m: per.m12 ? per.m12.rent : null,
+    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {} } };
+}
+function massaHistorico(cli, dd, substituir) {
+  var iso = dataRefISO(dd.D);
+  if (!iso) return Promise.resolve();
+  return sb.from('consolidacao_carteiras').select('id').eq('cliente_id', cli.id).eq('data_ref', iso).then(function (r) {
+    if (r.error) throw r.error;
+    var ex = r.data && r.data[0];
+    if (ex && !substituir) return null;
+    var op = ex ? sb.from('consolidacao_carteiras').update(massaRegistro(cli, dd)).eq('id', ex.id) : sb.from('consolidacao_carteiras').insert(massaRegistro(cli, dd));
+    return op.then(function (x) { if (x.error) throw x.error; });
+  });
+}
+// aplica um relatório ao cliente: preserva instituições externas, preços médios, tetos, perfis e informações preenchidas pelo assessor
+function massaAplicar(cli, item) {
+  return sb.from('consolidacao_atual').select('dados').eq('cliente_id', cli.id).maybeSingle().then(function (r) {
+    if (r.error) throw r.error;
+    var velho = (r.data && r.data.dados) || null, antigo = velho && velho.D ? velho.D : null;
+    var novo = JSON.parse(JSON.stringify(item.D));
+    if (antigo && !antigo.vazia && massaData(antigo.cab && antigo.cab.data) > massaData(novo.cab.data)) return { ok: false, motivo: 'A consolidação salva é mais recente (' + antigo.cab.data + '); nada foi alterado.' };
+    if (antigo) ['sucessao', 'tesouro', 'tesouroItens', 'cupons'].forEach(function (k) { if (antigo[k] !== undefined && novo[k] === undefined) novo[k] = antigo[k]; });
+    var conta = novo.cab.conta;
+    var dd = { versao: 2, D: novo, outras: ((velho && velho.outras) || []).filter(function (o) { return o.conta !== conta; }), perfis: velho ? velho.perfis : undefined,
+      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {} };
+    var guardarAnterior = antigo && !antigo.vazia ? massaHistorico(cli, velho, false) : Promise.resolve();
+    return guardarAnterior.then(function () {
+      return sb.from('consolidacao_atual').upsert({ cliente_id: cli.id, dados: dd, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
+    }).then(function (x) {
+      if (x.error) throw x.error;
+      return massaHistorico(cli, dd, true);
+    }).then(function () { return { ok: true, antes: antigo && !antigo.vazia && antigo.kpi ? antigo.kpi.patrimonio : null }; });
+  });
+}
+function massaCarregarContas() {
+  return Promise.all([sb.from('clientes').select('id,nome').order('nome', { ascending: true }), sb.from('consolidacao_atual').select('cliente_id,conta:dados->D->cab->>conta')]).then(function (r) {
+    if (r[0].error) throw r[0].error;
+    var clientes = r[0].data || [], mapa = {};
+    ((r[1] && r[1].data) || []).forEach(function (x) { var c = clientes.filter(function (y) { return y.id === x.cliente_id; })[0]; if (c && x.conta) mapa[x.conta] = c; });
+    clientes.forEach(function (c) { var n = massaContaDoNome(c.nome); if (n) mapa[n] = c; });
+    MASSA.clientes = clientes;
+    return mapa;
+  });
+}
+function massaFundos(itens) {
+  var K = indFerramentas(), nomes = {};
+  itens.forEach(function (it) { (it.D.posicoes || []).forEach(function (p) { if (p.tipo === 'fii_nl' || p.tipo === 'fundo' || p.tipo === 'etf') nomes[p.nome] = 1; }); });
+  var lista = Object.keys(nomes);
+  if (!K || !K.fundosFechados || !lista.length) return Promise.resolve();
+  if (K.limparFundos) K.limparFundos();
+  return K.fundosFechados(lista).then(function (res) {
+    var vistos = {};
+    MASSA.fundos.forEach(function (f) { vistos[f.id] = 1; });
+    (res || []).forEach(function (f) { if (f && f.id && !vistos[f.id]) { vistos[f.id] = 1; MASSA.fundos.push(f); } });
+    MASSA.fundos.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+  }).catch(function () {});
+}
+function massaRender() {
+  var cx = document.getElementById('massa-res');
+  if (!cx) return;
+  var pend = MASSA.pend || [];
+  if (!MASSA.linhas.length && !pend.length && !MASSA.msg) { cx.innerHTML = ''; return; }
+  var h = '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px;"><div class="card-titulo">Atualização mensal em massa</div>';
+  if (MASSA.msg) h += '<p class="card-sub">' + esc(MASSA.msg) + '</p>';
+  if (MASSA.linhas.length) {
+    h += '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Cliente</th><th class="e">Conta</th><th>Referência</th><th>Patrimônio anterior</th><th>Patrimônio novo</th><th class="e">Situação</th></tr></thead><tbody>' +
+      MASSA.linhas.map(function (l, i) { return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(l.cliente || l.arq) + '</td><td class="e">' + esc(l.conta || '—') + '</td><td>' + esc(l.data || '—') + '</td><td>' + (typeof l.antes === 'number' ? fmtBRL(l.antes) : '—') + '</td><td>' + (typeof l.depois === 'number' ? fmtBRL(l.depois) : '—') + '</td><td class="e ' + (l.erro ? 'neg' : (l.ok ? 'pos' : '')) + '" style="white-space:normal">' + esc(l.situacao) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  if (pend.length) {
+    var livres = MASSA.clientes.filter(function (c) { return !massaContaDoNome(c.nome); });
+    h += '<div class="tit-sec" style="margin-top:18px;">Pendentes de cadastro (' + pend.length + ')</div><div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Conta</th><th class="e">Nome do novo cliente</th><th class="e">Ou vincular a um cliente já cadastrado</th><th>Referência</th><th>Patrimônio</th><th></th></tr></thead><tbody>' +
+      pend.map(function (p, i) { return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(p.conta) + '</td><td class="e"><input type="text" class="in-crit" data-massa-nome="' + esc(p.conta) + '" value="' + esc(p.nome) + '" placeholder="Nome completo" autocomplete="off"></td><td class="e"><select data-massa-vinc="' + esc(p.conta) + '"><option value="">— criar novo —</option>' + livres.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.nome) + '</option>'; }).join('') + '</select></td><td>' + esc(p.D.cab.data) + '</td><td>' + fmtBRL(p.D.kpi.patrimonio || 0) + '</td><td><button type="button" class="btn btn-peq" data-massa-criar="' + esc(p.conta) + '"' + (MASSA.rodando ? ' disabled' : '') + '>Criar cliente</button> <button type="button" class="rm" data-massa-descartar="' + esc(p.conta) + '" title="Retirar das pendências">×</button></td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  if (MASSA.fundos.length) {
+    var mes = massaMesAnterior();
+    h += '<div class="tit-sec" style="margin-top:18px;">Dividendos dos fundos fechados</div><p class="card-sub">Informe o valor pago por cota no mês. O valor fica gravado no cadastro dos fundos e passa a valer para todos os clientes. Campos em branco não alteram o cadastro.</p>' +
+      '<div class="barra-sl"><span class="rot-sl">Mês do pagamento</span><input type="month" id="massa-mes" class="in-crit" style="min-width:0" value="' + mes + '"></div><div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Fundo</th><th class="e">Último registro</th><th>Novo dividendo por cota (R$)</th></tr></thead><tbody>' +
+      MASSA.fundos.map(function (f, i) {
+        var ev = ffUltimoEvento(f), txt = ev ? String(ev.data).split('-').reverse().join('/') + ' · ' + fmtBRL(Number(ev.valorCota)) : 'sem registro';
+        return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(f.nome) + '</td><td class="e">' + esc(txt) + '</td><td><input type="text" class="in-crit" style="min-width:0;width:130px;text-align:right" data-massa-div="' + esc(f.id) + '" inputmode="decimal" autocomplete="off" placeholder="0,00"></td></tr>';
+      }).join('') + '</tbody></table></div><div class="barra-sl" style="margin-top:10px;"><button type="button" class="btn btn-peq btn-primary" data-massa-salvar-div="1">Salvar dividendos</button><span id="massa-div-msg" style="font-size:12.5px;"></span></div>';
+  }
+  cx.innerHTML = h + '</div>';
+}
+function processarMassa(lista) {
+  var arqs = Array.prototype.slice.call(lista || []);
+  if (!arqs.length || MASSA.rodando) return;
+  if (!logado || !sb) { MASSA.msg = 'Entre no site com a sua conta para usar a atualização em massa.'; massaRender(); return; }
+  MASSA.rodando = true; MASSA.linhas = []; MASSA.fundos = []; MASSA.pend = massaPendentes();
+  MASSA.msg = 'Lendo ' + arqs.length + (arqs.length > 1 ? ' arquivos...' : ' arquivo...'); massaRender();
+  var pendente = null;
+  if (tGravar && D && R && CLI.id) { clearTimeout(tGravar); tGravar = null; pendente = gravarConsolidacao(); }
+  var lidos = [];
+  Promise.resolve(pendente).then(function () {
+    return arqs.reduce(function (cadeia, a, i) {
+      return cadeia.then(function () {
+        MASSA.msg = 'Lendo arquivo ' + (i + 1) + ' de ' + arqs.length + '...'; massaRender();
+        return identificarArquivo(a).then(function (f) {
+          if (f.tipo !== 'xperf' || !f.rel.cab || !f.rel.cab.conta) { MASSA.linhas.push({ arq: a.name, erro: true, situacao: 'Ignorado: não é um relatório XPerformance com número de conta.' }); return; }
+          var rel = f.rel;
+          rel.inst = f.inst || INST_PADRAO; rel.instAuto = !!f.inst; rel.arquivo = f.arq; rel.rotulo = f.rotulo; rel.origem = rel.origem || f.rotulo;
+          lidos.push({ arq: a.name, conta: rel.cab.conta, D: rel });
+        }).catch(function () { MASSA.linhas.push({ arq: a.name, erro: true, situacao: 'Ignorado: não foi possível ler o arquivo.' }); });
+      });
+    }, Promise.resolve());
+  }).then(massaCarregarContas).then(function (mapa) {
+    // quando há mais de um arquivo da mesma conta, vale o de referência mais recente
+    var porConta = {};
+    lidos.forEach(function (x) { var ja = porConta[x.conta]; if (!ja || massaData(x.D.cab.data) >= massaData(ja.D.cab.data)) porConta[x.conta] = x; });
+    lidos.forEach(function (x) { if (porConta[x.conta] !== x) MASSA.linhas.push({ arq: x.arq, conta: x.conta, data: x.D.cab.data, situacao: 'Ignorado: há outro arquivo mais recente ou igual da mesma conta.' }); });
+    var unicos = Object.keys(porConta).map(function (k) { return porConta[k]; });
+    return unicos.reduce(function (cadeia, x, i) {
+      return cadeia.then(function () {
+        var cli = mapa[x.conta];
+        if (!cli) {
+          MASSA.pend = MASSA.pend.filter(function (p) { return p.conta !== x.conta; });
+          MASSA.pend.push({ conta: x.conta, nome: massaNomeDoArquivo(x.arq), D: x.D });
+          MASSA.linhas.push({ cliente: massaNomeDoArquivo(x.arq) || x.arq, conta: x.conta, data: x.D.cab.data, depois: x.D.kpi.patrimonio, situacao: 'Pendente: conta sem cadastro (ver abaixo).' });
+          return;
+        }
+        MASSA.msg = 'Atualizando cliente ' + (i + 1) + ' de ' + unicos.length + '...'; massaRender();
+        return massaAplicar(cli, x).then(function (r) {
+          MASSA.pend = MASSA.pend.filter(function (p) { return p.conta !== x.conta; });
+          MASSA.linhas.push({ cliente: nomeSemConta(cli.nome), conta: x.conta, data: x.D.cab.data, antes: r.antes, depois: x.D.kpi.patrimonio, ok: r.ok, erro: !r.ok, situacao: r.ok ? 'Atualizado' : r.motivo, id: cli.id });
+        }).catch(function (e) { MASSA.linhas.push({ cliente: nomeSemConta(cli.nome), conta: x.conta, data: x.D.cab.data, erro: true, situacao: 'Não foi possível atualizar: ' + (e && e.message ? e.message : e) }); });
+      });
+    }, Promise.resolve()).then(function () { massaGuardarPendentes(MASSA.pend); return massaFundos(unicos); });
+  }).then(function () {
+    var n = MASSA.linhas.filter(function (l) { return l.ok; }).length;
+    MASSA.msg = n + (n === 1 ? ' cliente atualizado' : ' clientes atualizados') + ', ' + MASSA.pend.length + (MASSA.pend.length === 1 ? ' pendente' : ' pendentes') + ' de cadastro.';
+    MASSA.rodando = false; massaRender();
+    carregarSalvas();
+    // se o cliente aberto foi atualizado, reabre os dados novos
+    if (CLI.id && MASSA.linhas.some(function (l) { return l.ok && l.id === CLI.id; })) { clearTimeout(tGravar); tGravar = null; var id = CLI.id, nome = CLI.nome; limparCarteira(); CLI = { id: id, nome: nome }; vincularPerfis(id); renderSelCliente(); carregarConsolidacaoCliente(id, true); }
+  }).catch(function (e) { MASSA.rodando = false; MASSA.msg = 'A atualização foi interrompida: ' + (e && e.message ? e.message : e); massaRender(); });
+}
+function massaCriar(conta) {
+  var item = (MASSA.pend || []).filter(function (p) { return p.conta === conta; })[0];
+  if (!item || MASSA.rodando || !logado) return;
+  var campo = document.querySelector('[data-massa-nome="' + conta + '"]'), vinc = document.querySelector('[data-massa-vinc="' + conta + '"]');
+  var existente = vinc && vinc.value ? MASSA.clientes.filter(function (c) { return c.id === vinc.value; })[0] : null;
+  var nome = campo ? campo.value.trim() : '';
+  if (!existente && !nome) { alert('Informe o nome do novo cliente.'); return; }
+  MASSA.rodando = true; massaRender();
+  var obter = existente ? Promise.resolve(existente) : sb.auth.getUser().then(function (res) {
+    var u = res && res.data && res.data.user;
+    if (!u) throw new Error('Sessão expirada.');
+    return sb.from('clientes').insert({ nome: massaContaDoNome(nome) ? nome : conta + '|' + nome, user_id: u.id }).select('id,nome').single();
+  }).then(function (r) { if (r.error) throw r.error; MASSA.clientes.push(r.data); return r.data; });
+  obter.then(function (cli) {
+    return massaAplicar(cli, item).then(function (r) {
+      if (!r.ok) throw new Error(r.motivo);
+      massaGuardarPendentes(MASSA.pend.filter(function (p) { return p.conta !== conta; }));
+      MASSA.linhas = MASSA.linhas.filter(function (l) { return l.conta !== conta; });
+      MASSA.linhas.push({ cliente: nomeSemConta(cli.nome), conta: conta, data: item.D.cab.data, depois: item.D.kpi.patrimonio, ok: true, situacao: existente ? 'Vinculado e atualizado' : 'Cliente criado e atualizado' });
+    });
+  }).then(function () {
+    MASSA.rodando = false; MASSA.msg = 'Cadastro concluído.'; massaRender();
+    carregarClientes(); carregarSalvas();
+  }).catch(function (e) { MASSA.rodando = false; massaRender(); alert('Não foi possível concluir o cadastro: ' + (e && e.message ? e.message : e)); });
+}
+function massaSalvarDividendos() {
+  var campoMes = document.getElementById('massa-mes'), msg = document.getElementById('massa-div-msg'), mes = campoMes ? campoMes.value : '';
+  function dizer(t, erro) { if (msg) { msg.textContent = t; msg.style.color = erro ? 'var(--red)' : 'var(--green)'; } }
+  if (!/^[0-9]{4}-[0-9]{2}$/.test(mes)) { dizer('Informe o mês do pagamento.', true); return; }
+  var novos = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-massa-div]'), function (inp) {
+    var t = inp.value.replace('R$', '').trim();
+    if (!t) return;
+    var v = parseFloat(t.indexOf(',') !== -1 ? t.split('.').join('').replace(',', '.') : t);
+    var f = MASSA.fundos.filter(function (x) { return String(x.id) === inp.getAttribute('data-massa-div'); })[0];
+    if (f && v > 0 && v < 1000) novos.push({ f: f, v: v }); else if (f) novos.push({ f: f, invalido: true });
+  });
+  if (!novos.length) { dizer('Preencha o valor de pelo menos um fundo.', true); return; }
+  if (novos.some(function (x) { return x.invalido; })) { dizer('Há valores inválidos. Use o formato 0,95.', true); return; }
+  dizer('Salvando...', false);
+  Promise.all(novos.map(function (x) {
+    var ev = (x.f.ultimosEventos || []).filter(function (e) { return e.data !== mes; });
+    ev.push({ data: mes, valorCota: x.v });
+    ev.sort(function (a, b) { return String(a.data).localeCompare(String(b.data)); });
+    return sb.from('fundos_cetipados').update({ ultimos_eventos: JSON.stringify(ev) }).eq('id', x.f.id).select('id').then(function (r) {
+      var ok = !r.error && r.data && r.data.length;
+      if (ok) x.f.ultimosEventos = ev;
+      return ok;
+    });
+  })).then(function (rs) {
+    var n = rs.filter(Boolean).length;
+    var K = indFerramentas(); if (K && K.limparFundos) K.limparFundos();
+    FF.chave = '';
+    massaRender();
+    msg = document.getElementById('massa-div-msg');
+    dizer(n + (n === 1 ? ' fundo atualizado.' : ' fundos atualizados.') + (n < rs.length ? ' ' + (rs.length - n) + ' não puderam ser gravados; entre novamente no site e repita.' : ''), n < rs.length);
+    if (D && R) { ffIniciar(); render(); }
+  });
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target;
+  if (t && t.id === 'arq-massa') { var arqs = Array.prototype.slice.call(t.files || []); t.value = ''; processarMassa(arqs); }
+});
+document.addEventListener('click', function (ev) {
+  function ach(sel) { return ev.target && ev.target.closest ? ev.target.closest(sel) : null; }
+  var el;
+  if ((el = ach('[data-massa-criar]'))) { massaCriar(el.getAttribute('data-massa-criar')); return; }
+  if ((el = ach('[data-massa-descartar]'))) { var c = el.getAttribute('data-massa-descartar'); if (confirm('Retirar a conta ' + c + ' das pendências?')) { massaGuardarPendentes((MASSA.pend || []).filter(function (p) { return p.conta !== c; })); massaRender(); } return; }
+  if (ach('[data-massa-salvar-div]')) massaSalvarDividendos();
+});
+// pendências de envios anteriores continuam visíveis ao reabrir a ferramenta
+function massaIniciar() {
+  MASSA.pend = massaPendentes();
+  if (!MASSA.pend.length || !logado || !sb) return;
+  massaCarregarContas().then(function () { MASSA.msg = 'Há contas de envios anteriores aguardando cadastro.'; massaRender(); }).catch(function () {});
+}
 PAGINAS.rvsite = function () {
   var ativos = ativosAnalise();
   if (!ativos.length) return '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
