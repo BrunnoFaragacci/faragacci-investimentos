@@ -51,10 +51,13 @@ async function enviarNaPagina(imagem, texto) {
   }
   const caixa = () => document.querySelector('#main footer div[contenteditable="true"]');
   const invalido = () => Array.from(document.querySelectorAll('div[role="dialog"]')).some((d) => /inv[aá]lid/i.test(d.textContent));
+  // os ícones do WhatsApp aparecem ora como data-icon, ora como título do desenho
+  const icones = (e) => Array.from(e.querySelectorAll('svg title, [data-icon]')).map((i) => i.getAttribute('data-icon') || i.textContent);
   function botaoEnviar() {
-    const achados = Array.from(document.querySelectorAll('[data-icon="send"], [data-icon="wds-ic-send-filled"], [aria-label="Enviar"], [aria-label="Send"]'))
-      .map((e) => e.closest('button, [role="button"]') || e)
-      .filter((e) => e.getClientRects().length);
+    const visiveis = Array.from(document.querySelectorAll('button, [role="button"]')).filter((e) => !e.closest('#side') && e.getClientRects().length);
+    // na tela de imagem o rótulo é "Enviar 1 item selecionado"
+    const achados = visiveis.filter((e) => /^(enviar|send)( \d+ .*)?$/i.test((e.getAttribute('aria-label') || '').trim()) ||
+      icones(e).some((n) => /^(wds-)?(ic-)?send(-filled)?$/.test(n)));
     return achados.find((e) => !e.closest('footer')) || achados[0] || null;
   }
   function colar(alvo, dados) {
@@ -73,14 +76,12 @@ async function enviarNaPagina(imagem, texto) {
     const bytes = Uint8Array.from(atob(partes[1]), (c) => c.charCodeAt(0));
     const dados = new DataTransfer();
     dados.items.add(new File([bytes], 'imagem.' + (tipo === 'image/png' ? 'png' : 'jpg'), { type: tipo }));
-    const miniaturas = () => document.querySelectorAll('img[src^="blob:"]').length;
-    const antes = miniaturas();
     colar(caixa(), dados);
-    if (!(await esperar(() => miniaturas() > antes, 30))) return { ok: false, erro: 'A imagem não foi anexada.' };
+    // o campo de legenda só existe quando a tela de imagem abre
+    legenda = await esperar(() => Array.from(document.querySelectorAll('div[contenteditable="true"]'))
+      .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length), 30);
+    if (!legenda) return { ok: false, erro: 'A imagem não foi anexada.' };
     await dormir(1500);
-    legenda = Array.from(document.querySelectorAll('div[contenteditable="true"]'))
-      .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length) || null;
-    if (texto && !legenda) return { ok: false, erro: 'O campo de legenda da imagem não foi encontrado.' };
     if (texto && !legenda.textContent.trim()) {
       const t = new DataTransfer();
       t.setData('text/plain', texto);
@@ -95,12 +96,15 @@ async function enviarNaPagina(imagem, texto) {
   botao.click();
 
   const saiu = await esperar(() => {
-    if (imagem) return !document.querySelector('[data-icon="x-viewer"]') && (!legenda || !legenda.isConnected || !legenda.getClientRects().length);
+    if (imagem) return !legenda.isConnected || !legenda.getClientRects().length;
     return caixa() && !caixa().textContent.trim();
   }, 30);
   if (!saiu) return { ok: false, incerto: true, erro: 'Envio não confirmado: confira a conversa.' };
   // aguarda o relógio de "enviando" sumir antes de abrir a próxima conversa
   await dormir(2000);
-  const concluiu = await esperar(() => !document.querySelector('#main [data-icon="msg-time"]'), 60);
+  const pendente = () => Array.from(document.querySelectorAll('#main [data-icon], #main svg title'))
+    .some((i) => (i.getAttribute('data-icon') || i.textContent) === 'msg-time');
+  if (imagem) await dormir(4000);
+  const concluiu = await esperar(() => !pendente(), 60);
   return concluiu ? { ok: true } : { ok: false, incerto: true, erro: 'A mensagem ficou pendente: confira a conexão.' };
 }
