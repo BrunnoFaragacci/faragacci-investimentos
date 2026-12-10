@@ -10830,6 +10830,7 @@ tbody tr:hover td{background:var(--bg-soft);}
     </div>
     <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;">
       <div class="form-row">
+        <label class="rotulo" style="flex:1 1 100%;">Estado civil e regime de bens<select id="cliente-novo-civil"><option value="">Não informado</option><option value="parcial">Casado(a) · comunhão parcial de bens</option><option value="universal">Casado(a) · comunhão universal de bens</option><option value="conv">Casado(a) · separação convencional de bens</option><option value="obrig">Casado(a) · separação obrigatória de bens</option><option value="aquestos">Casado(a) · participação final nos aquestos</option><option value="uniao">União estável</option><option value="solteiro">Solteiro(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option></select></label>
         <label class="rotulo">Nascimento do cliente<input type="date" id="cliente-novo-nascimento"></label>
         <label class="rotulo" style="flex:2;">Nome do cônjuge<input type="text" id="cliente-novo-conjuge" placeholder="Opcional" autocomplete="off"></label>
         <label class="rotulo">Nascimento do cônjuge<input type="date" id="cliente-novo-conjuge-nascimento"></label>
@@ -10907,6 +10908,7 @@ function editarCliente(c) {
   document.getElementById('cliente-novo-celular').value = c ? (c.celular || '') : '';
   document.getElementById('cliente-novo-email').value = c ? (c.email || '') : '';
   document.getElementById('cliente-novo-curva').value = c ? (c.curva_relacionamento || '') : '';
+  document.getElementById('cliente-novo-civil').value = c ? (c.estado_civil || '') : '';
   document.getElementById('cliente-novo-nascimento').value = c ? (c.data_nascimento || '') : '';
   document.getElementById('cliente-novo-conjuge').value = c ? (c.conjuge_nome || '') : '';
   document.getElementById('cliente-novo-conjuge-nascimento').value = c ? (c.conjuge_nascimento || '') : '';
@@ -11028,7 +11030,7 @@ function renderizarLista() {
 
 function carregarClientes() {
   var cont = document.getElementById('lista-conteudo');
-  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').order('nome', { ascending: true }).then(function(r) {
+  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento,estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').order('nome', { ascending: true }).then(function(r) {
     if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar clientes: ' + r.error.message + '</p>'; return; }
     clientesCache = r.data || [];
     renderizarLista();
@@ -11056,6 +11058,7 @@ document.getElementById('btn-adicionar').addEventListener('click', function() {
   if (email && !emailValido(email)) { falhar('Informe um e-mail válido ou deixe o campo em branco.'); return; }
 
   var dados = { nome: nome, celular: celular || null, email: email || null, curva_relacionamento: curva || null,
+    estado_civil: document.getElementById('cliente-novo-civil').value || null,
     data_nascimento: document.getElementById('cliente-novo-nascimento').value || null,
     conjuge_nome: document.getElementById('cliente-novo-conjuge').value.trim() || null,
     conjuge_nascimento: document.getElementById('cliente-novo-conjuge-nascimento').value || null,
@@ -18169,7 +18172,7 @@ function sucSlidesDg(add, d) {
   var cRef = C.cRef, cRefM = C.cRefM, cSx = s.conj.sexo, pai = sucG(s.sexo, 'do pai', 'da mãe');
   function tg(t, ou) { return '<span class="suc-tg' + (ou ? ' ou' : '') + '">' + esc(t) + '</span>'; }
   function pc(v) { return dgPct(C.P > 0 ? v / C.P * 100 : 0, 1); }
-  var regNome = { parcial: 'comunhão parcial de bens', universal: 'comunhão universal de bens', uniao: 'união estável', conv: 'separação convencional de bens', obrig: 'separação obrigatória de bens' }[s.regime] || '';
+  var regNome = { parcial: 'comunhão parcial de bens', universal: 'comunhão universal de bens', uniao: 'união estável', conv: 'separação convencional de bens', obrig: 'separação obrigatória de bens', aquestos: 'participação final nos aquestos' }[s.regime] || '';
   var estCivil = C.tc ? (s.regime === 'uniao' ? 'Em união estável' : sucG(s.sexo, 'Casado', 'Casada') + ' em ' + regNome) : ({ solteiro: sucG(s.sexo, 'Solteiro', 'Solteira'), divorciado: sucG(s.sexo, 'Divorciado', 'Divorciada'), viuvo: sucG(s.sexo, 'Viúvo', 'Viúva') }[s.regime] || '');
   var idT = sucIdade(s.idade), idC = sucIdade(s.conj.idade);
   var antNomes = C.ant.map(function (f) { return sucPrim(f.nome); });
@@ -18179,7 +18182,7 @@ function sucSlidesDg(add, d) {
   // 1. estrutura familiar
   var regra;
   if (!C.n) regra = 'Sem descendentes cadastrados, a herança cabe aos ascendentes' + (C.tc && s.regime !== 'obrig' ? ', em concorrência com ' + esc(cRef) : '') + ', ou ' + (C.tc && s.regime !== 'obrig' ? 'integralmente a ' + esc(cRef) + ' na falta deles' : 'aos colaterais na falta deles') + '.';
-  else if (C.comunhao) regra = (s.regime === 'uniao' ? 'Na união estável, que segue a regra da comunhão parcial, ' : (s.regime === 'universal' ? 'Na comunhão universal, ' : 'Na comunhão parcial, ')) + esc(cRef) + ' é <b>' + sucG(cSx, 'meeiro', 'meeira') + '</b> dos bens comuns (50%) e não concorre com os filhos sobre eles. A outra metade forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.' + (C.partic > 0 ? ' Sobre os bens particulares do cliente (' + fmtBRL(C.partic) + '), ' + esc(cRef) + ' é ' + sucG(cSx, 'herdeiro', 'herdeira') + ' e concorre com os filhos.' : '');
+  else if (C.comunhao) regra = (s.regime === 'uniao' ? 'Na união estável, que segue a regra da comunhão parcial, ' : (s.regime === 'universal' ? 'Na comunhão universal, ' : (s.regime === 'aquestos' ? 'Na participação final nos aquestos, ' : 'Na comunhão parcial, '))) + esc(cRef) + ' é <b>' + sucG(cSx, 'meeiro', 'meeira') + '</b> dos bens comuns (50%) e não concorre com os filhos sobre eles. A outra metade forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.' + (C.partic > 0 ? ' Sobre os bens particulares do cliente (' + fmtBRL(C.partic) + '), ' + esc(cRef) + ' é ' + sucG(cSx, 'herdeiro', 'herdeira') + ' e concorre com os filhos.' : '');
   else if (s.regime === 'conv') regra = 'Na separação convencional, não há meação: ' + esc(cRef) + ' é <b>' + sucG(cSx, 'herdeiro', 'herdeira') + '</b> e concorre com os filhos, com quinhão igual ao de cada um' + (C.todosComuns && C.n >= 4 ? ', garantido o mínimo de um quarto da herança' : '') + '.';
   else if (s.regime === 'obrig') regra = 'Na separação obrigatória, não há meação e ' + esc(cRef) + ' não concorre com os filhos: a <b>herança</b> é dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + '.';
   else regra = 'Sem cônjuge ou companheiro(a), todo o patrimônio forma a <b>herança</b>, dividida igualmente entre ' + (C.n === 1 ? 'o filho' : 'os ' + nF) + esc(antTxt) + '.';
@@ -21975,7 +21978,7 @@ function indicadoresBloco() {
 // ===== Sucessão: dados da família, divisão do patrimônio e custo de inventário =====
 var SUC_UF = [['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'], ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'], ['ES', 'Espírito Santo'], ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'], ['MG', 'Minas Gerais'], ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'], ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'], ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'], ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']];
 var SUC_ITCMD = { MG: 5, SP: 4 };
-var SUC_REG = [['parcial', 'Casado(a) · comunhão parcial de bens'], ['universal', 'Casado(a) · comunhão universal de bens'], ['uniao', 'União estável (regra da comunhão parcial)'], ['conv', 'Casado(a) · separação convencional de bens'], ['obrig', 'Casado(a) · separação obrigatória de bens'], ['solteiro', 'Solteiro(a)'], ['divorciado', 'Divorciado(a)'], ['viuvo', 'Viúvo(a)']];
+var SUC_REG = [['parcial', 'Casado(a) · comunhão parcial de bens'], ['universal', 'Casado(a) · comunhão universal de bens'], ['uniao', 'União estável (regra da comunhão parcial)'], ['conv', 'Casado(a) · separação convencional de bens'], ['obrig', 'Casado(a) · separação obrigatória de bens'], ['aquestos', 'Casado(a) · participação final nos aquestos'], ['solteiro', 'Solteiro(a)'], ['divorciado', 'Divorciado(a)'], ['viuvo', 'Viúvo(a)']];
 var SUC_NUM = ['itcmd', 'itcmdRef', 'hon', 'custas', 'seguro', 'pat', 'valor', 'part', 'prevExtra'];
 var SUC_CORES = ['#8A5F26', '#BC863E', '#3D3936', '#8E8E8E', '#D2AE78', '#5E4A33', '#BDBDBD', '#E3CFA9', '#6B6B6B', '#A67A3D'];
 function scChave(d) { var c = d && d.cab && d.cab.conta; return c ? 'cons_sucessao_' + c : ''; }
@@ -22001,7 +22004,7 @@ function famCarregar() {
   famBuscar(id);
 }
 function famBuscar(id) {
-  sb.from('clientes').select('data_nascimento,conjuge_nome,conjuge_nascimento,filhos').eq('id', id).maybeSingle().then(function (r) {
+  sb.from('clientes').select('estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').eq('id', id).maybeSingle().then(function (r) {
     if (FAMILIA.id !== id || !r || r.error || !r.data) return;
     if (JSON.stringify(r.data) === JSON.stringify(FAMILIA.dados)) return;
     FAMILIA.dados = r.data;
@@ -22021,6 +22024,8 @@ function famChave(n) { return String(n || '').trim().toLowerCase().split(' ')[0]
 function famAplicar(s) {
   var f = FAMILIA.id === CLI.id ? FAMILIA.dados : null;
   if (!f) return;
+  if (f.estado_civil) s.regime = f.estado_civil;
+  s.cadRegime = !!f.estado_civil;
   var idade = famIdade(f.data_nascimento);
   if (idade !== null) { s.idade = idade; s.cadIdade = true; } else s.cadIdade = false;
   var nome = (f.conjuge_nome || '').trim(), idC = famIdade(f.conjuge_nascimento);
@@ -22040,7 +22045,7 @@ function famAplicar(s) {
   s.filhos = doCadastro.concat(livres.filter(function (y) { return !y.cad; }));
 }
 function sucSalvar() { try { var k = scChave(D); if (k) localStorage.setItem(k, JSON.stringify(D.sucessao)); } catch (e) {} }
-function sucTemConj(s) { return ['parcial', 'universal', 'uniao', 'conv', 'obrig'].indexOf(s.regime) !== -1; }
+function sucTemConj(s) { return ['parcial', 'universal', 'uniao', 'conv', 'obrig', 'aquestos'].indexOf(s.regime) !== -1; }
 function sucG(sexo, m, f) { return sexo === 'F' ? f : m; }
 function sucNomes(l) { return l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]; }
 function sucPrim(n) { return String(n || '').trim().split(' ')[0]; }
@@ -22079,8 +22084,8 @@ function sucCalc() {
   ].map(function (c) { c.v = soma(c.it, function (x) { return x.v; }); return c; }).filter(function (c) { return c.v > 0; });
   C.P = soma(C.classes, function (c) { return c.v; });
   C.fora = C.P + C.prev - C.naXP;
-  C.comunhao = ['parcial', 'universal', 'uniao'].indexOf(s.regime) !== -1;
-  C.partic = (s.regime === 'parcial' || s.regime === 'uniao') && s.part > 0 ? Math.min(s.part, C.P) : 0;
+  C.comunhao = ['parcial', 'universal', 'uniao', 'aquestos'].indexOf(s.regime) !== -1;
+  C.partic = (s.regime === 'parcial' || s.regime === 'uniao' || s.regime === 'aquestos') && s.part > 0 ? Math.min(s.part, C.P) : 0;
   C.meacao = C.comunhao ? (C.P - C.partic) / 2 : 0;
   C.H = C.P - C.meacao;
   C.filhos = s.filhos.map(function (f, i) { return { nome: (f.nome || '').trim() || ('Filho ' + (i + 1)), sexo: f.sexo || 'M', idade: sucIdade(f.idade), rel: s.ex && f.rel === 'anterior' ? 'anterior' : 'atual', xp: !!f.xp, pat: f.pat }; });
@@ -22154,9 +22159,9 @@ PAGINAS.sucessao = function () {
   var s = sucInfo(D), C = sucCalc(), tc = sucTemConj(s), EST = SC_EST.replace('margin-top:5px;', 'margin-top:0;');
   var h = '<div class="tiles">';
   h += tile('t12', 'Titular', scGrade(170, scLab('Sexo', scSel('sexo', s.sexo, [['M', 'Masculino'], ['F', 'Feminino']])) + scLab('Idade', scTxt('idade', s.idade, 'Ex.: 72', null, s.cadIdade)) +
-    scLab('Estado civil e regime de bens', scSel('regime', s.regime, SUC_REG)) + scLab('Estado de domicílio', scSel('uf', s.uf, SUC_UF.map(function (u) { return [u[0], u[1]]; }))) +
-    (s.regime === 'parcial' || s.regime === 'uniao' ? scLab('Bens particulares do titular (R$)', scVal('part', s.part, 'Antes do casamento, herança ou doação')) : '')) +
-    (s.regime === 'parcial' || s.regime === 'uniao' ? '<p class="nota">Bens particulares são os adquiridos antes do casamento ou da união, ou recebidos por herança ou doação. Não entram na meação, e sobre eles o cônjuge é herdeiro em concorrência com os filhos (art. 1.829, I, do Código Civil).</p>' : '') +
+    scLab('Estado civil e regime de bens', (s.cadRegime ? scSel('regime', s.regime, SUC_REG).replace('<select', '<select disabled title="Informação do cadastro do cliente"') : scSel('regime', s.regime, SUC_REG))) + scLab('Estado de domicílio', scSel('uf', s.uf, SUC_UF.map(function (u) { return [u[0], u[1]]; }))) +
+    (s.regime === 'parcial' || s.regime === 'uniao' || s.regime === 'aquestos' ? scLab('Bens particulares do titular (R$)', scVal('part', s.part, 'Antes do casamento, herança ou doação')) : '')) +
+    (s.regime === 'parcial' || s.regime === 'uniao' || s.regime === 'aquestos' ? '<p class="nota">Bens particulares são os adquiridos antes do casamento ou da união, ou recebidos por herança ou doação. Não entram na meação, e sobre eles o cônjuge é herdeiro em concorrência com os filhos (art. 1.829, I, do Código Civil).</p>' : '') +
     '<div style="margin-top:14px;display:flex;gap:24px;flex-wrap:wrap;">' + scChk('ex', s.ex, 'Há casamento ou união anterior, com filhos dessa relação') + scChk('incluir', s.incluir !== false, 'Incluir as páginas de sucessão no diagnóstico em PDF') + '</div>');
   if (tc) h += tile('t12', s.regime === 'uniao' ? 'Companheiro(a)' : 'Cônjuge', scGrade(160, scLab('Nome', scTxt('conj.nome', s.conj.nome, 'Nome do cônjuge', null, s.conj.cadNome)) + scLab('Sexo', scSel('conj.sexo', s.conj.sexo, [['F', 'Feminino'], ['M', 'Masculino']])) +
     scLab('Idade', scTxt('conj.idade', s.conj.idade, 'Ex.: 55', null, s.conj.cadIdade)) + scLab('Profissão (opcional)', scTxt('conj.prof', s.conj.prof, 'Ex.: Médica')) + scLab('Patrimônio próprio mapeado (opcional)', scVal('conj.pat', s.conj.pat, 'Não mapeado'))) +
@@ -22172,7 +22177,7 @@ PAGINAS.sucessao = function () {
   h += tile('t6', 'Outros bens fora da carteira', scLista('outros', s.outros, 'Descrição', 'Ex.: Participação societária, veículo'));
   h += tile('t12', 'Liquidez e premissas do inventário', scGrade(170, scLab('Capital de seguro de vida (R$)', scVal('seguro', s.seguro, 'Sem seguro mapeado')) + scLab('Previdência privada fora da carteira (R$)', scVal('prevExtra', s.prevExtra, 'Opcional')) +
     scLab('ITCMD atual (%)', scVal('itcmd', s.itcmd, '4', 2)) + scLab('ITCMD no cenário de reforma (%)', scVal('itcmdRef', s.itcmdRef, '8', 2)) + scLab('Honorários advocatícios (%)', scVal('hon', s.hon, '6', 2)) + scLab('Custas e emolumentos (%)', scVal('custas', s.custas, '1,5', 2))) +
-    '<p class="nota">A previdência privada (a da carteira, somada à informada acima) fica fora do inventário e entra como liquidez imediata, junto com o seguro de vida. Confira a alíquota de ITCMD vigente no estado de domicílio: vários estados já aplicam faixas progressivas.' + (s.regime === 'parcial' || s.regime === 'uniao' ? ' Sem bens particulares informados, todo o patrimônio é tratado como comum ao casal.' : '') + '</p>');
+    '<p class="nota">A previdência privada (a da carteira, somada à informada acima) fica fora do inventário e entra como liquidez imediata, junto com o seguro de vida. Confira a alíquota de ITCMD vigente no estado de domicílio: vários estados já aplicam faixas progressivas.' + (s.regime === 'parcial' || s.regime === 'uniao' || s.regime === 'aquestos' ? ' Sem bens particulares informados, todo o patrimônio é tratado como comum ao casal.' : '') + '</p>');
   if (C) {
     var lin = function (r, v, sub) { return '<tr><td class="e">' + r + '</td><td>' + v + '</td><td class="e" style="color:var(--ink-mute);">' + (sub || '') + '</td></tr>'; };
     var tr = '<table class="tb"><tbody>' + lin('Patrimônio considerado no inventário', fmtBRL(C.P), C.classes.map(function (c) { return c.r; }).join(', ')) +
