@@ -20755,7 +20755,7 @@ function buscarIndicadoresAtivo(a) {
       if (!valorMercado && fii && preco && x.cotasEmitidas && numBR(x.cotasEmitidas)) valorMercado = preco * numBR(x.cotasEmitidas);
       var liq = d.averageDailyVolume3Month && preco ? fmtRS(d.averageDailyVolume3Month * preco) : (x.liquidezDiaria || '');
       return { classe: etf ? 'etf' : fii ? 'fii' : 'acao', preco: preco, var: preco && typeof d.regularMarketChangePercent === 'number' && d.regularMarketChangePercent > -100 ? d.regularMarketChangePercent : null,
-        pl: typeof d.priceEarnings === 'number' ? d.priceEarnings : null, pvp: pvp, dy: dy, roe: roe, segmento: segmento, tipoFundo: x.tipoFundo || '', vacancia: x.vacancia || '',
+        pl: typeof d.priceEarnings === 'number' ? d.priceEarnings : (typeof x.pl === 'number' ? x.pl : null), pvp: pvp, dy: dy, roe: roe, segmento: segmento, tipoFundo: x.tipoFundo || '', vacancia: x.vacancia || '',
         mercado: valorMercado, liquidez: liq, proventos: lista, proximo: futuros[0] || null };
     });
   });
@@ -21375,27 +21375,27 @@ function rvTela(fiis) {
   function card(rot, val, verde, cor, pct) { return '<div class="ff-card' + (verde ? ' verde' : '') + '"><span class="ff-rot">' + rot + '</span><span class="ff-val' + (verde ? ' v' : (cor ? ' ' + cor : '')) + '">' + val + '</span>' + (pct ? '<span class="ff-pct ' + cor + '">' + pct + '</span>' : '') + '</div>'; }
   var cards = '<div class="ff-cards auto">' + card(fiis ? 'Total em fundos imobiliários' : 'Total em ações, ETFs e BDRs', fmtBRL(tot)) + card('Quantidade de ativos', String(todas.length)) +
     card('Variação total (R$)', comPM.length ? ffSinal(ganho) : '—', false, comPM.length ? (ganho >= 0 ? 'v' : 'r') : '', comPM.length && custo > 0 ? (ganho >= 0 ? '+' : '-') + fmtP(Math.abs(ganho / custo * 100)) : '') +
-    card('Total de dividendos a pagar', prov > 0 ? fmtBRL(prov) : '—', true) +
+    (!fiis ? '' : card('Total de dividendos a pagar', prov > 0 ? fmtBRL(prov) : '—', true) +
     card('Yield da carteira (mês)', prov > 0 && tot > 0 ? fmtP(prov / tot * 100, 2) : '—', true) +
-    card('Yield on cost (mês)', provPM > 0 && custo > 0 ? fmtP(provPM / custo * 100, 2) : '—', true) +
+    card('Yield on cost (mês)', provPM > 0 && custo > 0 ? fmtP(provPM / custo * 100, 2) : '—', true)) +
     (yP !== null ? card('Yield papel (mês)', fmtP(yP, 2), true) : '') + (yT !== null ? card('Yield tijolo (mês)', fmtP(yT, 2), true) : '') +
     (up !== null ? card('Potencial de upside (XP)', fmtPs(up, 2), false) : '') +
     (anual > 0 ? card('Dividend yield 12m (R$)', fmtBRL(anual), true, '', fmtP(anual / base12 * 100, 2) + ' ao ano') : '') + '</div>';
-  var so = fiis ? ['P/L', 'ROE', 'Preço Alvo (XP)', 'Upside (XP)'] : ['Tipo de FII', 'Vacância média'];   // colunas que não se aplicam à classe
+  var so = fiis ? ['P/L', 'ROE', 'Preço Alvo (XP)', 'Upside (XP)'] : ['Tipo de FII', 'Vacância média', 'Próximos proventos', 'Valor de mercado', 'Liquidez diária'];   // colunas que não se aplicam à classe
   var cab = ['Ativo', 'Segmento', 'Tipo de FII', 'Quantidade', 'Preço médio', 'Cotação atual', 'Valor total', 'Variação', 'P/L', 'P/VP', 'Dividend Yield (12m)', 'ROE', 'Próximos proventos', 'Preço Alvo (XP)', 'Upside (XP)', 'Valor de mercado', 'Liquidez diária', 'Vacância média'].filter(function (t) { return so.indexOf(t) === -1; }).map(function (t) { return '<th>' + t + '</th>'; }).join('');
   var linhas = ls.map(function (l) {
     var d = l.d, tk = l.a.ticker;
     var variacao = l.varPM !== null ? '<td class="' + (l.varPM >= 0 ? 'pos' : 'neg') + '">' + (l.varPM >= 0 ? '+' : '-') + celNum(Math.abs(l.varPM), 2, '%') + (l.ganho !== null ? '<span style="display:block;font-size:11.5px">' + ffSinal(l.ganho) + '</span>' : '') + '</td>' : (d.var === null || d.var === undefined || !d.preco ? '<td>—</td>' : '<td class="' + (d.var >= 0 ? 'pos' : 'neg') + '">' + (d.var >= 0 ? '+' : '-') + celNum(Math.abs(d.var), 2, '%') + ' <small>d</small></td>');
     var up2 = l.upside === null || l.upside === undefined ? '<td>—</td>' : '<td class="' + (l.upside >= 0 ? 'pos' : 'neg') + '">' + (l.upside >= 0 ? '+' : '-') + celNum(Math.abs(l.upside), 2, '%') + '</td>';
     return '<tr><td class="n">' + esc(tk) + '</td><td>' + esc(d.segmento || (AN.tentados[tk] && !AN.carregando ? 'Não consultado' : '…')) + '</td>' + (fiis ? '<td>' + esc(d.tipoFundo || '—') + '</td>' : '') + '<td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + (l.pm ? fmtBRL(l.pm) : '—') + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td>' + variacao +
-      (fiis ? '' : '<td>' + celNum(d.pl, 2) + '</td>') + '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + (l.anual ? '<span style="display:block;font-size:11.5px">' + fmtBRL(l.anual) + '</span>' : '') + '</td>' + (fiis ? '' : '<td>' + celNum(d.roe, 2, '%') + '</td>') + '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td>' + (fiis ? '' : '<td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2) +
-      '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td>' + (fiis ? '<td>' + esc(d.vacancia || '—') + '</td>' : '') + '</tr>';
+      (fiis ? '' : '<td>' + celNum(d.pl, 2) + '</td>') + '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + (l.anual ? '<span style="display:block;font-size:11.5px">' + fmtBRL(l.anual) + '</span>' : '') + '</td>' + (fiis ? '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td>' : '<td>' + celNum(d.roe, 2, '%') + '</td>') + (fiis ? '' : '<td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2) +
+      (fiis ? '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td><td>' + esc(d.vacancia || '—') + '</td>' : '') + '</tr>';
   }).join('');
   var topo = '<div class="barra-sl"><button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
   var colar = MODO_CLIENTE ? '' : '<div class="ff-colar"><div class="ff-rot" style="margin-bottom:8px;">Preços médios por texto</div><textarea id="pm-texto" class="in-crit" rows="4" placeholder="Cole aqui as linhas da posição por ativo (código, quantidades, preço médio, rentabilidade, última cotação e posição)" style="width:100%;min-width:0;font-family:inherit;"></textarea><div class="barra-sl" style="margin:8px 0 0;"><button type="button" class="btn btn-peq" data-pm-colar="1">Importar preços médios</button><span id="pm-msg" class="resumo' + (PM_MSG && PM_MSG.erro ? ' neg' : '') + '" style="margin:0;">' + (PM_MSG ? esc(PM_MSG.t) : '') + '</span></div></div>';
   return topo + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
-    '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. † Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. d Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
+    '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. ' + (fiis ? '† Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. ' : 'O valor em reais do dividend yield é uma estimativa sobre a posição atual. ') + 'd Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
 };
 PAGINAS.rvacoes = function () { return rvTela(false); };
 PAGINAS.rvsite = function () { return rvTela(true); };
