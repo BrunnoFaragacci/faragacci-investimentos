@@ -10830,7 +10830,7 @@ tbody tr:hover td{background:var(--bg-soft);}
     </div>
     <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;">
       <div class="form-row">
-        <label class="rotulo" style="flex:1 1 100%;">Estado civil e regime de bens<select id="cliente-novo-civil"><option value="">Não informado</option><option value="parcial">Casado(a) · comunhão parcial de bens</option><option value="universal">Casado(a) · comunhão universal de bens</option><option value="conv">Casado(a) · separação convencional de bens</option><option value="obrig">Casado(a) · separação obrigatória de bens</option><option value="aquestos">Casado(a) · participação final nos aquestos</option><option value="uniao">União estável</option><option value="solteiro">Solteiro(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option></select></label>
+        <label class="rotulo" style="flex:1 1 100%;">Estado civil e regime de bens<select id="cliente-novo-civil"><option value="">Não informado</option><option value="casado">Casado(a) · regime não informado</option><option value="parcial">Casado(a) · comunhão parcial de bens</option><option value="universal">Casado(a) · comunhão universal de bens</option><option value="conv">Casado(a) · separação convencional de bens</option><option value="obrig">Casado(a) · separação obrigatória de bens</option><option value="aquestos">Casado(a) · participação final nos aquestos</option><option value="uniao">União estável</option><option value="solteiro">Solteiro(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option></select></label>
         <label class="rotulo">Nascimento do cliente<input type="date" id="cliente-novo-nascimento"></label>
         <label class="rotulo" style="flex:2;">Nome do cônjuge<input type="text" id="cliente-novo-conjuge" placeholder="Opcional" autocomplete="off"></label>
         <label class="rotulo">Nascimento do cônjuge<input type="date" id="cliente-novo-conjuge-nascimento"></label>
@@ -22024,8 +22024,10 @@ function famChave(n) { return String(n || '').trim().toLowerCase().split(' ')[0]
 function famAplicar(s) {
   var f = FAMILIA.id === CLI.id ? FAMILIA.dados : null;
   if (!f) return;
-  if (f.estado_civil) s.regime = f.estado_civil;
-  s.cadRegime = !!f.estado_civil;
+  // casado sem regime informado: a escolha do regime continua livre na sucessão
+  if (f.estado_civil === 'casado') { if (['solteiro', 'divorciado', 'viuvo'].indexOf(s.regime) !== -1) s.regime = 'parcial'; }
+  else if (f.estado_civil) s.regime = f.estado_civil;
+  s.cadRegime = !!f.estado_civil && f.estado_civil !== 'casado';
   var idade = famIdade(f.data_nascimento);
   if (idade !== null) { s.idade = idade; s.cadIdade = true; } else s.cadIdade = false;
   var nome = (f.conjuge_nome || '').trim(), idC = famIdade(f.conjuge_nascimento);
