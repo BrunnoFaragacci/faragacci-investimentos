@@ -10770,8 +10770,12 @@ h1{font-size:24px;font-weight:700;margin-bottom:6px;}
 .form-row select,.curva-sel{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;}
 .curva-sel{padding:5px 8px;font-size:12.5px;}
 .tabela-rolagem{overflow-x:auto;}
+dialog{margin:auto;width:min(760px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);color:var(--ink);}
+dialog::backdrop{background:rgba(0,0,0,.45);}
+dialog h2{font-size:18px;margin-bottom:16px;}
 .rotulo{display:flex;flex-direction:column;gap:4px;flex:1;min-width:170px;font-size:12px;font-weight:600;color:var(--ink-soft);}
 .linha-filho{margin-top:10px;align-items:center;}
+.form-row .rotulo input{min-width:0;width:100%;}
 .form-row input{flex:1;min-width:180px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);}
 .form-row input:focus{outline:none;border-color:var(--orange);}
 .btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;background:var(--orange);color:#fff;transition:opacity .15s;}
@@ -10807,18 +10811,22 @@ tbody tr:hover td{background:var(--bg-soft);}
 <div class="container">
   <span class="eyebrow">Área do assessor</span>
   <h1>Meus Clientes</h1>
-  <p class="sub">Cadastre os clientes que você acompanha. Clique no nome de um cliente para cadastrar os preços-alvo de venda dos ativos dele. Cada cliente cadastrado é visível apenas para você. Ao informar o e-mail do cliente, ele passa a visualizar a própria carteira, somente para leitura, em "Consolidação de Carteira", depois que você criar a conta de acesso dele no painel do Supabase e clicar em "Liberar acesso".</p>
+  <p class="sub">Cadastre os clientes que você acompanha. Clique no nome de um cliente para editar os dados dele; os preços-alvo de venda ficam no botão "Preços-alvo". Cada cliente cadastrado é visível apenas para você. Ao informar o e-mail do cliente, ele passa a visualizar a própria carteira, somente para leitura, em "Consolidação de Carteira", depois que você criar a conta de acesso dele no painel do Supabase e clicar em "Liberar acesso".</p>
 
-  <p style="margin-bottom:20px;"><a class="btn" style="display:inline-block;text-decoration:none;" href="whatsapp.html" target="_blank">Disparo no WhatsApp</a></p>
+  <p style="margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn" id="btn-novo">+ Novo cliente</button><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="whatsapp.html" target="_blank">Disparo no WhatsApp</a></p>
 
-  <div class="card">
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div id="lista-conteudo"><p class="vazio">Carregando...</p></div>
+  </div>
+</div>
+
+  <dialog id="janela-cliente">
+    <h2 id="titulo-janela">Novo cliente</h2>
     <div class="form-row">
       <input type="text" id="cliente-novo-nome" placeholder="Nome do cliente" autocomplete="off">
       <input type="tel" id="cliente-novo-celular" placeholder="Celular (opcional)" autocomplete="off" maxlength="16">
       <input type="email" id="cliente-novo-email" placeholder="E-mail (opcional)" autocomplete="off">
       <select id="cliente-novo-curva" title="Curva de relacionamento"><option value="">Curva de relacionamento</option><option value="A">Curva A</option><option value="B">Curva B</option><option value="C">Curva C</option><option value="D">Curva D</option></select>
-      <button type="button" class="btn" id="btn-adicionar">Adicionar</button>
-      <button type="button" class="btn btn-outline" id="btn-cancelar" hidden>Cancelar</button>
     </div>
     <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;">
       <div class="form-row">
@@ -10830,12 +10838,13 @@ tbody tr:hover td{background:var(--bg-soft);}
       <button type="button" class="btn btn-outline btn-sm" id="btn-add-filho" style="margin-top:10px;">+ Adicionar filho</button>
     </div>
     <p class="erro" id="erro-form" hidden></p>
-  </div>
+    <div class="form-row" style="margin-top:18px;justify-content:flex-end;">
+      <button type="button" class="btn btn-outline" id="btn-cancelar">Cancelar</button>
+      <button type="button" class="btn" id="btn-adicionar">Salvar</button>
+    </div>
+  </dialog>
 
-  <div class="card" style="padding:0;overflow:hidden;">
-    <div id="lista-conteudo"><p class="vazio">Carregando...</p></div>
-  </div>
-</div>
+
 
 <script>
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
@@ -10891,7 +10900,7 @@ function mascaraCelular(v) {
 function opcoesCurva(atual) {
   return ['', 'A', 'B', 'C', 'D'].map(function(v) { return '<option value="' + v + '"' + ((atual || '') === v ? ' selected' : '') + '>' + (v || '—') + '</option>'; }).join('');
 }
-// o mesmo formulário do topo serve para adicionar e para editar
+// a mesma janela serve para adicionar e para editar
 function editarCliente(c) {
   editandoId = c ? c.id : null;
   document.getElementById('cliente-novo-nome').value = c ? c.nome : '';
@@ -10903,10 +10912,12 @@ function editarCliente(c) {
   document.getElementById('cliente-novo-conjuge-nascimento').value = c ? (c.conjuge_nascimento || '') : '';
   document.getElementById('lista-filhos').textContent = '';
   ((c && c.filhos) || []).forEach(adicionarFilho);
-  document.getElementById('btn-adicionar').textContent = c ? 'Salvar' : 'Adicionar';
-  document.getElementById('btn-cancelar').hidden = !c;
+  document.getElementById('titulo-janela').textContent = c ? 'Editar cliente' : 'Novo cliente';
+  document.getElementById('btn-adicionar').textContent = 'Salvar';
   document.getElementById('erro-form').hidden = true;
-  if (c) { window.scrollTo(0, 0); document.getElementById('cliente-novo-nome').focus(); }
+  var janela = document.getElementById('janela-cliente');
+  if (c) janela.showModal();
+  else if (janela.open) janela.close();
 }
 
 function abrirPaginaCliente(id, nome) {
@@ -10943,14 +10954,14 @@ function renderizarLista() {
   }
   var linhas = clientesCache.map(function(c) {
     return '<tr>' +
-      '<td><button type="button" class="nome-link" data-acao="abrir" data-id="' + c.id + '">' + escHtml(c.nome) + '</button></td>' +
+      '<td><button type="button" class="nome-link" data-acao="editar" data-id="' + c.id + '">' + escHtml(c.nome) + '</button></td>' +
       '<td style="white-space:nowrap;">' + (c.celular ? escHtml(c.celular) : '—') + '</td>' +
       '<td class="email-cel">' + (c.email ? escHtml(c.email) : '—') + '</td>' +
       '<td><select class="curva-sel" data-curva="' + c.id + '" title="Curva de relacionamento">' + opcoesCurva(c.curva_relacionamento) + '</select></td>' +
       '<td>' + rotuloAcesso(c) + '</td>' +
       '<td><div class="acoes-cel">' +
       botaoAcesso(c) +
-      '<button type="button" class="btn btn-outline btn-sm" data-acao="editar" data-id="' + c.id + '">Editar</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" data-acao="abrir" data-id="' + c.id + '">Preços-alvo</button>' +
       '<button type="button" class="btn btn-excluir btn-sm" data-acao="excluir" data-id="' + c.id + '">Excluir</button>' +
       '</div></td>' +
       '</tr>';
@@ -11050,7 +11061,7 @@ document.getElementById('btn-adicionar').addEventListener('click', function() {
     conjuge_nascimento: document.getElementById('cliente-novo-conjuge-nascimento').value || null,
     filhos: lerFilhos() };
   var id = editandoId, atual = id ? clientesCache.find(function(x) { return String(x.id) === String(id); }) : null;
-  botao.disabled = true; botao.textContent = id ? 'Salvando...' : 'Adicionando...';
+  botao.disabled = true; botao.textContent = 'Salvando...';
   sb.auth.getUser().then(function(res) {
     var usuario = res && res.data && res.data.user;
     if (!usuario) throw new Error('Sessão expirada. Feche esta aba, entre novamente no site e tente de novo.');
@@ -11064,8 +11075,9 @@ document.getElementById('btn-adicionar').addEventListener('click', function() {
     carregarClientes();
   }).catch(function(e) {
     falhar('Erro ao salvar o cliente: ' + (e && e.message ? e.message : String(e)));
-  }).finally(function() { botao.disabled = false; botao.textContent = editandoId ? 'Salvar' : 'Adicionar'; });
+  }).finally(function() { botao.disabled = false; botao.textContent = 'Salvar'; });
 });
+document.getElementById('btn-novo').addEventListener('click', function() { editarCliente(null); document.getElementById('janela-cliente').showModal(); });
 document.getElementById('btn-cancelar').addEventListener('click', function() { editarCliente(null); });
 document.getElementById('btn-add-filho').addEventListener('click', function() { adicionarFilho(null); });
 document.getElementById('cliente-novo-celular').addEventListener('input', function() { this.value = mascaraCelular(this.value); });
