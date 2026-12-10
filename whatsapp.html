@@ -76,9 +76,6 @@ textarea{width:100%;min-height:140px;resize:vertical;}
       </div>
       <img id="previa-imagem" alt="Imagem anexada" hidden>
       <div id="previa" hidden></div>
-      <div class="linha"><b>Diagnóstico ou resumo de cada cliente</b></div>
-      <p class="sub" style="margin:0 0 6px;">Selecione os PDFs ou as imagens, um ou vários de uma vez. Cada arquivo segue somente para o cliente indicado ao lado; confira antes de disparar. Havendo arquivos aqui, clientes sem arquivo ficam de fora.</p>
-      <input type="file" id="individuais" accept=".pdf,.png,.jpg,.jpeg" multiple>
       <div id="lista-individuais"></div>
     </div>
 
@@ -119,16 +116,16 @@ textarea{width:100%;min-height:140px;resize:vertical;}
   </div>
 </div>
 
-<script src="envio-fila.js?v=2"></script>
-<script src="anexos-clientes.js?v=2"></script>
-<script src="resumo-lote.js?v=2"></script>
+<script src="envio-fila.js?v=3"></script>
+<script src="anexos-clientes.js?v=3"></script>
+<script src="resumo-lote.js?v=3"></script>
 <script>
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
 var clientes = [], marcados = {}, imagem = null, enviando = false, pararPedido = false;
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
 var VERSAO_EXTENSAO = '1.0.3';
-AnexosClientes.iniciar({ entrada: $('individuais'), lista: $('lista-individuais'), clientes: function () { return clientes; }, contaENome: contaENome,
+AnexosClientes.iniciar({ lista: $('lista-individuais'), clientes: function () { return clientes; }, contaENome: contaENome,
   aoMudar: function (ids) { [].concat(ids).forEach(function (id) { if (id) marcados[id] = true; }); desenharLista(); } });
 ResumoLote.ligar({
   marcados: function () { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular); }); },
@@ -256,12 +253,10 @@ async function disparar() {
   });
   var ignorados = selecionados().length - fila.length;
   if (!fila.length) { alert(ignorados ? 'Todos os selecionados já receberam esta mensagem.' : 'Selecione ao menos um cliente.'); return; }
-  var soltos = AnexosClientes.semCliente();
   var minutos = Math.ceil(fila.length * (Number($('intervalo').value) + 20) / 60);
   var pergunta = 'Enviar para ' + fila.length + ' cliente(s)' + (imagem ? ', com imagem' : '') + '?' +
     '\nDuração estimada: ' + minutos + ' minuto(s).' +
     (ignorados ? '\n' + ignorados + ' selecionado(s) serão ignorados (número repetido ou mensagem já recebida).' : '') +
-    (soltos ? '\n' + soltos + ' arquivo(s) sem cliente indicado não serão enviados.' : '') +
     (AnexosClientes.ativo() ? '\n\nArquivos:\n' + fila.slice(0, 15).map(function (c) { return contaENome(c).nome + ' ← ' + AnexosClientes.de(c.id).map(function (a) { return a.nome; }).join(', '); }).join('\n') + (fila.length > 15 ? '\n(confira os demais na lista da tela)' : '') : '') +
     '\n\nExemplo:\n' + mensagemPara(fila[0]);
   if (!confirm(pergunta)) return;
