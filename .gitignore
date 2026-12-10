@@ -1,0 +1,10 @@
+# O repositório é público: nada com dados de clientes ou anotações internas
+.claude/
+CLAUDE.md
+Arquivos/
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*.zip
+.env*
