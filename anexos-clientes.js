@@ -39,7 +39,7 @@ var AnexosClientes = (function () {
       sel.onchange = function () { a.cliente = sel.value; desenhar(); op.aoMudar(a.cliente); };
       var b = criar('button', 'Remover');
       b.type = 'button'; b.className = 'btn claro'; b.disabled = travado;
-      b.onclick = function () { itens.splice(i, 1); desenhar(); op.aoMudar(''); };
+      b.onclick = function () { if (a.chave) FilaEnvio.apagar(a.chave); itens.splice(i, 1); desenhar(); op.aoMudar(''); };
       linha.appendChild(nome); linha.appendChild(sel); linha.appendChild(b);
       cx.appendChild(linha);
     });
@@ -66,6 +66,21 @@ var AnexosClientes = (function () {
       op = opcoes;
       op.entrada.onchange = function () { receber(Array.prototype.slice.call(this.files)); this.value = ''; };
     },
+    // arquivos preparados na consolidação, já com o cliente definido
+    carregarFila: function () {
+      return FilaEnvio.listar().then(function (fila) {
+        var conhecidos = {};
+        op.clientes().forEach(function (c) { conhecidos[c.id] = true; });
+        fila.filter(function (f) { return conhecidos[f.cliente]; }).forEach(function (f) {
+          var tipo = f.dados.slice(5, f.dados.indexOf(';'));
+          itens.push({ chave: f.chave, nome: f.nome, tipo: tipo, tamanho: Math.round(f.dados.length * 0.75), dados: f.dados, cliente: f.cliente });
+          op.aoMudar(f.cliente);
+        });
+        desenhar();
+      }).catch(function () {});
+    },
+    // depois de enviado, o arquivo sai da fila
+    concluir: function (id) { itens.forEach(function (a) { if (a.cliente === id && a.chave) FilaEnvio.apagar(a.chave); }); },
     de: function (id) { return itens.filter(function (a) { return a.cliente === id; }); },
     ativo: function () { return itens.length > 0; },
     semCliente: function () { return itens.filter(function (a) { return !a.cliente; }).length; },

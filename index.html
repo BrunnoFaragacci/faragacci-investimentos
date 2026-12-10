@@ -18821,6 +18821,34 @@ function dgRotulo(k) {
   var t = k.charAt(0) + k.slice(1).toLowerCase();
   return t.split('fgc').join('FGC');
 }
+// ── Envio ao cliente sem download: o arquivo vai direto para as telas de WhatsApp e e-mail ──
+function filaEnvio() {
+  if (window.FilaEnvio) return Promise.resolve(window.FilaEnvio);
+  return new Promise(function (ok, falha) {
+    var s = document.createElement('script');
+    s.src = 'envio-fila.js';
+    s.onload = function () { ok(window.FilaEnvio); };
+    s.onerror = function () { falha(new Error('Não foi possível carregar o módulo de envio.')); };
+    document.head.appendChild(s);
+  });
+}
+function linksEnvio() {
+  var q = '?cliente=' + encodeURIComponent(CLI.id);
+  return '<a class="btn btn-primary" style="text-decoration:none;" target="_blank" href="whatsapp.html' + q + '">Abrir WhatsApp</a><a class="btn" style="text-decoration:none;" target="_blank" href="email.html' + q + '">Abrir e-mail</a>';
+}
+function nomeEnvio(rotulo, extensao) { return rotulo + ' - ' + dgDados().cliente.replace(/[^0-9A-Za-zÀ-ÿ .'-]+/g, ' ') + '.' + extensao; }
+function prepararPdf(html, botao) {
+  var cliente = CLI.id, nome = nomeEnvio('Diagnóstico de carteira', 'pdf'), fila;
+  return filaEnvio().then(function (f) {
+    fila = f;
+    return f.pdfDePaginas(html, dgAjustar, function (i, n) { botao.textContent = 'Gerando página ' + i + ' de ' + n + '…'; });
+  }).then(function (blob) {
+    if (blob.size > 15 * 1048576) throw new Error('O PDF passou de 15 MB. Desmarque alguns temas e tente novamente.');
+    return fila.paraDataUrl(blob);
+  }).then(function (dados) {
+    return fila.guardar({ cliente: cliente, tipo: 'diagnostico', nome: nome, dados: dados });
+  });
+}
 function abrirDiagnostico(jaConsultou) {
   if (!D || !R) { alert('Carregue a carteira antes de gerar o diagnóstico.'); return; }
   if (jaConsultou !== true && (R12_PEND || pendentesR12().length || !BT.cdi || indPendente() || simbolosBT().some(function (x) { return !BT.tentados[x]; }))) {
@@ -18846,7 +18874,7 @@ function abrirDiagnostico(jaConsultou) {
     '<div style="overflow:auto;min-height:0;padding:4px 22px;border-top:1px solid #E2E2E2;border-bottom:1px solid #E2E2E2;">' + grupos.map(function (g) {
       return '<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F0F0F0;cursor:pointer;font-size:14px;"><input type="checkbox" style="width:17px;height:17px;accent-color:#111;flex:none;" value="' + g.k + '"' + (fora.indexOf(g.k) === -1 ? ' checked' : '') + '><span style="flex:1;">' + dgRotulo(g.k) + '</span><span style="font-size:12px;color:#5C5C5C;white-space:nowrap;">' + g.n + (g.n === 1 ? ' página' : ' páginas') + '</span></label>';
     }).join('') + '</div>' +
-    '<div style="padding:14px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span data-dg="total" style="font-size:13px;color:#5C5C5C;margin-right:auto;"></span><button type="button" class="btn btn-peq" data-dg="cancelar">Cancelar</button><button type="button" class="btn btn-primary" data-dg="gerar">Gerar PDF</button></div></div>';
+    '<div style="padding:14px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span data-dg="total" style="font-size:13px;color:#5C5C5C;margin-right:auto;"></span><button type="button" class="btn btn-peq" data-dg="cancelar">Cancelar</button><button type="button" class="btn" data-dg="enviar">Preparar para envio</button><button type="button" class="btn btn-primary" data-dg="gerar">Gerar PDF</button></div></div>';
   document.body.appendChild(fundo);
   var caixas = Array.prototype.slice.call(fundo.querySelectorAll('input[type="checkbox"]'));
   // a posição de cada caixa na lista corresponde à posição do tema em "grupos"
@@ -18856,6 +18884,7 @@ function abrirDiagnostico(jaConsultou) {
     var n = escolhidos().length;
     fundo.querySelector('[data-dg="total"]').textContent = n + (n === 1 ? ' página selecionada' : ' páginas selecionadas');
     fundo.querySelector('button[data-dg="gerar"]').disabled = !n;
+    var env = fundo.querySelector('button[data-dg="enviar"]'); if (env) env.disabled = !n;
   }
   function fechar() { if (fundo.parentNode) fundo.parentNode.removeChild(fundo); }
   fundo.addEventListener('change', contar);
@@ -18863,12 +18892,18 @@ function abrirDiagnostico(jaConsultou) {
     var b = ev.target.closest ? ev.target.closest('button[data-dg]') : null, acao = b ? b.getAttribute('data-dg') : '';
     if (ev.target === fundo || acao === 'cancelar') { fechar(); return; }
     if (acao === 'todos' || acao === 'nenhum') { caixas.forEach(function (c) { c.checked = acao === 'todos'; }); contar(); return; }
-    if (acao !== 'gerar') return;
+    if (acao !== 'gerar' && acao !== 'enviar') return;
+    if (acao === 'enviar' && !(CLI && CLI.id)) { alert('Vincule a carteira a um cliente cadastrado antes de preparar o envio.'); return; }
     var lista = escolhidos(); if (!lista.length) return;
     var m = marcados(), lembrar = fora.filter(function (k) { return !porChave[k]; });   // mantém as escolhas de temas ausentes nesta carteira
     grupos.forEach(function (g) { if (!m[g.k]) lembrar.push(g.k); });
     try { localStorage.setItem(DG_FORA, JSON.stringify(lembrar)); } catch (e) {}
-    if (gerarDiagnostico(d, lista)) fechar();
+    if (acao === 'gerar') { if (gerarDiagnostico(d, lista)) fechar(); return; }
+    b.disabled = true;
+    prepararPdf(dgHtml(d, lista, 'Diagnóstico de carteira'), b).then(function () {
+      var pe = b.parentNode;
+      pe.innerHTML = '<span style="font-size:13px;margin-right:auto;">PDF pronto para ' + esc(d.cliente) + '.</span>' + linksEnvio() + '<button type="button" class="btn btn-peq" data-dg="cancelar">Fechar</button>';
+    }).catch(function (e) { b.disabled = false; b.textContent = 'Preparar para envio'; alert((e && e.message) || 'Não foi possível gerar o PDF.'); });
   });
   contar();
 }
@@ -18885,15 +18920,18 @@ function dgAjustar(doc) {
     }
   });
 }
-function gerarDiagnostico(d, lista, titulo) {
-  titulo = titulo || 'Diagnóstico de carteira';
-  var w = window.open('', '_blank');
-  if (!w) { alert('Permita pop-ups para este site e tente novamente.'); return false; }
+function dgHtml(d, lista, titulo) {
   var slides = dgEncadear(lista.slice()), n = slides.length;
   var corpo = slides.map(function (s, i) { return s.split('@@N@@').join(String(i + 1)).split('@@T@@').join(String(n)); }).join('\\n');
   var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(titulo) + ' — ' + esc(d.cliente) + '</title>' +
     '<style>' + dgCss() + '</' + 'style></head><body>' +
     '<div class="barra-tela"><span>' + esc(titulo) + ' · ' + n + ' páginas. Na janela de impressão, escolha <b>Salvar como PDF</b>, orientação <b>paisagem</b>, margens <b>nenhuma</b> e ative <b>Gráficos de segundo plano</b>.</span><button type="button" onclick="window.print()">Imprimir / Salvar como PDF</button></div>' + corpo + '</body></html>';
+  return html;
+}
+function gerarDiagnostico(d, lista, titulo) {
+  var html = dgHtml(d, lista, titulo || 'Diagnóstico de carteira');
+  var w = window.open('', '_blank');
+  if (!w) { alert('Permita pop-ups para este site e tente novamente.'); return false; }
   w.document.open(); w.document.write(html); w.document.close();
   try { dgAjustar(w.document); } catch (e) {}
   setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 1500);
@@ -19018,13 +19056,22 @@ function mostrarImagem(cv, rotulo) {
   fundo.id = 'rz-fundo';
   fundo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;overflow:auto;padding:20px 12px;';
   fundo.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + rotulo + '" style="background:#fff;color:#111;border-radius:14px;max-width:640px;margin:0 auto;padding:14px;">' +
-    '<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><span data-rz="msg" style="font-size:12.5px;margin-right:auto;"></span><button type="button" class="btn btn-primary" data-rz="copiar">Copiar imagem</button><button type="button" class="btn" data-rz="baixar">Baixar imagem</button><button type="button" class="btn" data-rz="fechar">Fechar</button></div>' +
+    '<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><span data-rz="msg" style="font-size:12.5px;margin-right:auto;"></span><button type="button" class="btn btn-primary" data-rz="copiar">Copiar imagem</button><button type="button" class="btn" data-rz="baixar">Baixar imagem</button><button type="button" class="btn" data-rz="enviar">Preparar para envio</button><span data-rz="links"></span><button type="button" class="btn" data-rz="fechar">Fechar</button></div>' +
     '<img alt="' + rotulo + '" style="width:100%;height:auto;display:block;border:1px solid #E2E2E2;border-radius:8px;" src="' + cv.toDataURL('image/png') + '"></div>';
   document.body.appendChild(fundo);
   fundo.addEventListener('click', function (ev) {
     var acao = ev.target.getAttribute ? ev.target.getAttribute('data-rz') : '';
     if (ev.target === fundo || acao === 'fechar') { document.body.removeChild(fundo); return; }
     if (acao === 'copiar') copiarResumo(cv, fundo.querySelector('[data-rz="msg"]'));
+    if (acao === 'enviar') {
+      var msg = fundo.querySelector('[data-rz="msg"]');
+      if (!(CLI && CLI.id)) { msg.textContent = 'Vincule a carteira a um cliente cadastrado antes de preparar o envio.'; return; }
+      var item = { cliente: CLI.id, tipo: rotulo, nome: nomeEnvio(rotulo, 'png'), dados: cv.toDataURL('image/png') };
+      filaEnvio().then(function (f) { return f.guardar(item); }).then(function () {
+        msg.textContent = 'Imagem pronta.';
+        fundo.querySelector('[data-rz="links"]').innerHTML = linksEnvio();
+      }).catch(function () { msg.textContent = 'Não foi possível preparar a imagem.'; });
+    }
     if (acao === 'baixar') {
       // o nome do arquivo identifica o cliente nas telas de envio
       var a = document.createElement('a');

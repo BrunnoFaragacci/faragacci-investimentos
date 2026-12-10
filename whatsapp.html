@@ -114,6 +114,7 @@ textarea{width:100%;min-height:140px;resize:vertical;}
   </div>
 </div>
 
+<script src="envio-fila.js"></script>
 <script src="anexos-clientes.js"></script>
 <script>
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
@@ -259,6 +260,7 @@ async function disparar() {
     if (r && r.ok) {
       enviados++; seguidas = 0;
       var chave = assinatura(c); envios[chave] = (envios[chave] || []).concat(tel); localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios));
+      AnexosClientes.concluir(c.id);
       registrar(nome + ': enviado', 'bom');
     } else {
       falhas++;
@@ -303,6 +305,7 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
   });
   $('tela').hidden = false;
   desenharLista();
+  await AnexosClientes.carregarFila();
   var presente = await extensao({ tipo: 'presente' }, 2000);
   var atual = presente && presente.ok && presente.versao === VERSAO_EXTENSAO;
   if (!atual) {
