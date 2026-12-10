@@ -10770,6 +10770,8 @@ h1{font-size:24px;font-weight:700;margin-bottom:6px;}
 .form-row select,.curva-sel{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;}
 .curva-sel{padding:5px 8px;font-size:12.5px;}
 .tabela-rolagem{overflow-x:auto;}
+.rotulo{display:flex;flex-direction:column;gap:4px;flex:1;min-width:170px;font-size:12px;font-weight:600;color:var(--ink-soft);}
+.linha-filho{margin-top:10px;align-items:center;}
 .form-row input{flex:1;min-width:180px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);}
 .form-row input:focus{outline:none;border-color:var(--orange);}
 .btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;background:var(--orange);color:#fff;transition:opacity .15s;}
@@ -10818,6 +10820,15 @@ tbody tr:hover td{background:var(--bg-soft);}
       <button type="button" class="btn" id="btn-adicionar">Adicionar</button>
       <button type="button" class="btn btn-outline" id="btn-cancelar" hidden>Cancelar</button>
     </div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;">
+      <div class="form-row">
+        <label class="rotulo">Nascimento do cliente<input type="date" id="cliente-novo-nascimento"></label>
+        <label class="rotulo" style="flex:2;">Nome do cônjuge<input type="text" id="cliente-novo-conjuge" placeholder="Opcional" autocomplete="off"></label>
+        <label class="rotulo">Nascimento do cônjuge<input type="date" id="cliente-novo-conjuge-nascimento"></label>
+      </div>
+      <div id="lista-filhos"></div>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-add-filho" style="margin-top:10px;">+ Adicionar filho</button>
+    </div>
     <p class="erro" id="erro-form" hidden></p>
   </div>
 
@@ -10850,7 +10861,26 @@ function sincronizarSessaoDoOpener() {
 
 var clientesCache = [];
 var editandoId = null;
-var CAMPOS = ['cliente-novo-nome', 'cliente-novo-celular', 'cliente-novo-email', 'cliente-novo-curva'];
+var CAMPOS = ['cliente-novo-nome', 'cliente-novo-celular', 'cliente-novo-email', 'cliente-novo-curva', 'cliente-novo-nascimento', 'cliente-novo-conjuge', 'cliente-novo-conjuge-nascimento'];
+
+function adicionarFilho(f) {
+  var linha = document.createElement('div');
+  linha.className = 'form-row linha-filho';
+  linha.innerHTML = '<input type="text" class="filho-nome" placeholder="Nome do filho ou da filha" autocomplete="off" style="flex:2;">' +
+    '<select class="filho-sexo"><option value="M">Filho</option><option value="F">Filha</option></select>' +
+    '<label class="rotulo">Nascimento<input type="date" class="filho-nascimento"></label>' +
+    '<button type="button" class="btn btn-excluir btn-sm">Remover</button>';
+  linha.querySelector('.filho-nome').value = f ? (f.nome || '') : '';
+  linha.querySelector('.filho-sexo').value = f && f.sexo === 'F' ? 'F' : 'M';
+  linha.querySelector('.filho-nascimento').value = f ? (f.nascimento || '') : '';
+  linha.querySelector('button').addEventListener('click', function() { linha.remove(); });
+  document.getElementById('lista-filhos').appendChild(linha);
+}
+function lerFilhos() {
+  return Array.prototype.map.call(document.querySelectorAll('.linha-filho'), function(l) {
+    return { nome: l.querySelector('.filho-nome').value.trim(), sexo: l.querySelector('.filho-sexo').value, nascimento: l.querySelector('.filho-nascimento').value || null };
+  }).filter(function(f) { return f.nome || f.nascimento; });
+}
 
 function mascaraCelular(v) {
   var d = String(v || '').replace(/[^0-9]/g, '').slice(0, 11);
@@ -10868,6 +10898,11 @@ function editarCliente(c) {
   document.getElementById('cliente-novo-celular').value = c ? (c.celular || '') : '';
   document.getElementById('cliente-novo-email').value = c ? (c.email || '') : '';
   document.getElementById('cliente-novo-curva').value = c ? (c.curva_relacionamento || '') : '';
+  document.getElementById('cliente-novo-nascimento').value = c ? (c.data_nascimento || '') : '';
+  document.getElementById('cliente-novo-conjuge').value = c ? (c.conjuge_nome || '') : '';
+  document.getElementById('cliente-novo-conjuge-nascimento').value = c ? (c.conjuge_nascimento || '') : '';
+  document.getElementById('lista-filhos').textContent = '';
+  ((c && c.filhos) || []).forEach(adicionarFilho);
   document.getElementById('btn-adicionar').textContent = c ? 'Salvar' : 'Adicionar';
   document.getElementById('btn-cancelar').hidden = !c;
   document.getElementById('erro-form').hidden = true;
@@ -10982,7 +11017,7 @@ function renderizarLista() {
 
 function carregarClientes() {
   var cont = document.getElementById('lista-conteudo');
-  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento').order('nome', { ascending: true }).then(function(r) {
+  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').order('nome', { ascending: true }).then(function(r) {
     if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar clientes: ' + r.error.message + '</p>'; return; }
     clientesCache = r.data || [];
     renderizarLista();
@@ -11009,7 +11044,11 @@ document.getElementById('btn-adicionar').addEventListener('click', function() {
   if (digitos && digitos < 10) { falhar('Informe o celular com o DDD ou deixe o campo em branco.'); return; }
   if (email && !emailValido(email)) { falhar('Informe um e-mail válido ou deixe o campo em branco.'); return; }
 
-  var dados = { nome: nome, celular: celular || null, email: email || null, curva_relacionamento: curva || null };
+  var dados = { nome: nome, celular: celular || null, email: email || null, curva_relacionamento: curva || null,
+    data_nascimento: document.getElementById('cliente-novo-nascimento').value || null,
+    conjuge_nome: document.getElementById('cliente-novo-conjuge').value.trim() || null,
+    conjuge_nascimento: document.getElementById('cliente-novo-conjuge-nascimento').value || null,
+    filhos: lerFilhos() };
   var id = editandoId, atual = id ? clientesCache.find(function(x) { return String(x.id) === String(id); }) : null;
   botao.disabled = true; botao.textContent = id ? 'Salvando...' : 'Adicionando...';
   sb.auth.getUser().then(function(res) {
@@ -11028,6 +11067,7 @@ document.getElementById('btn-adicionar').addEventListener('click', function() {
   }).finally(function() { botao.disabled = false; botao.textContent = editandoId ? 'Salvar' : 'Adicionar'; });
 });
 document.getElementById('btn-cancelar').addEventListener('click', function() { editarCliente(null); });
+document.getElementById('btn-add-filho').addEventListener('click', function() { adicionarFilho(null); });
 document.getElementById('cliente-novo-celular').addEventListener('input', function() { this.value = mascaraCelular(this.value); });
 CAMPOS.forEach(function(id) {
   document.getElementById(id).addEventListener('keydown', function(ev) {
@@ -19309,6 +19349,7 @@ function restaurarConsolidacao(dd) {
 }
 function carregarConsolidacaoCliente(id, silencioso) {
   if (!sb || !logado) return;
+  famCarregar();
   sb.from('consolidacao_atual').select('dados,updated_at').eq('cliente_id', id).maybeSingle().then(function (r) {
     if (CLI.id !== id || !r || r.error) return;
     var dd = r.data && r.data.dados;
@@ -21936,7 +21977,55 @@ function sucInfo(d) {
   var s = d.sucessao;
   if (!s.conj) s.conj = sucNovo().conj;
   ['filhos', 'imoveis', 'outros'].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; });
+  if (d === D) { famCarregar(); famAplicar(s); }
   return s;
+}
+// ── Dados da família vindos do cadastro do cliente (Meus Clientes) ──
+var FAMILIA = { id: '', dados: null };
+function famCarregar() {
+  if (!sb || !logado || typeof CLI === 'undefined' || !CLI.id || FAMILIA.id === CLI.id) return;
+  var id = CLI.id;
+  FAMILIA = { id: id, dados: null };
+  famBuscar(id);
+}
+function famBuscar(id) {
+  sb.from('clientes').select('data_nascimento,conjuge_nome,conjuge_nascimento,filhos').eq('id', id).maybeSingle().then(function (r) {
+    if (FAMILIA.id !== id || !r || r.error || !r.data) return;
+    if (JSON.stringify(r.data) === JSON.stringify(FAMILIA.dados)) return;
+    FAMILIA.dados = r.data;
+    if (D && R) { sucInfo(D); sucSalvar(); render(); }
+  });
+}
+// o cadastro é editado em outra aba: relê ao voltar para esta
+window.addEventListener('focus', function () { if (sb && logado && FAMILIA.id && FAMILIA.id === CLI.id) famBuscar(FAMILIA.id); });
+function famIdade(iso) {
+  var p = String(iso || '').split('-').map(Number);
+  if (p.length !== 3 || !p[0]) return null;
+  var h = new Date(), n = h.getFullYear() - p[0];
+  if (h.getMonth() + 1 < p[1] || (h.getMonth() + 1 === p[1] && h.getDate() < p[2])) n--;
+  return n >= 0 && n < 130 ? n : null;
+}
+function famChave(n) { return String(n || '').trim().toLowerCase().split(' ')[0]; }
+function famAplicar(s) {
+  var f = FAMILIA.id === CLI.id ? FAMILIA.dados : null;
+  if (!f) return;
+  var idade = famIdade(f.data_nascimento);
+  if (idade !== null) { s.idade = idade; s.cadIdade = true; } else s.cadIdade = false;
+  var nome = (f.conjuge_nome || '').trim(), idC = famIdade(f.conjuge_nascimento);
+  if (nome) { s.conj.nome = nome; s.conj.cadNome = true; } else { if (s.conj.cadNome) s.conj.nome = ''; s.conj.cadNome = false; }
+  if (idC !== null) { s.conj.idade = idC; s.conj.cadIdade = true; } else { if (s.conj.cadIdade) s.conj.idade = ''; s.conj.cadIdade = false; }
+  var livres = s.filhos.slice();
+  var doCadastro = (Array.isArray(f.filhos) ? f.filhos : []).map(function (x) {
+    var i = -1;
+    livres.forEach(function (y, k) { if (i < 0 && x.nome && famChave(y.nome) === famChave(x.nome)) i = k; });
+    var a = i < 0 ? { rel: 'atual', xp: false, pat: null, idade: '' } : livres.splice(i, 1)[0];
+    var n = famIdade(x.nascimento);
+    a.nome = x.nome || ''; a.sexo = x.sexo === 'F' ? 'F' : 'M'; a.cad = true; a.cadIdade = n !== null;
+    if (n !== null) a.idade = n;
+    return a;
+  });
+  // os digitados somente aqui permanecem; os removidos do cadastro saem
+  s.filhos = doCadastro.concat(livres.filter(function (y) { return !y.cad; }));
 }
 function sucSalvar() { try { var k = scChave(D); if (k) localStorage.setItem(k, JSON.stringify(D.sucessao)); } catch (e) {} }
 function sucTemConj(s) { return ['parcial', 'universal', 'uniao', 'conv', 'obrig'].indexOf(s.regime) !== -1; }
@@ -22020,7 +22109,7 @@ function sucCalc() {
 // campos do formulário
 var SC_EST = 'display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;';
 function scLab(rot, campo) { return '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">' + rot + campo + '</label>'; }
-function scTxt(path, v, ph, est) { return '<input type="text" data-sc="' + path + '" value="' + esc(v === null || v === undefined ? '' : String(v)) + '" placeholder="' + esc(ph || '') + '" autocomplete="off" style="' + (est || SC_EST) + '">'; }
+function scTxt(path, v, ph, est, trava) { return '<input type="text" data-sc="' + path + '" value="' + esc(v === null || v === undefined ? '' : String(v)) + '" placeholder="' + esc(ph || '') + '" autocomplete="off"' + (trava ? ' readonly title="Informação do cadastro do cliente"' : '') + ' style="' + (est || SC_EST) + (trava ? 'background:var(--bg-soft);' : '') + '">'; }
 function scVal(path, v, ph, dec, est) { return scTxt(path, v === null || v === undefined || v === '' ? '' : numTxt(v, dec === undefined ? 2 : dec), ph, est); }
 function scSel(path, v, ops, est) { return '<select data-sc="' + path + '" style="' + (est || SC_EST) + '">' + ops.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
 function scChk(path, v, rot) { return '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" data-sc="' + path + '"' + (v ? ' checked' : '') + '>' + rot + '</label>'; }
@@ -22052,21 +22141,21 @@ function sucGerarPdf() {
 PAGINAS.sucessao = function () {
   var s = sucInfo(D), C = sucCalc(), tc = sucTemConj(s), EST = SC_EST.replace('margin-top:5px;', 'margin-top:0;');
   var h = '<div class="tiles">';
-  h += tile('t12', 'Titular', scGrade(170, scLab('Sexo', scSel('sexo', s.sexo, [['M', 'Masculino'], ['F', 'Feminino']])) + scLab('Idade', scTxt('idade', s.idade, 'Ex.: 72')) +
+  h += tile('t12', 'Titular', scGrade(170, scLab('Sexo', scSel('sexo', s.sexo, [['M', 'Masculino'], ['F', 'Feminino']])) + scLab('Idade', scTxt('idade', s.idade, 'Ex.: 72', null, s.cadIdade)) +
     scLab('Estado civil e regime de bens', scSel('regime', s.regime, SUC_REG)) + scLab('Estado de domicílio', scSel('uf', s.uf, SUC_UF.map(function (u) { return [u[0], u[1]]; }))) +
     (s.regime === 'parcial' || s.regime === 'uniao' ? scLab('Bens particulares do titular (R$)', scVal('part', s.part, 'Antes do casamento, herança ou doação')) : '')) +
     (s.regime === 'parcial' || s.regime === 'uniao' ? '<p class="nota">Bens particulares são os adquiridos antes do casamento ou da união, ou recebidos por herança ou doação. Não entram na meação, e sobre eles o cônjuge é herdeiro em concorrência com os filhos (art. 1.829, I, do Código Civil).</p>' : '') +
     '<div style="margin-top:14px;display:flex;gap:24px;flex-wrap:wrap;">' + scChk('ex', s.ex, 'Há casamento ou união anterior, com filhos dessa relação') + scChk('incluir', s.incluir !== false, 'Incluir as páginas de sucessão no diagnóstico em PDF') + '</div>');
-  if (tc) h += tile('t12', s.regime === 'uniao' ? 'Companheiro(a)' : 'Cônjuge', scGrade(160, scLab('Nome', scTxt('conj.nome', s.conj.nome, 'Nome do cônjuge')) + scLab('Sexo', scSel('conj.sexo', s.conj.sexo, [['F', 'Feminino'], ['M', 'Masculino']])) +
-    scLab('Idade', scTxt('conj.idade', s.conj.idade, 'Ex.: 55')) + scLab('Profissão (opcional)', scTxt('conj.prof', s.conj.prof, 'Ex.: Médica')) + scLab('Patrimônio próprio mapeado (opcional)', scVal('conj.pat', s.conj.pat, 'Não mapeado'))) +
+  if (tc) h += tile('t12', s.regime === 'uniao' ? 'Companheiro(a)' : 'Cônjuge', scGrade(160, scLab('Nome', scTxt('conj.nome', s.conj.nome, 'Nome do cônjuge', null, s.conj.cadNome)) + scLab('Sexo', scSel('conj.sexo', s.conj.sexo, [['F', 'Feminino'], ['M', 'Masculino']])) +
+    scLab('Idade', scTxt('conj.idade', s.conj.idade, 'Ex.: 55', null, s.conj.cadIdade)) + scLab('Profissão (opcional)', scTxt('conj.prof', s.conj.prof, 'Ex.: Médica')) + scLab('Patrimônio próprio mapeado (opcional)', scVal('conj.pat', s.conj.pat, 'Não mapeado'))) +
     '<div style="margin-top:12px;">' + scChk('conj.xp', s.conj.xp, 'Tem conta na XP') + '</div>');
   var relOps = [['atual', tc ? 'Da relação atual' : 'Do titular'], ['anterior', 'De relação anterior']];
   var tf = s.filhos.length ? '<table class="tb" style="margin-bottom:10px;"><thead><tr><th class="e">Nome</th><th class="e">Filho ou filha</th><th class="e">Idade</th>' + (s.ex ? '<th class="e">Relação</th>' : '') + '<th class="e">Patrimônio próprio (R$)</th><th class="e">Conta XP</th><th></th></tr></thead><tbody>' + s.filhos.map(function (f, i) {
-    return '<tr><td class="e">' + scTxt('filhos.' + i + '.nome', f.nome, 'Nome', EST) + '</td><td class="e" style="width:120px;">' + scSel('filhos.' + i + '.sexo', f.sexo || 'M', [['M', 'Filho'], ['F', 'Filha']], EST) + '</td><td class="e" style="width:80px;">' + scTxt('filhos.' + i + '.idade', f.idade, 'Idade', EST) + '</td>' +
+    return '<tr><td class="e">' + scTxt('filhos.' + i + '.nome', f.nome, 'Nome', EST, f.cad) + '</td><td class="e" style="width:120px;">' + (f.cad ? sucG(f.sexo, 'Filho', 'Filha') : scSel('filhos.' + i + '.sexo', f.sexo || 'M', [['M', 'Filho'], ['F', 'Filha']], EST)) + '</td><td class="e" style="width:80px;">' + scTxt('filhos.' + i + '.idade', f.idade, 'Idade', EST, f.cadIdade) + '</td>' +
       (s.ex ? '<td class="e" style="width:200px;">' + scSel('filhos.' + i + '.rel', f.rel || 'atual', relOps, EST) + '</td>' : '') + '<td class="e" style="width:170px;">' + scVal('filhos.' + i + '.pat', f.pat, 'Não mapeado', 2, EST) + '</td><td class="e" style="width:80px;text-align:center;"><input type="checkbox" data-sc="filhos.' + i + '.xp"' + (f.xp ? ' checked' : '') + '></td>' +
-      '<td style="width:40px;"><button type="button" class="btn btn-peq" data-sc-del="filhos|' + i + '" title="Remover">×</button></td></tr>';
+      '<td style="width:40px;">' + (f.cad ? '' : '<button type="button" class="btn btn-peq" data-sc-del="filhos|' + i + '" title="Remover">×</button>') + '</td></tr>';
   }).join('') + '</tbody></table>' : '<p class="nota" style="margin-top:0;">Nenhum filho cadastrado.</p>';
-  h += tile('t12', 'Filhos (herdeiros necessários)', tf + '<button type="button" class="btn btn-peq" data-sc-add="filhos">+ Adicionar filho</button>');
+  h += tile('t12', 'Filhos (herdeiros necessários)', tf + '<button type="button" class="btn btn-peq" data-sc-add="filhos">+ Adicionar filho</button><p class="nota">Os campos em cinza vêm do cadastro do cliente; para alterá-los, use Meus Clientes.</p>');
   h += tile('t6', 'Imóveis', scLista('imoveis', s.imoveis, 'Descrição', 'Ex.: Apartamento em Belo Horizonte'));
   h += tile('t6', 'Outros bens fora da carteira', scLista('outros', s.outros, 'Descrição', 'Ex.: Participação societária, veículo'));
   h += tile('t12', 'Liquidez e premissas do inventário', scGrade(170, scLab('Capital de seguro de vida (R$)', scVal('seguro', s.seguro, 'Sem seguro mapeado')) + scLab('Previdência privada fora da carteira (R$)', scVal('prevExtra', s.prevExtra, 'Opcional')) +
