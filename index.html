@@ -16359,7 +16359,7 @@ function lerRelatorio(brutas) {
       else if (ult && (nota || ult.nota)) {
         // o ativo anterior fica com as linhas que completam o nome dele (nome vazio, terminado em hífen ou "+", ou fragmento de taxa)
         var nA = (ult.antes + ' ' + ult.cont.join(' ')).trim();
-        var rfRe = /^(LCA|LCI|LCD|CRA|CRI|CDCA|CCB|CPR|CDB|LC|LF|LIG|DEB|RDB)\\s/; while (buf.length && (!nA || /[-+–]$/.test(nA) || /^([-+–]\\s|(-?[\\d.]+,\\d+%|CDI|IPC-?A)(\\s|$))/i.test(buf[0]) || /^[a-zà-ÿ]/.test(buf[0]) || (rfRe.test(nA) && nA.indexOf('%') === -1 && !rfRe.test(buf[0]) && /%/.test(buf[0])))) { nA = (nA + ' ' + buf[0]).trim(); ult.cont.push(buf.shift()); }
+        var rfRe = /^(LCA|LCI|LCD|CRA|CRI|CDCA|CCB|CPR|CDB|LC|LF|LIG|DEB|RDB)\\s/; while (buf.length && (!nA || /[-+–]$/.test(nA) || /^([-+–]\\s|(-?[\\d.]+,\\d+%|CDI|IPC-?A)(\\s|$))/i.test(buf[0]) || /^[a-zà-ÿ]/.test(buf[0]) || /^((RL|FII|FIC|FIP|FIDC|IE|RF|CP|LP|FIM|FIAgro|FIAGRO)(\\s+|$))+[1-9¹²³⁴-⁹]?$/.test(buf[0]) || (rfRe.test(nA) && nA.indexOf('%') === -1 && !rfRe.test(buf[0]) && /%/.test(buf[0])))) { nA = (nA + ' ' + buf[0]).trim(); ult.cont.push(buf.shift()); }
         antes = buf.join(' ');
       }
       else if (ult) { ult.cont = ult.cont.concat(buf.slice(0, -1)); antes = buf.length ? buf[buf.length - 1] : ''; }
