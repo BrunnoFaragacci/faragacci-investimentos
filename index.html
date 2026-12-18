@@ -1083,6 +1083,41 @@ h2{font-size:32px;letter-spacing:-.02em;}
   }
   crAplicarMoeda(document);
 
+
+  // Fase 2 (segurança): as Edge Functions passaram a exigir usuário com sessão
+  // válida (a chave anônima pública não basta). Este interceptador anexa o
+  // token da sessão atual a toda chamada para /functions/v1/, na página
+  // principal e nos popups (injetado por escreverConteudoJanela), sem precisar
+  // alterar cada chamada espalhada pelo código. Sem sessão, a chamada segue
+  // como antes e a função responde 401.
+  function crInstalarAuthFetch() {
+    if (window.__crAuthFetch) return;
+    window.__crAuthFetch = true;
+    var fetchOriginal = window.fetch;
+    window.fetch = function (entrada, opcoes) {
+      try {
+        var url = typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '';
+        if (url.indexOf('.supabase.co/functions/v1/') !== -1) {
+          var token = null;
+          try {
+            var bruto = localStorage.getItem('sb-segeufywrjmstfmfscdi-auth-token');
+            var sessao = bruto ? JSON.parse(bruto) : null;
+            token = sessao && (sessao.access_token || (sessao.currentSession && sessao.currentSession.access_token));
+          } catch (e) {}
+          if (!token && window.SESSAO_INICIAL && window.SESSAO_INICIAL.access_token) token = window.SESSAO_INICIAL.access_token;
+          if (token) {
+            opcoes = opcoes || {};
+            var cabecalhos = new Headers(opcoes.headers || (typeof entrada !== 'string' && entrada ? entrada.headers : undefined));
+            cabecalhos.set('Authorization', 'Bearer ' + token);
+            opcoes.headers = cabecalhos;
+          }
+        }
+      } catch (e) {}
+      return fetchOriginal.call(this, entrada, opcoes);
+    };
+  }
+  crInstalarAuthFetch();
+
   function escreverConteudoJanela(janela, html) {
     if (!janela) return;
     // Sempre grava o conteúdo via document.write (síncrono), em vez de navegar
@@ -1101,6 +1136,8 @@ h2{font-size:32px;letter-spacing:-.02em;}
     // as guias abertas pelo site exibem o mesmo ícone da página principal
     var icone = document.querySelector('link[rel="icon"]');
     if (icone && html.indexOf('rel="icon"') === -1) html = html.replace('<head>', function () { return '<head>' + icone.outerHTML; });
+    // Fase 2 (segurança): popup também anexa o token da sessão às Edge Functions
+    html = html.replace(/<head[^>]*>/i, function (m) { return m + '<script>(' + crInstalarAuthFetch.toString() + ')();</' + 'script>'; });
     janela.document.open();
     janela.document.write(html);
     janela.document.close();
