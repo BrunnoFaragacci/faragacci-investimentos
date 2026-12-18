@@ -1,8 +1,26 @@
-const PAGINA = 'https://brunnofaragacci.github.io/faragacci-investimentos/whatsapp.html';
+// Fase 2B: conferência exata de origem + caminho (antes era prefixo de URL,
+// que aceitaria por exemplo whatsapp.html.evil ou parâmetros disfarçados)
+function paginaAutorizada(url) {
+  try {
+    const u = new URL(url);
+    return u.origin === 'https://brunnofaragacci.github.io' &&
+      u.pathname === '/faragacci-investimentos/whatsapp.html';
+  } catch (e) { return false; }
+}
+function pedidoValido(p) {
+  if (!p || (p.tipo !== 'presente' && p.tipo !== 'enviar')) return false;
+  if (p.tipo === 'presente') return true;
+  if (!/^55\d{10,11}$/.test(p.telefone || '')) return false;
+  if (typeof p.texto !== 'string' || p.texto.length > 10000) return false;
+  if (!Array.isArray(p.arquivos) || p.arquivos.length > 10) return false;
+  return p.arquivos.every((a) => a && typeof a.nome === 'string' && a.nome.length <= 200 &&
+    !/[\\/]/.test(a.nome) && typeof a.dados === 'string' && a.dados.length <= 20000000 &&
+    /^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/.test(a.dados));
+}
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 chrome.runtime.onMessage.addListener((pedido, remetente, responder) => {
-  if (!remetente.url || !remetente.url.startsWith(PAGINA)) return;
+  if (!paginaAutorizada(remetente.url) || !pedidoValido(pedido)) return;
   if (pedido.tipo === 'presente') { responder({ ok: true, versao: chrome.runtime.getManifest().version }); return; }
   if (pedido.tipo !== 'enviar') return;
   // impede que o Chrome suspenda a extensão no meio de um envio
