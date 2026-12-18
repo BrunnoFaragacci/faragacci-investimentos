@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
 <title>Disparo no WhatsApp — Faragacci Investimentos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2/dist/umd/supabase.js" integrity="sha256-6MVI+htiTxo+/n5J4b2QjlkOKQoQWjglES7N1nZf0Xw=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
@@ -124,7 +125,7 @@ var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJh
 var clientes = [], marcados = {}, imagem = null, enviando = false, pararPedido = false;
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
-var VERSAO_EXTENSAO = '1.0.3';
+var VERSAO_EXTENSAO = '1.0.4';
 AnexosClientes.iniciar({ lista: $('lista-individuais'), clientes: function () { return clientes; }, contaENome: contaENome,
   aoMudar: function (ids) { [].concat(ids).forEach(function (id) { if (id) marcados[id] = true; }); desenharLista(); } });
 ResumoLote.ligar({
@@ -143,7 +144,7 @@ function criar(tag, texto, classe) {
 // ponte com a extensão
 var pendentes = {}, sequencia = 0;
 window.addEventListener('message', function (e) {
-  if (e.source !== window || !e.data || e.data.de !== 'fi-extensao') return;
+  if (e.source !== window || e.origin !== location.origin || !e.data || e.data.de !== 'fi-extensao') return;
   var f = pendentes[e.data.id];
   if (f) { delete pendentes[e.data.id]; f(e.data.r); }
 });
@@ -214,7 +215,17 @@ function desenharPrevia() {
   if (texto && exemplo) $('previa').textContent = mensagemPara(exemplo);
 }
 
-function lerEnvios() { try { return JSON.parse(localStorage.getItem(CHAVE_ENVIOS)) || {}; } catch (e) { return {}; } }
+function lerEnvios() {
+  // Fase 2B: o registro de telefones já enviados expira em 90 dias
+  try {
+    var quando = Number(localStorage.getItem(CHAVE_ENVIOS + '_quando') || 0);
+    if (quando && Date.now() - quando > 90 * 24 * 60 * 60 * 1000) {
+      localStorage.removeItem(CHAVE_ENVIOS); localStorage.removeItem(CHAVE_ENVIOS + '_quando');
+      return {};
+    }
+    return JSON.parse(localStorage.getItem(CHAVE_ENVIOS)) || {};
+  } catch (e) { return {}; }
+}
 function assinatura(c) {
   var s = $('texto').value.trim() + '|' + (imagem ? imagem.length + imagem.slice(-80) : '') +
     AnexosClientes.de(c.id).map(function (a) { return '|' + a.nome + a.tamanho + a.dados.slice(-60); }).join(''), h = 0;
@@ -269,7 +280,7 @@ async function disparar() {
     var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara(c), arquivos: arquivosDe(c), espera: i ? Number($('intervalo').value) : 0 }, 420000);
     if (r && r.ok) {
       enviados++; seguidas = 0;
-      var chave = assinatura(c); envios[chave] = (envios[chave] || []).concat(tel); localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios));
+      var chave = assinatura(c); envios[chave] = (envios[chave] || []).concat(tel); localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios)); localStorage.setItem(CHAVE_ENVIOS + '_quando', String(Date.now()));
       AnexosClientes.concluir(c.id);
       registrar(nome + ': enviado', 'bom');
     } else {
