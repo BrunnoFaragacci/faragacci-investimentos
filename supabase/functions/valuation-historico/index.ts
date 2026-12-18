@@ -1,18 +1,28 @@
 // Edge Function "valuation-historico"
 // Devolve, para cada ticker informado, o P/L, o P/VP, o LPA e o VPA atuais e o histórico anual (últimos 10 anos)
-// de P/L e P/VP, obtidos do Investidor10. Usada pela tela "Valuation (P/L e P/VP)" do site.
+// de P/L, P/VP, LPA e VPA, obtidos do Investidor10. Usada pela tela "Valuation (P/L e P/VP)" do site.
 //
 // Uso: GET /functions/v1/valuation-historico?tickers=PETR4,VALE3,WEGE3   (até 15 tickers por chamada)
 // Resposta: { dados: { PETR4: { id, pl: { atual, anos: [[2025, 4.1], ...] }, pvp: {...}, lpa, vpa, lpaAnos: [[2025, 1.5], ...], vpaAnos: [...] }, ... }, falhas: ["XXXX3"] }
-//
-// Publicação: painel do Supabase > Edge Functions > Deploy a new function > nome "valuation-historico" (colar este arquivo).
-// A função aceita chamadas com a chave pública (anon) do projeto, como as demais funções do site.
 
 const CORS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://brunnofaragacci.github.io',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
+
+// Fase 2 (segurança): somente usuário com sessão válida (a chave anônima, que é
+// pública, não basta).
+// Chamadas internas entre funções usam a chave service_role do próprio projeto.
+async function autorizado(req: Request): Promise<boolean> {
+  const aut = req.headers.get("authorization") || "";
+  if (!aut) return false;
+  if (aut === "Bearer " + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return true;
+  const quem = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", {
+    headers: { authorization: aut, apikey: Deno.env.get("SUPABASE_ANON_KEY")! },
+  });
+  return quem.ok;
+}
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const MAX_TICKERS = 15;
 const ids = new Map<string, string>();
@@ -69,6 +79,12 @@ export async function coletar(ticker: string) {
 
 async function tratar(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await autorizado(req))) {
+    return new Response(JSON.stringify({ error: "Entre na sua conta para usar este recurso." }), {
+      status: 401,
+      headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
   const url = new URL(req.url);
   const tickers = Array.from(new Set((url.searchParams.get('tickers') || '').toUpperCase().split(',')
     .map((s) => s.trim()).filter((s) => /^[A-Z0-9]{4,6}$/.test(s)))).slice(0, MAX_TICKERS);
@@ -81,7 +97,7 @@ async function tratar(req: Request): Promise<Response> {
     try { dados[tk] = await coletar(tk); } catch (_e) { falhas.push(tk); }
   }));
   return new Response(JSON.stringify({ dados, falhas, atualizadoEm: new Date().toISOString() }), {
-    headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' },
+    headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=3600' },
   });
 }
 

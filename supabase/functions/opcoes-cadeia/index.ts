@@ -8,10 +8,23 @@
 //   cada série: [código, strike, A/I/O (ATM, ITM, OTM), distância do strike (fração), último preço, variação (fração), data da última negociação, nº de negócios, volume financeiro, modelo (A/E)]
 
 const CORS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://brunnofaragacci.github.io',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
+
+// Fase 2 (segurança): somente usuário com sessão válida (a chave anônima, que é
+// pública, não basta).
+// Chamadas internas entre funções usam a chave service_role do próprio projeto.
+async function autorizado(req: Request): Promise<boolean> {
+  const aut = req.headers.get("authorization") || "";
+  if (!aut) return false;
+  if (aut === "Bearer " + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return true;
+  const quem = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", {
+    headers: { authorization: aut, apikey: Deno.env.get("SUPABASE_ANON_KEY")! },
+  });
+  return quem.ok;
+}
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
 // deno-lint-ignore no-explicit-any
@@ -34,9 +47,15 @@ export function montar(j: any, ticker: string, todas: boolean) {
 
 async function tratar(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await autorizado(req))) {
+    return new Response(JSON.stringify({ error: "Entre na sua conta para usar este recurso." }), {
+      status: 401,
+      headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
   const url = new URL(req.url);
   const ticker = (url.searchParams.get('ticker') || '').toUpperCase().trim();
-  const resp = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+  const resp = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=60' } });
   if (!/^[A-Z0-9]{4,6}$/.test(ticker)) return resp({ error: 'Informe ?ticker=BBAS3' }, 400);
   const z = Math.floor(Date.now() / 1000) % 2147483647;
   const alvo = 'https://opcoes.net.br/api/v1?z=' + z + '&r0t=OptionsChain&r0p.columns_info=true&r0p.underlying_asset_id=' + encodeURIComponent(ticker) + '&r0p.underlying_quotes=true';
