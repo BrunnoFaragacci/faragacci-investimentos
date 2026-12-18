@@ -30114,17 +30114,21 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
       <p class="calc-panel-sub">Estime a redução do Imposto de Renda e a restituição adicional obtidas ao deduzir aportes em PGBL, limitados a 12% da renda bruta tributável anual (declaração completa).</p>
       <div class="calc-card">
         <div class="calc-grid">
-          <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="300000" min="0" step="1000"></div>
-          <div class="calc-field"><label for="pg-deducoes">Outras deduções legais anuais (R$)</label><input type="number" id="pg-deducoes" value="20000" min="0" step="500"></div>
-          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$) — preenchido com 12% da renda</label><input type="number" id="pg-aporte" value="36000" min="0" step="1000"></div>
-          <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$) — opcional</label><input type="number" id="pg-retido" value="0" min="0" step="500"></div>
+          <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="370542.67" min="0" step="1000"></div>
+          <div class="calc-field"><label for="pg-inss">INSS / previdência oficial paga no ano (R$)</label><input type="number" id="pg-inss" value="11857.20" min="0" step="100"></div>
+          <div class="calc-field"><label for="pg-saude">Despesas com saúde (R$)</label><input type="number" id="pg-saude" value="0" min="0" step="100"></div>
+          <div class="calc-field"><label for="pg-edu">Educação própria (R$)</label><input type="number" id="pg-edu" value="0" min="0" step="100"></div>
+          <div class="calc-field"><label for="pg-edu-dep">Educação dos dependentes (R$)</label><input type="number" id="pg-edu-dep" value="0" min="0" step="100"></div>
+          <div class="calc-field"><label for="pg-ndep">Número de dependentes</label><input type="number" id="pg-ndep" value="0" min="0" step="1"></div>
+          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$) — preenchido com 12% da renda</label><input type="number" id="pg-aporte" value="44465.12" min="0" step="1000"></div>
+          <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$)</label><input type="number" id="pg-retido" value="87733.74" min="0" step="500"></div>
         </div>
-        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button> <button type="button" class="btn" id="pg-print" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Tirar print</button></div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button> <button type="button" class="btn" id="pg-print" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Print resumido</button> <button type="button" class="btn" id="pg-print-det" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Print detalhado</button></div>
         <div class="calc-resultado" id="pg-resultado">
           <div class="calc-resultado-grid">
             <div class="calc-stat"><div class="calc-stat-label">Restituição adicional com o PGBL</div><div class="calc-stat-valor destaque" id="pg-economia">—</div></div>
             <div class="calc-stat"><div class="calc-stat-label">Aporte dedutível (limite de 12%: <span id="pg-limite">—</span>)</div><div class="calc-stat-valor" id="pg-dedutivel">—</div></div>
-            <div class="calc-stat"><div class="calc-stat-label">Imposto devido sem PGBL</div><div class="calc-stat-valor" id="pg-imp-sem">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label" id="pg-imp-sem-rot">Imposto devido sem PGBL</div><div class="calc-stat-valor" id="pg-imp-sem">—</div></div>
             <div class="calc-stat"><div class="calc-stat-label">Imposto devido com PGBL</div><div class="calc-stat-valor" id="pg-imp-com">—</div></div>
             <div class="calc-stat"><div class="calc-stat-label" id="pg-saldo-sem-rot">Saldo sem PGBL</div><div class="calc-stat-valor" id="pg-saldo-sem">—</div></div>
             <div class="calc-stat"><div class="calc-stat-label" id="pg-saldo-com-rot">Saldo com PGBL</div><div class="calc-stat-valor" id="pg-saldo-com">—</div></div>
@@ -30161,47 +30165,51 @@ document.querySelectorAll('.calc-side-btn').forEach(function(btn){
 });
 
 /* Restituição com PGBL */
-function pgImposto(renda, deducoes){
-  if (renda <= 60000) return 0;
-  var base = Math.max(0, renda - deducoes);
-  var faixas = [[29145.60, 0, 0], [33919.80, 0.075, 2185.92], [45012.60, 0.15, 4729.92], [55976.16, 0.225, 8105.88], [Infinity, 0.275, 10904.76]];
+var PG_ULT = null;
+function pgTabela(base){
+  var faixas = [[29145.60, 0, 0], [33919.80, 0.075, 2185.92], [45012.60, 0.15, 4729.92], [55976.16, 0.225, 8105.88], [Infinity, 0.275, 10904.66]];
   var f = faixas[0];
   for (var k = 0; k < faixas.length; k++) { if (base <= faixas[k][0]) { f = faixas[k]; break; } }
-  var tabela = Math.max(0, base * f[1] - f[2]);
-  var reducao = renda <= 88200 ? Math.max(0, 8429.73 - 0.095575 * renda) : 0;
-  return Math.max(0, tabela - reducao);
+  return Math.max(0, base * f[1] - f[2]);
 }
-document.getElementById('pg-calcular').addEventListener('click', function(){
-  var renda = parseFloat(document.getElementById('pg-renda').value) || 0;
-  var ded = parseFloat(document.getElementById('pg-deducoes').value) || 0;
-  var aporte = parseFloat(document.getElementById('pg-aporte').value) || 0;
-  var retido = parseFloat(document.getElementById('pg-retido').value) || 0;
-  var limite = renda * 0.12;
-  var dedutivel = Math.min(aporte, limite);
-  var impSem = pgImposto(renda, ded);
-  var impCom = pgImposto(renda, ded + dedutivel);
-  var economia = impSem - impCom;
-  var maxEco = impSem - pgImposto(renda, ded + limite);
+function pgCenario(renda, ded){
+  var base = Math.max(0, renda - ded), tab = pgTabela(base), red = 0;
+  if (renda <= 60000) red = tab;
+  else if (renda <= 88200) red = Math.min(tab, Math.max(0, 8429.73 - 0.095575 * renda));
+  return { ded: ded, base: base, tab: tab, red: red, devido: Math.max(0, tab - red) };
+}
+function pgCalcular(){
+  function val(id){ return parseFloat(document.getElementById(id).value) || 0; }
+  var renda = val('pg-renda'), inss = val('pg-inss'), saude = val('pg-saude'), nDep = Math.floor(val('pg-ndep')), aporte = val('pg-aporte'), retido = val('pg-retido');
+  var eduP = Math.min(val('pg-edu'), 3561.5), eduD = Math.min(val('pg-edu-dep'), 3561.5 * nDep), dep = nDep * 2275.08;
+  var simp = Math.min(0.2 * renda, 17640);
+  var limite = renda * 0.12, dedutivel = Math.min(aporte, limite);
+  var dedCompleta = inss + saude + eduP + eduD + dep;
+  var S = pgCenario(renda, simp), C = pgCenario(renda, dedCompleta), P = pgCenario(renda, dedCompleta + dedutivel), M = pgCenario(renda, dedCompleta + limite);
+  var base = S.devido < C.devido ? S : C;
+  PG_ULT = { renda: renda, inss: inss, saude: saude, eduP: eduP, eduD: eduD, dep: dep, simp: simp, aporte: aporte, dedutivel: dedutivel, limite: limite, retido: retido, S: S, C: C, P: P, M: M, base: base, baseNome: base === S ? 'simplificada' : 'completa' };
+  var economia = base.devido - P.devido;
   document.getElementById('pg-economia').textContent = fBRL(economia);
   document.getElementById('pg-limite').textContent = fBRL(limite);
   document.getElementById('pg-dedutivel').textContent = fBRL(dedutivel);
-  document.getElementById('pg-imp-sem').textContent = fBRL(impSem);
-  document.getElementById('pg-imp-com').textContent = fBRL(impCom);
+  document.getElementById('pg-imp-sem-rot').textContent = 'Imposto devido sem PGBL (declaração ' + PG_ULT.baseNome + ')';
+  document.getElementById('pg-imp-sem').textContent = fBRL(base.devido);
+  document.getElementById('pg-imp-com').textContent = fBRL(P.devido);
   function saldo(imp){ var s = retido - imp; return s >= 0 ? { r: 'Restituição', v: s } : { r: 'Imposto a pagar', v: -s }; }
-  var a = saldo(impSem), b = saldo(impCom);
+  var a = saldo(base.devido), b = saldo(P.devido);
   document.getElementById('pg-saldo-sem-rot').textContent = a.r + ' sem PGBL';
   document.getElementById('pg-saldo-com-rot').textContent = b.r + ' com PGBL';
   document.getElementById('pg-saldo-sem').textContent = fBRL(a.v);
   document.getElementById('pg-saldo-com').textContent = fBRL(b.v);
   document.getElementById('pg-retorno').textContent = dedutivel > 0 ? fPct(economia / dedutivel * 100) : '—';
-  document.getElementById('pg-maximo').textContent = fBRL(maxEco);
+  document.getElementById('pg-maximo').textContent = fBRL(base.devido - M.devido);
   document.getElementById('pg-resultado').classList.add('ativo');
-});
-
+}
+document.getElementById('pg-calcular').addEventListener('click', pgCalcular);
 document.getElementById('pg-renda').addEventListener('input', function(){
   var r = parseFloat(document.getElementById('pg-renda').value) || 0;
   document.getElementById('pg-aporte').value = Math.round(r * 0.12 * 100) / 100;
-  if (document.getElementById('pg-resultado').classList.contains('ativo')) document.getElementById('pg-calcular').click();
+  if (document.getElementById('pg-resultado').classList.contains('ativo')) pgCalcular();
 });
 function pgQuebra(ctx, texto, largura, max){
   var palavras = String(texto).split(' '), linhas = [], atual = '';
@@ -30213,6 +30221,7 @@ function pgQuebra(ctx, texto, largura, max){
   return linhas.slice(0, max);
 }
 function pgDesenharImagem(){
+  if (!PG_ULT) pgCalcular();
   var W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif';
   function val(id){ return parseFloat(document.getElementById(id).value) || 0; }
   function txt(id){ return document.getElementById(id).textContent; }
@@ -30231,7 +30240,7 @@ function pgDesenharImagem(){
   }
   var premissas = [
     ['Renda bruta tributável anual', fBRL(val('pg-renda'))],
-    ['Outras deduções legais anuais', fBRL(val('pg-deducoes'))],
+    ['Deduções legais (declaração completa)', fBRL(PG_ULT.C.ded)],
     ['Aporte anual em PGBL', fBRL(val('pg-aporte'))]
   ];
   if (retido > 0) premissas.push(['Imposto retido na fonte', fBRL(retido)]);
@@ -30275,15 +30284,110 @@ function pgDesenharImagem(){
   linhasNota.forEach(function(t, q){ ctx.fillText(t, M, y + 36 + q * 26); });
   return cv;
 }
-document.getElementById('pg-print').addEventListener('click', function(){
-  var btn = document.getElementById('pg-print');
-  if (!document.getElementById('pg-resultado').classList.contains('ativo')) document.getElementById('pg-calcular').click();
+function pgNum2(v){
+  v = Math.round(v * 100) / 100;
+  if (v === 0) return '-';
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function pgDesenharDetalhe(){
+  if (!PG_ULT) pgCalcular();
+  var U = PG_ULT, F = 'Inter, Segoe UI, Arial, sans-serif', OURO = '#BC863E';
+  var rotPgbl = Math.abs(U.dedutivel - U.limite) < 0.005 ? 'Completa com 12% em PGBL' : 'Completa com PGBL';
+  var cols = ['Simplificada', 'Completa', rotPgbl];
+  var cen = [U.S, U.C, U.P];
+  function linha(fn){ return cen.map(fn); }
+  var rest = linha(function(c){ return U.retido - c.devido; });
+  // tipo: 'v' valor comum, 'g' valor em dourado, 'b' linha em destaque (negrito)
+  var linhas = [
+    { rot: 'Renda anual', fundo: true, tipo: 'g', val: [U.renda, U.renda, U.renda] },
+    { grupo: 'Deduções', rot: 'INSS', val: [0, U.inss, U.inss] },
+    { rot: 'Saúde', val: [0, U.saude, U.saude] },
+    { rot: 'Educação própria', val: [0, U.eduP, U.eduP] },
+    { rot: 'Educação dependentes', val: [0, U.eduD, U.eduD] },
+    { rot: 'Dependentes', val: [0, U.dep, U.dep] },
+    { rot: 'PGBL', val: [0, 0, U.dedutivel] },
+    { rot: 'Desconto simplificado', val: [U.simp, 0, 0] },
+    { rot: 'Base tributável', fundo: true, tipo: 'g', neg: true, val: linha(function(c){ return c.base; }) },
+    { grupo: 'IR', rot: 'IR pela tabela anual', val: linha(function(c){ return c.tab; }) },
+    { rot: 'Redutor da Lei nº 15.270/2025', val: linha(function(c){ return c.red; }) },
+    { rot: 'IR devido', neg: true, val: linha(function(c){ return c.devido; }) },
+    { rot: 'IR retido na fonte', val: [U.retido, U.retido, U.retido] },
+    { rot: 'Restituição (+) / Imposto a pagar (−)', fundo: true, neg: true, val: rest }
+  ];
+  var W = 1080, M = 40, LH = 42, CG = 120, CI = 340, CV = (W - 2 * M - CG - CI) / 3;
+  var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  ctx.font = '400 15px ' + F;
+  var nota = 'Estimativa educacional pela tabela progressiva anual e pela redução da Lei nº 15.270/2025. A dedução do PGBL exige a declaração completa e é limitada a 12% da renda bruta tributável. A declaração simplificada considera o desconto de 20% da renda, limitado a R$ 17.640,00. Não constitui recomendação de investimento.';
+  var linhasNota = pgQuebra(ctx, nota, W - 2 * M, 4);
+  var topo = 44, cab = 66;
+  var H = M + topo + cab + linhas.length * LH + 26 + linhasNota.length * 24 + 30;
+  cv.width = W; cv.height = H;
+  ctx = cv.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  var x0 = M, y0 = M, LN = '#D4D4D4';
+  ctx.fillStyle = '#000000'; ctx.fillRect(x0, y0, W - 2 * M, topo);
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 21px ' + F; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('Cálculos (ajuste anual)', W / 2, y0 + topo / 2 + 1);
+  var y = y0 + topo;
+  function xc(i){ return x0 + CG + CI + i * CV; }
+  function retang(x, yy, w, hh){ ctx.strokeStyle = LN; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, yy + 0.5, w - 1, hh - 1); }
+  // cabeçalho
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x0, y, W - 2 * M, cab);
+  retang(x0, y, CG + CI, cab);
+  ctx.fillStyle = '#111111'; ctx.font = '700 19px ' + F; ctx.fillText('Declaração', x0 + (CG + CI) / 2, y + cab / 2);
+  cols.forEach(function(c, i){
+    retang(xc(i), y, CV, cab);
+    ctx.fillStyle = '#111111'; ctx.font = '700 18px ' + F;
+    var ls = pgQuebra(ctx, c, CV - 20, 2);
+    ls.forEach(function(t, q){ ctx.fillText(t, xc(i) + CV / 2, y + cab / 2 + (q - (ls.length - 1) / 2) * 23); });
+  });
+  y += cab;
+  // grupos: calcula a altura de cada bloco
+  var grupoDe = {};
+  var atual = null;
+  var emGrupo = [];
+  linhas.forEach(function(l, i){ if (l.grupo) { atual = i; grupoDe[i] = { t: l.grupo, n: 1 }; emGrupo[i] = true; } else if (atual !== null && !l.fundo) { grupoDe[atual].n++; emGrupo[i] = true; } else { atual = null; } });
+  linhas.forEach(function(l, i){
+    var yy = y + i * LH;
+    if (l.fundo) { ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x0, yy, W - 2 * M, LH); }
+    ctx.textBaseline = 'middle';
+    if (grupoDe[i]) {
+      var g = grupoDe[i];
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x0, yy, CG, g.n * LH);
+      retang(x0, yy, CG, g.n * LH);
+      ctx.fillStyle = '#111111'; ctx.font = '700 19px ' + F; ctx.textAlign = 'center';
+      ctx.fillText(g.t, x0 + CG / 2, yy + g.n * LH / 2 + 1);
+    }
+    var temGrupo = emGrupo[i];
+    var larguraRot = temGrupo ? CI : CG + CI, xr = temGrupo ? x0 + CG : x0;
+    retang(xr, yy, larguraRot, LH);
+    var destaque = !!l.fundo || l.rot === 'IR devido';
+    ctx.fillStyle = '#111111'; ctx.font = (destaque ? '700 ' : '400 ') + '18px ' + F; ctx.textAlign = 'left';
+    var rotulo = l.rot, esq = xr + 14;
+    ctx.fillText(rotulo, esq, yy + LH / 2 + 1);
+    l.val.forEach(function(v, c){
+      retang(xc(c), yy, CV, LH);
+      var txt = pgNum2(v);
+      ctx.textAlign = 'right';
+      if (l.tipo === 'g') ctx.fillStyle = OURO;
+      else if (l.rot.indexOf('Restituição') === 0) ctx.fillStyle = v < -0.005 ? '#DC2626' : (v > 0.005 ? '#16A34A' : '#111111');
+      else ctx.fillStyle = '#111111';
+      ctx.font = (destaque ? '700 ' : '400 ') + '18px ' + F;
+      ctx.fillText(txt, xc(c) + CV - 16, yy + LH / 2 + 1);
+    });
+  });
+  y += linhas.length * LH + 26;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#8E8E8E'; ctx.font = '400 15px ' + F;
+  linhasNota.forEach(function(t, q){ ctx.fillText(t, M, y + 16 + q * 24); });
+  return cv;
+}
+function pgCopiar(cv, btn, nomeArquivo){
   var original = btn.textContent;
   function fim(msg){ btn.disabled = false; btn.textContent = msg; setTimeout(function(){ btn.textContent = original; }, 2000); }
-  var cv = pgDesenharImagem();
   function baixar(blob){
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'restituicao-pgbl.png';
+    a.href = URL.createObjectURL(blob); a.download = nomeArquivo;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     fim('✅ Imagem baixada');
   }
@@ -30294,6 +30398,14 @@ document.getElementById('pg-print').addEventListener('click', function(){
       cb.write([new ClipboardItem({ 'image/png': blob })]).then(function(){ fim('✅ Copiado!'); }).catch(function(){ baixar(blob); });
     } else { baixar(blob); }
   }, 'image/png');
+}
+document.getElementById('pg-print-det').addEventListener('click', function(){
+  pgCalcular();
+  pgCopiar(pgDesenharDetalhe(), document.getElementById('pg-print-det'), 'restituicao-pgbl-detalhado.png');
+});
+document.getElementById('pg-print').addEventListener('click', function(){
+  pgCalcular();
+  pgCopiar(pgDesenharImagem(), document.getElementById('pg-print'), 'restituicao-pgbl.png');
 });
 
 /* 1) Juros Compostos */
