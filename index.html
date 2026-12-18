@@ -29622,6 +29622,13 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
 .calc-field-combo input{flex:1;}
 .calc-field-combo select{width:112px;flex-shrink:0;}
 .calc-actions{margin-top:20px;}
+.pg-legenda{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12px;color:var(--ink-soft);margin-bottom:14px;}
+.pg-legenda span{display:flex;align-items:center;gap:7px;}
+.pg-legenda i{display:inline-block;width:14px;height:14px;border-radius:4px;}
+.pg-cor-ambos{background:#FBF1E0;border:2px solid #BC863E;}
+.pg-cor-det{background:#EDEDED;border:2px solid #111111;}
+.pg-ambos input{border:2px solid #BC863E !important;background:#FBF1E0;}
+.pg-det input{border:2px solid #111111 !important;background:#EDEDED;}
 .calc-resultado{margin-top:22px;padding-top:22px;border-top:1px solid var(--line);display:none;}
 .calc-resultado.ativo{display:block;}
 .calc-resultado-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:14px;}
@@ -30113,15 +30120,16 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
       <div class="calc-panel-titulo">Restituição com PGBL</div>
       <p class="calc-panel-sub">Estime a redução do Imposto de Renda e a restituição adicional obtidas ao deduzir aportes em PGBL, limitados a 12% da renda bruta tributável anual (declaração completa).</p>
       <div class="calc-card">
+        <div class="pg-legenda"><span><i class="pg-cor-ambos"></i>Aparece nos dois prints (resumido e detalhado)</span><span><i class="pg-cor-det"></i>Aparece somente no print detalhado (o resumido mostra apenas o total das deduções)</span></div>
         <div class="calc-grid">
-          <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="370542.67" min="0" step="1000"></div>
-          <div class="calc-field"><label for="pg-inss">INSS / previdência oficial paga no ano (R$)</label><input type="number" id="pg-inss" value="11857.20" min="0" step="100"></div>
-          <div class="calc-field"><label for="pg-saude">Despesas com saúde (R$)</label><input type="number" id="pg-saude" value="0" min="0" step="100"></div>
-          <div class="calc-field"><label for="pg-edu">Educação própria (R$)</label><input type="number" id="pg-edu" value="0" min="0" step="100"></div>
-          <div class="calc-field"><label for="pg-edu-dep">Educação dos dependentes (R$)</label><input type="number" id="pg-edu-dep" value="0" min="0" step="100"></div>
-          <div class="calc-field"><label for="pg-ndep">Número de dependentes</label><input type="number" id="pg-ndep" value="0" min="0" step="1"></div>
-          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$) — preenchido com 12% da renda</label><input type="number" id="pg-aporte" value="44465.12" min="0" step="1000"></div>
-          <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$)</label><input type="number" id="pg-retido" value="87733.74" min="0" step="500"></div>
+          <div class="calc-field pg-ambos"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="370542.67" min="0" step="1000"></div>
+          <div class="calc-field pg-det"><label for="pg-inss">INSS / previdência oficial paga no ano (R$)</label><input type="number" id="pg-inss" value="11857.20" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-saude">Despesas com saúde (R$)</label><input type="number" id="pg-saude" value="0" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-edu">Educação própria (R$)</label><input type="number" id="pg-edu" value="0" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-edu-dep">Educação dos dependentes (R$)</label><input type="number" id="pg-edu-dep" value="0" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-ndep">Número de dependentes</label><input type="number" id="pg-ndep" value="0" min="0" step="1"></div>
+          <div class="calc-field pg-ambos"><label for="pg-aporte">Aporte anual em PGBL (R$) — preenchido com 12% da renda</label><input type="number" id="pg-aporte" value="44465.12" min="0" step="1000"></div>
+          <div class="calc-field pg-ambos"><label for="pg-retido">Imposto retido na fonte no ano (R$)</label><input type="number" id="pg-retido" value="87733.74" min="0" step="500"></div>
         </div>
         <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button> <button type="button" class="btn" id="pg-print" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Print resumido</button> <button type="button" class="btn" id="pg-print-det" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Print detalhado</button></div>
         <div class="calc-resultado" id="pg-resultado">
