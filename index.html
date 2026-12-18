@@ -978,6 +978,110 @@ h2{font-size:32px;letter-spacing:-.02em;}
   })();
   window.CR_REL = CR_REL;
 
+  // Máscara de valores em reais (R$), aplicada a todo campo cujo rótulo indique "(R$)" ou que tenha o atributo
+  // data-moeda. O campo exibe sempre o valor formatado (ex.: R$ 300.000,00), mas o código existente continua a ler
+  // e gravar "value" normalmente: a leitura devolve o número puro (campos numéricos) ou no padrão brasileiro sem
+  // separador de milhar (campos de texto). Esta função é autônoma: é copiada para as janelas auxiliares.
+  function crAplicarMoeda(doc) {
+    var DESC = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    var EXCLUI = /R\$\s*(mil|milh|MM)|R\$\s*1\b|cota/i;
+    var EXCLUI_ID = { 'in-aporte': 1, 'in-cambio': 1 };
+    function rotuloDe(el) {
+      var lab = null;
+      if (el.id) lab = doc.querySelector('label[for="' + el.id + '"]');
+      if (!lab && el.closest) lab = el.closest('label');
+      if (!lab && el.parentNode && el.parentNode.querySelector) lab = el.parentNode.querySelector('label');
+      return lab ? lab.textContent : '';
+    }
+    function ehAlvo(el) {
+      if (!el || el.tagName !== 'INPUT' || el.getAttribute('data-cr-moeda') || el.hasAttribute('data-sem-moeda')) return false;
+      var t = (el.getAttribute('type') || 'text').toLowerCase();
+      if (t !== 'number' && t !== 'text') return false;
+      if (EXCLUI_ID[el.id]) return false;
+      if (el.hasAttribute('data-moeda')) return true;
+      var r = rotuloDe(el);
+      return r.indexOf('R$') !== -1 && !EXCLUI.test(r);
+    }
+    function aplicar(el) {
+      var modoBR = (el.getAttribute('type') || 'text').toLowerCase() !== 'number';
+      el.setAttribute('data-cr-moeda', '1');
+      var inicial = DESC.get.call(el);
+      el.type = 'text';
+      el.setAttribute('inputmode', 'decimal');
+      el.setAttribute('autocomplete', 'off');
+      function partes(txt) {
+        var s = String(txt).replace(/[^0-9,]/g, ''), p = s.indexOf(',');
+        var i = p === -1 ? s : s.slice(0, p);
+        var d = p === -1 ? null : s.slice(p + 1).replace(/,/g, '').slice(0, 2);
+        i = i.replace(/^0+(?=[0-9])/, '');
+        return { i: i, d: d };
+      }
+      function exibir(pt, final) {
+        var i = pt.i, d = pt.d;
+        if (i === '' && d === null) return '';
+        if (i === '') i = '0';
+        if (final) d = (d || '').padEnd(2, '0');
+        return 'R$ ' + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d !== null ? ',' + d : '');
+      }
+      function deExterno(v) {
+        if (v === null || v === undefined || v === '') return '';
+        var n;
+        if (typeof v === 'number') n = v;
+        else {
+          var s = String(v).replace('R$', '').trim();
+          if (s === '') return '';
+          if (s.indexOf(',') !== -1) n = Number(s.split('.').join('').replace(',', '.'));
+          else if (modoBR && /^\d{1,3}(\.\d{3})+$/.test(s)) n = Number(s.split('.').join(''));
+          else n = Number(s);
+        }
+        if (isNaN(n)) return '';
+        n = Math.abs(n);
+        var f = n.toFixed(2).split('.');
+        return exibir({ i: f[0], d: f[1] }, true);
+      }
+      function paraCodigo() {
+        var pt = partes(DESC.get.call(el));
+        if (pt.i === '' && pt.d === null) return '';
+        var i = pt.i === '' ? '0' : pt.i;
+        return i + (pt.d ? (modoBR ? ',' : '.') + pt.d : '');
+      }
+      Object.defineProperty(el, 'value', {
+        configurable: true,
+        get: paraCodigo,
+        set: function (v) { DESC.set.call(el, deExterno(v)); }
+      });
+      DESC.set.call(el, deExterno(inicial));
+      el.addEventListener('input', function () {
+        var antes = DESC.get.call(el), pos = el.selectionStart, sig = 0;
+        if (pos === null) pos = antes.length;
+        for (var k = 0; k < pos; k++) { if (/[0-9,]/.test(antes.charAt(k))) sig++; }
+        var novo = exibir(partes(antes), false);
+        DESC.set.call(el, novo);
+        var cont = 0, np = novo.length;
+        if (sig === 0) np = Math.min(novo.length, 3);
+        else for (var m = 0; m < novo.length; m++) { if (/[0-9,]/.test(novo.charAt(m))) { cont++; if (cont === sig) { np = m + 1; break; } } }
+        try { el.setSelectionRange(np, np); } catch (e) {}
+      });
+      el.addEventListener('blur', function () { DESC.set.call(el, exibir(partes(DESC.get.call(el)), true)); });
+      el.addEventListener('focus', function () { try { el.select(); } catch (e) {} });
+    }
+    function varrer(raiz) {
+      if (!raiz || raiz.nodeType !== 1) return;
+      if (ehAlvo(raiz)) aplicar(raiz);
+      var lista = raiz.querySelectorAll ? raiz.querySelectorAll('input') : [];
+      for (var k = 0; k < lista.length; k++) if (ehAlvo(lista[k])) aplicar(lista[k]);
+    }
+    function iniciar() {
+      if (!doc.body) return;
+      varrer(doc.body);
+      new MutationObserver(function (muts) {
+        muts.forEach(function (m) { for (var k = 0; k < m.addedNodes.length; k++) varrer(m.addedNodes[k]); });
+      }).observe(doc.body, { childList: true, subtree: true });
+    }
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  }
+  crAplicarMoeda(document);
+
   function escreverConteudoJanela(janela, html) {
     if (!janela) return;
     // Sempre grava o conteúdo via document.write (síncrono), em vez de navegar
@@ -999,6 +1103,11 @@ h2{font-size:32px;letter-spacing:-.02em;}
     janela.document.open();
     janela.document.write(html);
     janela.document.close();
+    try {
+      var sMoeda = janela.document.createElement('script');
+      sMoeda.textContent = '(' + crAplicarMoeda.toString() + ')(document);';
+      janela.document.body.appendChild(sMoeda);
+    } catch (e) {}
   }
 
   /* ===================== NOTÍCIAS DO MERCADO ===================== */
@@ -27408,7 +27517,7 @@ function renderizarDarf(negocios) {
         '<td>' + a.quantidade.toLocaleString('pt-BR') + '</td>' +
         '<td>' + fBRL(a.valorVendido) + '</td>' +
         '<td>' + fBRL(precoVendaMedio) + '</td>' +
-        '<td><input type="number" class="input-pm" min="0" step="0.01" placeholder="0,00" data-ativo="' + ck + '" value="' + (precosMedios[ck] != null ? precosMedios[ck] : '') + '"></td>' +
+        '<td><input type="number" class="input-pm" data-moeda="1" min="0" step="0.01" placeholder="0,00" data-ativo="' + ck + '" value="' + (precosMedios[ck] != null ? precosMedios[ck] : '') + '"></td>' +
         '<td data-campo="resultado">—</td>' +
         '</tr>');
     });
@@ -29346,7 +29455,7 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
           <div class="calc-field"><label for="wl-idade">Idade atual</label><input type="number" id="wl-idade" value="30" min="18" max="75" step="1"></div>
           <div class="calc-field"><label for="wl-genero">Gênero</label><select id="wl-genero"><option value="F">Feminino</option><option value="M">Masculino</option></select></div>
           <div class="calc-field"><label for="wl-fumante">Fumante</label><select id="wl-fumante"><option value="NS">Não</option><option value="S">Sim</option></select></div>
-          <div class="calc-field"><label for="wl-capital">Capital segurado (morte)</label><input type="number" id="wl-capital" value="600000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="wl-capital">Capital segurado (morte) (R$)</label><input type="number" id="wl-capital" value="600000" min="0" step="1000"></div>
           <div class="calc-field"><label for="wl-prazo">Prazo de pagamento do prêmio</label><select id="wl-prazo"><option value="10">10 anos</option><option value="20">20 anos</option><option value="65">Até os 65 anos</option><option value="99">Vitalício (até os 99 anos)</option></select></div>
           <div class="calc-field"><label for="wl-frequencia">Frequência de pagamento</label><select id="wl-frequencia"><option value="A">Anual</option><option value="M">Mensal</option></select></div>
           <div class="calc-field"><label for="wl-inflacao">Inflação anual do capital (%)</label><input type="number" id="wl-inflacao" value="5" min="0" step="0.1"></div>
@@ -30005,10 +30114,10 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
       <p class="calc-panel-sub">Estime a redução do Imposto de Renda e a restituição adicional obtidas ao deduzir aportes em PGBL, limitados a 12% da renda bruta tributável anual (declaração completa).</p>
       <div class="calc-card">
         <div class="calc-grid">
-          <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-renda" value="300000" autocomplete="off"></div>
-          <div class="calc-field"><label for="pg-deducoes">Outras deduções legais anuais (R$)</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-deducoes" value="20000" autocomplete="off"></div>
-          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$)</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-aporte" value="36000" autocomplete="off"></div>
-          <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$) — opcional</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-retido" value="0" autocomplete="off"></div>
+          <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="300000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="pg-deducoes">Outras deduções legais anuais (R$)</label><input type="number" id="pg-deducoes" value="20000" min="0" step="500"></div>
+          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$)</label><input type="number" id="pg-aporte" value="36000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$) — opcional</label><input type="number" id="pg-retido" value="0" min="0" step="500"></div>
         </div>
         <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button></div>
         <div class="calc-resultado" id="pg-resultado">
@@ -30062,33 +30171,11 @@ function pgImposto(renda, deducoes){
   var reducao = renda <= 88200 ? Math.max(0, 8429.73 - 0.095575 * renda) : 0;
   return Math.max(0, tabela - reducao);
 }
-function pgNum(id){
-  var t = String(document.getElementById(id).value || '').replace(/[^0-9,]/g, '').replace(',', '.');
-  return parseFloat(t) || 0;
-}
-function pgFormatar(el, final){
-  var bruto = String(el.value || '').replace(/[^0-9,]/g, '');
-  var pos = bruto.indexOf(',');
-  var inteiro = pos === -1 ? bruto : bruto.slice(0, pos);
-  var dec = pos === -1 ? null : bruto.slice(pos + 1).replace(/,/g, '').slice(0, 2);
-  inteiro = inteiro.replace(/^0+(?=[0-9])/, '');
-  if (inteiro === '' && (dec !== null || final)) inteiro = '0';
-  if (inteiro === '' && dec === null) { el.value = ''; return; }
-  var milhar = inteiro.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');
-  if (final) { dec = (dec || '').padEnd(2, '0'); }
-  el.value = 'R$ ' + milhar + (dec !== null ? ',' + dec : '');
-}
-document.querySelectorAll('.pg-moeda').forEach(function(el){
-  pgFormatar(el, true);
-  el.addEventListener('input', function(){ pgFormatar(el, false); });
-  el.addEventListener('blur', function(){ pgFormatar(el, true); });
-  el.addEventListener('focus', function(){ el.select(); });
-});
 document.getElementById('pg-calcular').addEventListener('click', function(){
-  var renda = pgNum('pg-renda');
-  var ded = pgNum('pg-deducoes');
-  var aporte = pgNum('pg-aporte');
-  var retido = pgNum('pg-retido');
+  var renda = parseFloat(document.getElementById('pg-renda').value) || 0;
+  var ded = parseFloat(document.getElementById('pg-deducoes').value) || 0;
+  var aporte = parseFloat(document.getElementById('pg-aporte').value) || 0;
+  var retido = parseFloat(document.getElementById('pg-retido').value) || 0;
   var limite = renda * 0.12;
   var dedutivel = Math.min(aporte, limite);
   var impSem = pgImposto(renda, ded);
