@@ -30116,10 +30116,10 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
         <div class="calc-grid">
           <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="300000" min="0" step="1000"></div>
           <div class="calc-field"><label for="pg-deducoes">Outras deduções legais anuais (R$)</label><input type="number" id="pg-deducoes" value="20000" min="0" step="500"></div>
-          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$)</label><input type="number" id="pg-aporte" value="36000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$) — preenchido com 12% da renda</label><input type="number" id="pg-aporte" value="36000" min="0" step="1000"></div>
           <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$) — opcional</label><input type="number" id="pg-retido" value="0" min="0" step="500"></div>
         </div>
-        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button></div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button> <button type="button" class="btn" id="pg-print" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Tirar print</button></div>
         <div class="calc-resultado" id="pg-resultado">
           <div class="calc-resultado-grid">
             <div class="calc-stat"><div class="calc-stat-label">Restituição adicional com o PGBL</div><div class="calc-stat-valor destaque" id="pg-economia">—</div></div>
@@ -30196,6 +30196,58 @@ document.getElementById('pg-calcular').addEventListener('click', function(){
   document.getElementById('pg-retorno').textContent = dedutivel > 0 ? fPct(economia / dedutivel * 100) : '—';
   document.getElementById('pg-maximo').textContent = fBRL(maxEco);
   document.getElementById('pg-resultado').classList.add('ativo');
+});
+
+document.getElementById('pg-renda').addEventListener('input', function(){
+  var r = parseFloat(document.getElementById('pg-renda').value) || 0;
+  document.getElementById('pg-aporte').value = Math.round(r * 0.12 * 100) / 100;
+  if (document.getElementById('pg-resultado').classList.contains('ativo')) document.getElementById('pg-calcular').click();
+});
+document.getElementById('pg-print').addEventListener('click', function(){
+  var btn = document.getElementById('pg-print');
+  var H2C = window.html2canvas;
+  if (!H2C) { alert('Não foi possível gerar a imagem agora. Tente novamente em instantes.'); return; }
+  if (!document.getElementById('pg-resultado').classList.contains('ativo')) document.getElementById('pg-calcular').click();
+  var card = document.getElementById('p-pgbl').querySelector('.calc-card');
+  var titulo = document.getElementById('p-pgbl').querySelector('.calc-panel-titulo');
+  var original = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Gerando…';
+  var area = document.createElement('div');
+  area.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:24px;width:860px;font-family:' + getComputedStyle(document.body).fontFamily + ';';
+  area.appendChild(document.getElementById('p-pgbl').cloneNode(false));
+  var cab = document.createElement('div');
+  cab.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:14px;';
+  cab.textContent = titulo.textContent + ' — Faragacci Investimentos';
+  area.firstChild.className = 'calc-panel ativo';
+  area.firstChild.removeAttribute('id');
+  area.firstChild.appendChild(cab);
+  var clone = card.cloneNode(true);
+  Array.prototype.forEach.call(clone.querySelectorAll('.calc-actions'), function(el){ el.remove(); });
+  var orig = card.querySelectorAll('input'), copia = clone.querySelectorAll('input');
+  var nat = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get;
+  for (var k = 0; k < orig.length; k++) { copia[k].setAttribute('value', nat.call(orig[k])); }
+  area.firstChild.appendChild(clone);
+  document.body.appendChild(area);
+  function fim(msg, volta){ btn.disabled = false; btn.textContent = msg || original; if (volta) setTimeout(function(){ btn.textContent = original; }, 2000); }
+  H2C(area, { backgroundColor: '#ffffff', scale: 2, width: area.scrollWidth, height: area.scrollHeight, windowWidth: area.scrollWidth, windowHeight: area.scrollHeight }).then(function(canvas){
+    document.body.removeChild(area);
+    canvas.toBlob(function(blob){
+      if (!blob) { fim(); alert('Não foi possível gerar a imagem.'); return; }
+      function baixar(){
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'restituicao-pgbl.png';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        fim('✅ Imagem baixada', true);
+      }
+      var cb = navigator.clipboard;
+      if (cb && cb.write && window.ClipboardItem) {
+        cb.write([new ClipboardItem({ 'image/png': blob })]).then(function(){ fim('✅ Copiado!', true); }).catch(baixar);
+      } else { baixar(); }
+    }, 'image/png');
+  }).catch(function(e){
+    if (document.body.contains(area)) document.body.removeChild(area);
+    fim(); alert('Não foi possível gerar a imagem: ' + e.message);
+  });
 });
 
 /* 1) Juros Compostos */
@@ -30670,6 +30722,7 @@ document.getElementById('div-calcular').addEventListener('click', function () {
   document.getElementById('div-resultado').classList.add('ativo');
 });
 <\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==" crossorigin="anonymous"><\/script>
 </body>
 </html>`);
   }
