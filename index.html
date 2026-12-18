@@ -30005,10 +30005,10 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
       <p class="calc-panel-sub">Estime a redução do Imposto de Renda e a restituição adicional obtidas ao deduzir aportes em PGBL, limitados a 12% da renda bruta tributável anual (declaração completa).</p>
       <div class="calc-card">
         <div class="calc-grid">
-          <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="300000" min="0" step="1000"></div>
-          <div class="calc-field"><label for="pg-deducoes">Outras deduções legais anuais (R$)</label><input type="number" id="pg-deducoes" value="20000" min="0" step="500"></div>
-          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$)</label><input type="number" id="pg-aporte" value="36000" min="0" step="1000"></div>
-          <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$) — opcional</label><input type="number" id="pg-retido" value="0" min="0" step="500"></div>
+          <div class="calc-field"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-renda" value="300000" autocomplete="off"></div>
+          <div class="calc-field"><label for="pg-deducoes">Outras deduções legais anuais (R$)</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-deducoes" value="20000" autocomplete="off"></div>
+          <div class="calc-field"><label for="pg-aporte">Aporte anual em PGBL (R$)</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-aporte" value="36000" autocomplete="off"></div>
+          <div class="calc-field"><label for="pg-retido">Imposto retido na fonte no ano (R$) — opcional</label><input type="text" inputmode="decimal" class="pg-moeda" id="pg-retido" value="0" autocomplete="off"></div>
         </div>
         <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button></div>
         <div class="calc-resultado" id="pg-resultado">
@@ -30062,11 +30062,33 @@ function pgImposto(renda, deducoes){
   var reducao = renda <= 88200 ? Math.max(0, 8429.73 - 0.095575 * renda) : 0;
   return Math.max(0, tabela - reducao);
 }
+function pgNum(id){
+  var t = String(document.getElementById(id).value || '').replace(/[^0-9,]/g, '').replace(',', '.');
+  return parseFloat(t) || 0;
+}
+function pgFormatar(el, final){
+  var bruto = String(el.value || '').replace(/[^0-9,]/g, '');
+  var pos = bruto.indexOf(',');
+  var inteiro = pos === -1 ? bruto : bruto.slice(0, pos);
+  var dec = pos === -1 ? null : bruto.slice(pos + 1).replace(/,/g, '').slice(0, 2);
+  inteiro = inteiro.replace(/^0+(?=[0-9])/, '');
+  if (inteiro === '' && (dec !== null || final)) inteiro = '0';
+  if (inteiro === '' && dec === null) { el.value = ''; return; }
+  var milhar = inteiro.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');
+  if (final) { dec = (dec || '').padEnd(2, '0'); }
+  el.value = 'R$ ' + milhar + (dec !== null ? ',' + dec : '');
+}
+document.querySelectorAll('.pg-moeda').forEach(function(el){
+  pgFormatar(el, true);
+  el.addEventListener('input', function(){ pgFormatar(el, false); });
+  el.addEventListener('blur', function(){ pgFormatar(el, true); });
+  el.addEventListener('focus', function(){ el.select(); });
+});
 document.getElementById('pg-calcular').addEventListener('click', function(){
-  var renda = parseFloat(document.getElementById('pg-renda').value) || 0;
-  var ded = parseFloat(document.getElementById('pg-deducoes').value) || 0;
-  var aporte = parseFloat(document.getElementById('pg-aporte').value) || 0;
-  var retido = parseFloat(document.getElementById('pg-retido').value) || 0;
+  var renda = pgNum('pg-renda');
+  var ded = pgNum('pg-deducoes');
+  var aporte = pgNum('pg-aporte');
+  var retido = pgNum('pg-retido');
   var limite = renda * 0.12;
   var dedutivel = Math.min(aporte, limite);
   var impSem = pgImposto(renda, ded);
