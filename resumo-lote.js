@@ -57,7 +57,7 @@ var ResumoLote = (function () {
     parar.onclick = function () { pediu = true; parar.hidden = true; };
     botao.onclick = function () {
       var lista = op.marcados();
-      if (!lista.length) { alert('Marque ao menos um cliente.'); return; }
+      if (!lista.length) { crToast('info', 'Marque ao menos um cliente.'); return; }
       pediu = false; botao.disabled = true; parar.hidden = false; op.ocupado(true);
       msg.textContent = 'Preparando...';
       gerar({ clientes: lista, nomeDe: op.nomeDe, parar: function () { return pediu; },

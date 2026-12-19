@@ -99,6 +99,122 @@ input[type=email]{font-family:inherit;font-size:13.5px;}
 <script src="anexos-clientes.js?v=3"></script>
 <script src="resumo-lote.js?v=3"></script>
 <script>
+
+  // Fase 3 (toasts, proposta aprovada): avisos no canto da tela que não travam
+  // o trabalho, no visual da prévia aprovada. Autossuficiente (injeta o próprio
+  // CSS) para ser injetado nos popups por escreverConteudoJanela, como o
+  // crEscHtml. Texto sempre via textContent (sem innerHTML de dado externo).
+  // Uso: crToast('ok'|'erro'|'info', titulo, detalhe, { acaoRotulo, aoAgir, duracao })
+  function crToast(tipo, titulo, detalhe, opcoes) {
+    if (detalhe && typeof detalhe === 'object') { opcoes = detalhe; detalhe = ''; }
+    opcoes = opcoes || {};
+    tipo = (tipo === 'ok' || tipo === 'erro') ? tipo : 'info';
+    var duracao = opcoes.duracao || (tipo === 'erro' ? 8000 : 6000);
+    function montar() {
+      if (!document.body) { document.addEventListener('DOMContentLoaded', montar); return; }
+      if (!document.getElementById('cr-toast-style')) {
+        var st = document.createElement('style');
+        st.id = 'cr-toast-style';
+        st.textContent =
+          '.cr-toast-wrap{position:fixed;right:20px;bottom:20px;z-index:99999;display:flex;flex-direction:column;gap:12px;width:min(380px,calc(100vw - 40px));font-family:Poppins,Inter,"Segoe UI",Arial,sans-serif;}' +
+          '.cr-toast{display:flex;align-items:flex-start;gap:12px;background:#111;color:#fff;border-radius:14px;padding:15px 17px;box-shadow:0 26px 64px rgba(0,0,0,.16);font-size:13.5px;line-height:1.5;animation:crToastIn .25s ease;}' +
+          '@keyframes crToastIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}' +
+          '.cr-toast .cr-ic{flex-shrink:0;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-top:1px;}' +
+          '.cr-toast.ok .cr-ic{background:#16A34A;}.cr-toast.erro .cr-ic{background:#DC2626;}' +
+          '.cr-toast.info .cr-ic{background:#3A3A3A;border:1px solid #555;}' +
+          '.cr-toast small{display:block;color:#BDBDBD;font-size:12px;margin-top:1px;}' +
+          '.cr-toast-corpo{flex:1;min-width:0;overflow-wrap:anywhere;}' +
+          '.cr-toast-acao{margin-left:auto;flex-shrink:0;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:#E8C98A;padding:6px 4px;min-height:36px;}' +
+          '.cr-toast-fechar{flex-shrink:0;background:none;border:none;cursor:pointer;color:#9A9A9A;font-size:15px;padding:6px 2px;min-height:36px;min-width:32px;line-height:1;}' +
+          '.cr-toast-progresso{height:3px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden;}' +
+          '.cr-toast-progresso span{display:block;height:100%;width:100%;background:#B8863E;border-radius:99px;transition:width linear;}';
+        document.head.appendChild(st);
+      }
+      var wrap = document.getElementById('cr-toast-wrap');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'cr-toast-wrap';
+        wrap.className = 'cr-toast-wrap';
+        wrap.setAttribute('aria-live', 'polite');
+        document.body.appendChild(wrap);
+      }
+      while (wrap.children.length >= 4) wrap.removeChild(wrap.firstChild);
+      var toast = document.createElement('div');
+      toast.className = 'cr-toast ' + tipo;
+      toast.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+      var ic = document.createElement('span');
+      ic.className = 'cr-ic';
+      ic.innerHTML = tipo === 'ok'
+        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+        : (tipo === 'erro'
+          ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v9M12 18.5v.5"/></svg>'
+          : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M12 11v6M12 6.5v.5"/></svg>');
+      var corpo = document.createElement('div');
+      corpo.className = 'cr-toast-corpo';
+      var forte = document.createElement('strong');
+      forte.textContent = String(titulo === undefined || titulo === null ? '' : titulo);
+      corpo.appendChild(forte);
+      if (detalhe) {
+        var sm = document.createElement('small');
+        sm.textContent = String(detalhe);
+        corpo.appendChild(sm);
+      }
+      var progresso = document.createElement('div');
+      progresso.className = 'cr-toast-progresso';
+      var barra = document.createElement('span');
+      progresso.appendChild(barra);
+      corpo.appendChild(progresso);
+      toast.appendChild(ic);
+      toast.appendChild(corpo);
+      var timer = null;
+      function fechar() {
+        if (timer) clearTimeout(timer);
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+      }
+      function agendar() {
+        if (timer) clearTimeout(timer);
+        barra.style.transitionDuration = duracao + 'ms';
+        barra.style.width = '0%';
+        timer = setTimeout(fechar, duracao);
+      }
+      toast.addEventListener('mouseenter', function () {
+        if (timer) clearTimeout(timer);
+        barra.style.transitionDuration = '0ms';
+        barra.style.width = '100%';
+      });
+      toast.addEventListener('mouseleave', agendar);
+      toast.addEventListener('focusin', function () { if (timer) clearTimeout(timer); });
+      toast.addEventListener('focusout', agendar);
+      if (opcoes.acaoRotulo && typeof opcoes.aoAgir === 'function') {
+        var acao = document.createElement('button');
+        acao.type = 'button';
+        acao.className = 'cr-toast-acao';
+        acao.textContent = opcoes.acaoRotulo;
+        acao.addEventListener('click', function () { fechar(); opcoes.aoAgir(); });
+        toast.appendChild(acao);
+      }
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'cr-toast-fechar';
+      x.textContent = '×';
+      x.setAttribute('aria-label', 'Fechar aviso');
+      x.addEventListener('click', fechar);
+      toast.appendChild(x);
+      wrap.appendChild(toast);
+      requestAnimationFrame(function () { agendar(); });
+      return fechar;
+    }
+    return montar();
+  }
+  window.crToast = crToast;
+  // Toast numa janela popup a partir da página principal (com reserva para o
+  // alert nativo se a janela ainda não tiver o sistema injetado).
+  function crToastJanela(janela, tipo, titulo, detalhe, opcoes) {
+    if (janela && typeof janela.crToast === 'function') return janela.crToast(tipo, titulo, detalhe, opcoes);
+    if (janela && typeof janela.alert === 'function') return janela.alert(titulo);
+    return crToast(tipo, titulo, detalhe, opcoes);
+  }
+  window.crToastJanela = crToastJanela;
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
 var clientes = [], marcados = {}, anexos = [];
 var $ = function (id) { return document.getElementById(id); };
@@ -204,10 +320,10 @@ function baixar(blob, nome) {
 async function gerar() {
   var assunto = $('assunto').value.trim(), texto = $('texto').value.trim(), lista = selecionados();
   var cco = document.querySelector('input[name=modo]:checked').value === 'cco';
-  if (!assunto || !texto) { alert('Preencha o assunto e a mensagem.'); return; }
-  if (!lista.length) { alert('Selecione ao menos um cliente com e-mail.'); return; }
-  if (cco && (assunto + texto).indexOf('<<nome>>') > -1) { alert('Retire <<nome>> para usar um único rascunho em cópia oculta.'); return; }
-  if (cco && AnexosClientes.ativo()) { alert('Com arquivos individuais, use um rascunho para cada cliente.'); return; }
+  if (!assunto || !texto) { crToast('info', 'Preencha o assunto e a mensagem.'); return; }
+  if (!lista.length) { crToast('info', 'Selecione ao menos um cliente com e-mail.'); return; }
+  if (cco && (assunto + texto).indexOf('<<nome>>') > -1) { crToast('info', 'Retire <<nome>> para usar um único rascunho em cópia oculta.'); return; }
+  if (cco && AnexosClientes.ativo()) { crToast('info', 'Com arquivos individuais, use um rascunho para cada cliente.'); return; }
   var personalizar = function (t, c) { return t.split('<<nome>>').join(primeiroNome(c)); };
   if (cco) {
     var enderecos = lista.map(function (c) { return c.email; }).filter(function (e, i, v) { return v.indexOf(e) === i; });
@@ -238,7 +354,7 @@ $('arquivos').onchange = function () {
   var novos = Array.prototype.slice.call(this.files);
   this.value = '';
   var total = anexos.reduce(function (s, a) { return s + a.tamanho; }, 0) + novos.reduce(function (s, a) { return s + a.size; }, 0);
-  if (total > 20 * 1048576) { alert('Os anexos somam mais de 20 MB, acima do que o e-mail costuma aceitar.'); return; }
+  if (total > 20 * 1048576) { crToast('erro', 'Os anexos somam mais de 20 MB, acima do que o e-mail costuma aceitar.'); return; }
   novos.forEach(function (f) {
     var leitor = new FileReader();
     leitor.onload = function () {
