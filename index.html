@@ -94,6 +94,31 @@ a{color:inherit;}
   [hidden] { display: none !important; }
   .auth-logado{display:flex;align-items:center;gap:12px;position:relative;}
   body.conta-cliente .nav-links > *:not(#btn-nav-consolidacao){display:none !important;}
+  /* Fase 3 (proposta 2 aprovada): painel inicial de trabalho */
+  body.conta-cliente #painel-trabalho{display:none !important;}
+  .painel-trabalho{padding:34px 0 8px;background:var(--bg-soft);border-bottom:1px solid var(--line);}
+  .painel-ola{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0;}
+  .painel-sub{font-size:14px;color:var(--ink-soft);margin:4px 0 20px;}
+  .painel-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start;}
+  .painel-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);padding:20px 22px;box-shadow:var(--shadow-sm);}
+  .painel-card h3{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .painel-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#FEE2E2;color:#B91C1C;}
+  .painel-badge-ok{background:#DCFCE7;color:#166534;}
+  .painel-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--line);cursor:pointer;font-family:inherit;padding:12px 4px;font-size:13.5px;color:var(--ink);}
+  .painel-item:first-of-type{border-top:none;}
+  .painel-item:hover{background:var(--bg-soft);}
+  .painel-item small{display:block;color:var(--ink-soft);font-size:12px;margin-top:1px;}
+  .painel-item .painel-acao{margin-left:auto;font-size:12.5px;font-weight:700;white-space:nowrap;}
+  .painel-avatar{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:var(--orange-light);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+  .painel-vazio,.painel-erro{font-size:13px;color:var(--ink-soft);margin:6px 0 2px;line-height:1.55;}
+  .painel-erro{color:#9B2C2C;}
+  .painel-atalhos{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0 26px;}
+  .painel-atalho{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .15s;text-decoration:none;}
+  .painel-atalho:hover{border-color:#C9C9C9;transform:translateY(-2px);}
+  .painel-atalho small{font-size:12px;font-weight:400;color:var(--ink-soft);}
+  @media(max-width:900px){.painel-grid{grid-template-columns:1fr;}.painel-atalhos{grid-template-columns:1fr 1fr;}}
+  @media(max-width:520px){.painel-atalhos{grid-template-columns:1fr;}.painel-item .painel-acao{display:none;}}
+
   body.conta-cliente #dd-meus-clientes,body.conta-cliente #dd-lixeira{display:none !important;}
   .auth-email{font-size:13px;font-weight:600;color:var(--ink);}
   .user-menu-btn{display:flex;align-items:center;gap:6px;background:var(--bg-soft);border:1px solid var(--line);cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:8px 14px;border-radius:999px;transition:border-color .18s,box-shadow .18s;}
@@ -388,6 +413,29 @@ h2{font-size:32px;letter-spacing:-.02em;}
 </div>
 
 <main>
+
+  <section id="painel-trabalho" class="painel-trabalho" hidden aria-label="Painel inicial de trabalho">
+    <div class="container">
+      <p class="painel-ola" id="painel-ola">Olá</p>
+      <p class="painel-sub" id="painel-sub">Carregando o que pede a sua atenção…</p>
+      <div class="painel-grid">
+        <div class="painel-card">
+          <h3>Precisa da sua atenção <span class="painel-badge" id="painel-badge" hidden></span></h3>
+          <div id="painel-atencao"><p class="painel-vazio">Conferindo preços-alvo, consolidações e envios…</p></div>
+        </div>
+        <div class="painel-card">
+          <h3>Últimos clientes abertos</h3>
+          <div id="painel-recentes"><p class="painel-vazio">Carregando…</p></div>
+        </div>
+      </div>
+      <div class="painel-atalhos">
+        <button type="button" class="painel-atalho" data-painel-atalho="btn-nav-consolidacao">Consolidação de Carteira<small>Posição completa do cliente</small></button>
+        <button type="button" class="painel-atalho" data-painel-atalho="dd-meus-clientes">Meus Clientes<small>Cadastro e lixeira</small></button>
+        <button type="button" class="painel-atalho" data-painel-atalho="btn-nav-mapa-calor">Mapa de Calor<small>Visão do mercado no dia</small></button>
+        <a class="painel-atalho" href="whatsapp.html" target="_blank" rel="noopener">Disparo WhatsApp<small>Mensagens para clientes</small></a>
+      </div>
+    </div>
+  </section>
 
   <section id="alertas-precos" class="section" style="display:none;padding-top:24px;padding-bottom:0;">
     <div class="container">
@@ -10855,7 +10903,10 @@ h2{font-size:32px;letter-spacing:-.02em;}
           if (itemGerenciar) itemGerenciar.hidden = !isMasterAtual;
           var btnMapa = document.getElementById('btn-nav-mapa-mental');
           if (btnMapa) btnMapa.hidden = !(sessaoAtual && sessaoAtual.user && sessaoAtual.user.id === '7319b875-622f-4e7c-91bc-96d22ea484a8');
-          verificarContaCliente();
+          var nomePainel = (r.data && r.data.nome) ? r.data.nome : '';
+          verificarContaCliente().then(function(soCliente) {
+            if (!soCliente) iniciarPainelTrabalho(nomePainel);
+          });
         });
       }
       verificarPrecosAlvoAtingidos();
@@ -10868,26 +10919,29 @@ h2{font-size:32px;letter-spacing:-.02em;}
       if (btnMapaOff) btnMapaOff.hidden = true;
       document.body.classList.remove('conta-cliente');
       esconderId('alertas-precos');
+      esconderId('painel-trabalho');
+      painelEstado = { uid: null, alertas: null, alertasErro: false, cons: null, consErro: false, envios: null, enviosErro: false, recentes: null, recentesErro: false };
     }
   }
 
   // Conta de cliente: e-mail cadastrado por um assessor, verificado, sem clientes próprios e sem perfil master.
   // Nesse caso o menu mostra somente "Minha carteira" (a consolidação do próprio cliente, em modo de leitura).
   function verificarContaCliente() {
-    if (!supabaseClient || !sessaoAtual || isMasterAtual) { document.body.classList.remove('conta-cliente'); return; }
+    if (!supabaseClient || !sessaoAtual || isMasterAtual) { document.body.classList.remove('conta-cliente'); return Promise.resolve(false); }
     var uid = sessaoAtual.user.id;
     Promise.all([
       supabaseClient.rpc('minha_consolidacao'),
       supabaseClient.from('clientes').select('id', { count: 'exact', head: true }).is('excluido_em', null)
     ]).then(function(rs) {
-      if (!sessaoAtual || sessaoAtual.user.id !== uid) return;
+      if (!sessaoAtual || sessaoAtual.user.id !== uid) return true;
       var tem = rs[0] && !rs[0].error && Array.isArray(rs[0].data) && rs[0].data.length > 0;
       var proprios = rs[1] && !rs[1].error ? (rs[1].count || 0) : 1;
       var soCliente = tem && proprios === 0;
       document.body.classList.toggle('conta-cliente', soCliente);
       var b = document.getElementById('btn-nav-consolidacao');
       if (b) b.textContent = soCliente ? 'Minha carteira ↗' : 'Consolidação de Carteira ↗';
-    }).catch(function() {});
+      return soCliente;
+    }).catch(function() { return false; });
   }
 
   // Alerta na tela inicial: compara o preço atual de cada ticker com
@@ -10896,10 +10950,11 @@ h2{font-size:32px;letter-spacing:-.02em;}
   // cada ativo cujo preço de mercado já alcançou o alvo.
   function verificarPrecosAlvoAtingidos() {
     if (!supabaseClient || !sessaoAtual) return;
-    supabaseClient.from('precos_alvo').select('id,ticker,preco_alvo,clientes(nome,excluido_em)').then(function(r) {
-      if (r.error || !r.data || !r.data.length) { esconderId('alertas-precos'); return; }
+    supabaseClient.from('precos_alvo').select('id,ticker,preco_alvo,cliente_id,clientes(nome,excluido_em)').then(function(r) {
+      if (r.error) { painelEstado.alertas = []; painelEstado.alertasErro = true; renderizarPainelTrabalho(); esconderId('alertas-precos'); return; }
+      if (!r.data || !r.data.length) { painelEstado.alertas = []; painelEstado.alertasErro = false; renderizarPainelTrabalho(); esconderId('alertas-precos'); return; }
       var alvos = r.data.filter(function(a) { return !a.clientes || !a.clientes.excluido_em; });
-      if (!alvos.length) { esconderId('alertas-precos'); return; }
+      if (!alvos.length) { painelEstado.alertas = []; painelEstado.alertasErro = false; renderizarPainelTrabalho(); esconderId('alertas-precos'); return; }
       var tickersUnicos = alvos.map(function(a) { return a.ticker; }).filter(function(t, i, arr) { return arr.indexOf(t) === i; });
       Promise.all(tickersUnicos.map(function(ticker) {
         return buscarCotacaoMercado(ticker)
@@ -10917,9 +10972,15 @@ h2{font-size:32px;letter-spacing:-.02em;}
     });
   }
   function renderizarAlertasPrecos(atingidos, mapaPrecos) {
+    painelEstado.alertas = atingidos.map(function(a) {
+      return { ticker: a.ticker, preco_alvo: a.preco_alvo, cliente_id: a.cliente_id, atual: mapaPrecos[a.ticker], nome: (a.clientes && a.clientes.nome) || 'cliente' };
+    });
+    painelEstado.alertasErro = false;
+    renderizarPainelTrabalho();
     var lista = document.getElementById('alertas-precos-lista');
     if (!lista) return;
-    if (!atingidos.length) { esconderId('alertas-precos'); return; }
+    var painel = document.getElementById('painel-trabalho');
+    if (!atingidos.length || (painel && !painel.hidden)) { esconderId('alertas-precos'); return; }
     lista.innerHTML = atingidos.map(function(a) {
       var nomeCliente = (a.clientes && a.clientes.nome) || 'cliente';
       var atual = mapaPrecos[a.ticker];
@@ -10927,6 +10988,212 @@ h2{font-size:32px;letter-spacing:-.02em;}
     }).join('');
     mostrarId('alertas-precos');
   }
+
+
+  /* ===================== PAINEL INICIAL DE TRABALHO (Fase 3, proposta 2) =====================
+     Home logada do assessor (master/comum): precos-alvo atingidos (mesma
+     verificacao de sempre), consolidacoes pendentes/desatualizadas, envios
+     aguardando na fila local, ultimos clientes (recentes do Ctrl+K) e
+     atalhos. Conta de cliente nao ve o painel. Dados so do proprio usuario
+     (sessao/RLS + filtro user_id), clientes na lixeira ignorados, nenhum
+     dominio novo. Cada fonte carrega em paralelo e falha sozinha. */
+  var painelEstado = { uid: null, alertas: null, alertasErro: false, cons: null, consErro: false, envios: null, enviosErro: false, recentes: null, recentesErro: false };
+  var PAINEL_DIAS_DESATUALIZADA = 35;
+
+  function painelSepararConta(nome) {
+    var partes = String(nome || '').split('|');
+    if (partes.length < 2) return { conta: '', nome: String(nome || '').trim() };
+    return { conta: partes[0].trim(), nome: partes.slice(1).join('|').trim() };
+  }
+  function painelIniciais(nome) {
+    var p = String(nome || '').replace(/[0-9]/g, '').trim().split(/\s+/).filter(Boolean);
+    return (((p[0] || '')[0] || '') + ((p[1] || '')[0] || '')).toUpperCase() || '?';
+  }
+  // Consolidacoes que pedem atencao: cliente ativo sem consolidacao atual ou
+  // com updated_at mais velho que o limite. Retorna contagem + mais antigas.
+  function painelConsolidacoesPendentes(clientes, atuais, agora) {
+    var mapa = {};
+    (atuais || []).forEach(function(a) { mapa[a.cliente_id] = a.updated_at; });
+    var pendentes = (clientes || []).map(function(c) {
+      var upd = mapa[c.id] ? new Date(mapa[c.id]).getTime() : null;
+      var dias = upd ? Math.floor((agora - upd) / 86400000) : null;
+      return { id: c.id, nome: c.nome, dias: dias };
+    }).filter(function(x) { return x.dias === null || x.dias > PAINEL_DIAS_DESATUALIZADA; });
+    pendentes.sort(function(a, b) {
+      if (a.dias === null && b.dias === null) return 0;
+      if (a.dias === null) return -1;
+      if (b.dias === null) return 1;
+      return b.dias - a.dias;
+    });
+    return { total: pendentes.length, itens: pendentes.slice(0, 3) };
+  }
+  function painelLerIdb(banco, loja, chave) {
+    return new Promise(function(ok, falha) {
+      var ab;
+      try { ab = indexedDB.open(banco, 1); } catch (e) { falha(e); return; }
+      ab.onupgradeneeded = function() { if (!ab.result.objectStoreNames.contains(loja)) ab.result.createObjectStore(loja, loja === 'fila' ? { keyPath: 'chave' } : undefined); };
+      ab.onerror = function() { falha(ab.error); };
+      ab.onsuccess = function() {
+        var db = ab.result;
+        if (!db.objectStoreNames.contains(loja)) { db.close(); ok(chave ? null : []); return; }
+        var tx = db.transaction(loja, 'readonly');
+        var req = chave ? tx.objectStore(loja).get(chave) : tx.objectStore(loja).getAll();
+        tx.oncomplete = function() { db.close(); ok(req.result); };
+        tx.onerror = tx.onabort = function() { db.close(); falha(tx.error); };
+      };
+    });
+  }
+  function painelAbrirCliente(id, nome) {
+    try {
+      var r = JSON.parse(localStorage.getItem('cr_ctrlk_recentes') || '[]');
+      if (!Array.isArray(r)) r = [];
+      r = r.filter(function(x) { return x && x.id !== id; });
+      r.unshift({ id: id, nome: nome });
+      localStorage.setItem('cr_ctrlk_recentes', JSON.stringify(r.slice(0, 5)));
+      localStorage.setItem('cons_ultimo_cliente', id);
+      localStorage.setItem('cr_abrir_cliente', id);
+    } catch (e) {}
+    abrirConsolidacaoCarteira();
+  }
+  function painelMoeda(v) {
+    return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function renderizarPainelTrabalho() {
+    var sec = document.getElementById('painel-trabalho');
+    if (!sec || sec.hidden) return;
+    var e = painelEstado;
+    var itens = [], totalAtencao = 0, carregando = false;
+
+    if (e.alertas === null) carregando = true;
+    else if (e.alertasErro) itens.push('<p class="painel-erro">Não foi possível conferir os preços-alvo agora.</p>');
+    else e.alertas.slice(0, 4).forEach(function(a) {
+      totalAtencao++;
+      itens.push('<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(a.cliente_id || '') + '" data-painel-nome="' + crEscHtml(a.nome) + '"><span><strong>' + crEscHtml(a.ticker) + '</strong> atingiu o preço-alvo de venda<small>' + crEscHtml(painelSepararConta(a.nome).nome) + ' · Alvo ' + painelMoeda(a.preco_alvo) + ' · Atual ' + painelMoeda(a.atual) + '</small></span><span class="painel-acao">Ver cliente →</span></button>');
+    });
+    if (e.alertas && e.alertas.length > 4) { totalAtencao += e.alertas.length - 4; itens.push('<p class="painel-vazio">…e mais ' + (e.alertas.length - 4) + ' preços-alvo atingidos.</p>'); }
+
+    if (e.cons === null) carregando = true;
+    else if (e.consErro) itens.push('<p class="painel-erro">Não foi possível conferir as consolidações agora.</p>');
+    else {
+      if (e.cons.locais > 0) {
+        totalAtencao += e.cons.locais;
+        itens.push('<button type="button" class="painel-item" data-painel-atalho="btn-nav-consolidacao"><span><strong>' + e.cons.locais + (e.cons.locais === 1 ? ' consolidação' : ' consolidações') + '</strong> pendente' + (e.cons.locais === 1 ? '' : 's') + ' de revisão neste navegador<small>Importação em massa aguardando conferência</small></span><span class="painel-acao">Revisar →</span></button>');
+      }
+      if (e.cons.total > 0) {
+        totalAtencao += e.cons.total;
+        e.cons.itens.forEach(function(c) {
+          itens.push('<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(c.id) + '" data-painel-nome="' + crEscHtml(c.nome) + '"><span><strong>' + crEscHtml(painelSepararConta(c.nome).nome) + '</strong> com consolidação ' + (c.dias === null ? 'ainda não feita' : 'há ' + c.dias + ' dias sem atualizar') + '<small>Consolidação de Carteira</small></span><span class="painel-acao">Abrir →</span></button>');
+        });
+        if (e.cons.total > e.cons.itens.length) itens.push('<p class="painel-vazio">…e mais ' + (e.cons.total - e.cons.itens.length) + ' clientes com consolidação desatualizada (mais de ' + PAINEL_DIAS_DESATUALIZADA + ' dias).</p>');
+      }
+    }
+
+    if (e.envios === null) carregando = true;
+    else if (e.enviosErro) itens.push('<p class="painel-erro">Não foi possível conferir a fila de envios deste navegador.</p>');
+    else if (e.envios > 0) {
+      totalAtencao += e.envios;
+      itens.push('<a class="painel-item" href="whatsapp.html" target="_blank" rel="noopener" style="text-decoration:none;"><span><strong>' + e.envios + (e.envios === 1 ? ' envio aguardando' : ' envios aguardando') + '</strong> neste navegador<small>Arquivos preparados para WhatsApp/e-mail, ainda não enviados</small></span><span class="painel-acao">Enviar →</span></a>');
+    }
+
+    var caixa = document.getElementById('painel-atencao');
+    if (caixa) caixa.innerHTML = itens.length ? itens.join('') :
+      (carregando ? '<p class="painel-vazio">Conferindo preços-alvo, consolidações e envios…</p>'
+                  : '<p class="painel-vazio">Nada pendente por aqui. Preços-alvo, consolidações e envios em dia. ✓</p>');
+
+    var badge = document.getElementById('painel-badge');
+    if (badge) {
+      badge.hidden = carregando && !totalAtencao;
+      badge.textContent = totalAtencao ? totalAtencao + (totalAtencao === 1 ? ' item' : ' itens') : 'em dia';
+      badge.className = 'painel-badge' + (totalAtencao ? '' : ' painel-badge-ok');
+    }
+    var sub = document.getElementById('painel-sub');
+    if (sub) sub.textContent = carregando && !totalAtencao ? 'Conferindo o que pede a sua atenção…' :
+      totalAtencao ? totalAtencao + (totalAtencao === 1 ? ' item pede' : ' itens pedem') + ' a sua atenção. As ferramentas continuam logo abaixo e no menu.'
+                   : 'Tudo em dia por aqui. As ferramentas continuam logo abaixo e no menu.';
+
+    var rec = document.getElementById('painel-recentes');
+    if (rec) {
+      if (e.recentes === null) rec.innerHTML = '<p class="painel-vazio">Carregando…</p>';
+      else if (e.recentesErro) rec.innerHTML = '<p class="painel-erro">Não foi possível carregar os últimos clientes agora.</p>';
+      else if (!e.recentes.length) rec.innerHTML = '<p class="painel-vazio">Nenhum cliente aberto ainda por aqui. Use a busca <strong>Ctrl K</strong> para abrir o primeiro.</p>';
+      else rec.innerHTML = e.recentes.map(function(c) {
+        var sep = painelSepararConta(c.nome);
+        return '<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(c.id) + '" data-painel-nome="' + crEscHtml(c.nome) + '"><span class="painel-avatar" aria-hidden="true">' + crEscHtml(painelIniciais(sep.nome)) + '</span><span>' + crEscHtml(sep.nome) + '<small>' + (sep.conta ? 'Conta ' + crEscHtml(sep.conta) : 'Cliente') + '</small></span><span class="painel-acao">Abrir →</span></button>';
+      }).join('');
+    }
+  }
+  function iniciarPainelTrabalho(nome) {
+    if (!supabaseClient || !sessaoAtual) return;
+    var uid = sessaoAtual.user.id;
+    if (painelEstado.uid === uid && !document.getElementById('painel-trabalho').hidden) return;
+    painelEstado = { uid: uid, alertas: painelEstado.alertas, alertasErro: painelEstado.alertasErro, cons: null, consErro: false, envios: null, enviosErro: false, recentes: null, recentesErro: false };
+    var hora = new Date().getHours();
+    var saudacao = hora < 12 ? 'Bom dia' : (hora < 18 ? 'Boa tarde' : 'Boa noite');
+    var primeiro = String(nome || '').trim().split(/\s+/)[0];
+    document.getElementById('painel-ola').textContent = saudacao + (primeiro ? ', ' + primeiro : '');
+    mostrarId('painel-trabalho');
+    esconderId('alertas-precos');
+    renderizarPainelTrabalho();
+
+    Promise.all([
+      supabaseClient.from('clientes').select('id,nome').eq('user_id', uid).is('excluido_em', null).order('nome', { ascending: true }).limit(1000),
+      supabaseClient.from('consolidacao_atual').select('cliente_id,updated_at').eq('user_id', uid).limit(1000)
+    ]).then(function(rs) {
+      if (painelEstado.uid !== uid) return;
+      if (rs[0].error || rs[1].error) throw new Error('cons');
+      var clientes = rs[0].data || [];
+      var pend = painelConsolidacoesPendentes(clientes, rs[1].data || [], Date.now());
+      painelEstado.cons = { total: pend.total, itens: pend.itens, locais: 0 };
+      var ids = {};
+      clientes.forEach(function(c) { ids[c.id] = c; });
+      var recentes = [];
+      try { recentes = JSON.parse(localStorage.getItem('cr_ctrlk_recentes') || '[]'); } catch (err) { recentes = []; }
+      painelEstado.recentes = (Array.isArray(recentes) ? recentes : [])
+        .filter(function(r) { return r && ids[r.id]; })
+        .map(function(r) { return ids[r.id]; }).slice(0, 5);
+      renderizarPainelTrabalho();
+      return painelLerIdb('fi_consolidacao', 'kv', 'pendentes').then(function(v) {
+        if (painelEstado.uid !== uid || !painelEstado.cons) return;
+        var lista = Array.isArray(v) ? v : (v && Array.isArray(v.lista) && Date.now() - (v.quando || 0) <= 30 * 86400000 ? v.lista : []);
+        painelEstado.cons.locais = lista.length;
+        renderizarPainelTrabalho();
+      }).catch(function() {});
+    }).catch(function() {
+      if (painelEstado.uid !== uid) return;
+      painelEstado.cons = { total: 0, itens: [], locais: 0 };
+      painelEstado.consErro = true;
+      painelEstado.recentes = [];
+      painelEstado.recentesErro = true;
+      renderizarPainelTrabalho();
+    });
+
+    painelLerIdb('fi_envio', 'fila', null).then(function(todos) {
+      if (painelEstado.uid !== uid) return;
+      var agora = Date.now();
+      painelEstado.envios = (todos || []).filter(function(i) { return i && agora - (i.quando || 0) < 3 * 86400000; }).length;
+      renderizarPainelTrabalho();
+    }).catch(function() {
+      if (painelEstado.uid !== uid) return;
+      painelEstado.envios = 0;
+      painelEstado.enviosErro = true;
+      renderizarPainelTrabalho();
+    });
+  }
+  document.addEventListener('click', function(ev) {
+    var sec = document.getElementById('painel-trabalho');
+    if (!sec || sec.hidden || !ev.target.closest) return;
+    var cli = ev.target.closest('[data-painel-cliente]');
+    if (cli && sec.contains(cli)) {
+      var id = cli.getAttribute('data-painel-cliente');
+      if (id) painelAbrirCliente(id, cli.getAttribute('data-painel-nome') || '');
+      return;
+    }
+    var at = ev.target.closest('[data-painel-atalho]');
+    if (at && sec.contains(at)) {
+      var alvo = document.getElementById(at.getAttribute('data-painel-atalho'));
+      if (alvo) alvo.click();
+    }
+  });
 
   function abrirPainelConta() {
     document.getElementById('conta-senha-erro').hidden = true;
