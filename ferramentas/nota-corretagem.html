@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Nota de Corretagem — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script>window.__pdfjsReady=new Promise(function(r){window.__pdfjsResolve=r});window.pdfjsLib={GlobalWorkerOptions:{},getDocument:function(o){return{promise:window.__pdfjsReady.then(function(lib){return lib.getDocument(o).promise})}}}</script><script type="module">import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs';window.__pdfjsResolve(pdfjsLib);</script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script><script>(function(){if(!window.XLSX)return;var o=XLSX.utils.sheet_to_json,S=String.fromCharCode;function t(v){return typeof v===typeof S()?v.split(S(60)).join(S(8249)).split(S(34)).join(S(8221)):v}function c(r){if(Array.isArray(r))return r.map(c);if(r&&Object.getPrototypeOf(r)===Object.prototype){var n={};Object.keys(r).forEach(function(k){n[t(k)]=c(r[k])});return n}return t(r)}XLSX.utils.sheet_to_json=function(){return c(o.apply(this,arguments))}})();</script>
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--green:#16A34A;--red:#DC2626;--radius:16px;--radius-lg:24px;--shadow:0 10px 28px rgba(0,0,0,.08);--shadow-sm:0 2px 10px rgba(0,0,0,.05);}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none!important;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;font-size:14px;}
+@media print{.nav,#nota-upload-card,.print-area,#nota-check-todas,.nota-check-linha,.nota-remover{display:none!important;}body{background:#fff;}.card{box-shadow:none;break-inside:auto;}.tabela-wrap{overflow:visible!important;}table{min-width:0!important;}thead th{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.container{max-width:none;padding:12px;}}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.container{max-width:1400px;margin:0 auto;padding:32px 20px 60px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;color:var(--og);margin-bottom:14px;}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--orange);display:inline-block;}
+h1{font-size:24px;font-weight:700;margin-bottom:6px;}
+.sub{font-size:13px;color:var(--ink-soft);margin-bottom:24px;line-height:1.5;max-width:720px;}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:24px 26px;box-shadow:var(--shadow-sm);margin-bottom:20px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;}
+.btn-primary{background:linear-gradient(135deg,var(--orange),var(--og));color:#fff;box-shadow:0 8px 18px rgba(0,0,0,.22);}
+.upload-box{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.upload-nome{font-size:12.5px;color:var(--ink-soft);}
+.status{font-size:13px;color:var(--ink-soft);margin-top:14px;}
+.status.erro{color:var(--red);}
+.resultado-titulo{font-size:15px;font-weight:700;margin-bottom:4px;}
+.resultado-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;}
+.tabela-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);}
+table{width:100%;border-collapse:collapse;min-width:820px;}
+thead th{background:var(--orange);color:#fff;text-align:left;padding:11px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;position:sticky;top:0;}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap;}
+tbody tr:last-child td{border-bottom:none;}
+.cv-c{color:var(--green);font-weight:700;}
+.cv-v{color:var(--red);font-weight:700;}
+.pos{color:var(--green);font-weight:600;}
+.neg{color:var(--red);font-weight:600;}
+.sem-cobertura{color:var(--ink-soft);}
+.nota{margin-top:14px;font-size:12px;color:var(--ink-soft);line-height:1.5;}
+.vazio{padding:28px;text-align:center;color:var(--ink-soft);font-size:13px;}
+.resultado-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px;}
+.stat{background:var(--bg-soft);border-radius:var(--radius);padding:14px 16px;}
+.stat-label{font-size:11px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
+.stat-valor{font-size:18px;font-weight:700;margin-top:4px;color:var(--ink);}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px;}
+.print-area{display:flex;align-items:center;gap:10px;}
+.print-status{font-size:12.5px;color:var(--ink-soft);}
+#btn-print-nota{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--orange);color:var(--ink);font-family:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:8px;cursor:pointer;}
+#btn-print-nota:disabled{opacity:.5;cursor:not-allowed;}
+.input-pm{width:110px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px;text-align:right;color:var(--ink);}
+.input-pm:focus{outline:none;border-color:var(--orange);}
+.situacao-isento{color:var(--ink-soft);}
+.situacao-prejuizo{color:var(--ink-soft);}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+</header>
+
+<div class="container">
+  <span class="eyebrow">Renda Variável</span>
+  <h1>Nota de Corretagem</h1>
+
+  <div class="card" id="nota-upload-card">
+    <div class="upload-box">
+      <label for="nota-arquivo" class="btn btn-primary" style="cursor:pointer;">Selecionar nota(s) de corretagem (PDF)</label>
+      <input type="file" id="nota-arquivo" accept="application/pdf" multiple hidden>
+      <span class="upload-nome" id="nota-arquivo-nome">Nenhum arquivo selecionado.</span>
+      <button type="button" class="btn" id="nota-limpar" style="background:#fff;border-color:var(--line);color:var(--ink-soft);">Limpar notas</button>
+      <span id="nota-exportar-grupo" style="display:inline-flex;gap:8px;margin-left:auto;" hidden>
+        <button type="button" class="btn" id="nota-exportar-excel" style="background:#fff;border-color:var(--ink);color:var(--ink);">⬇ Extrair em Excel</button>
+        <input type="text" id="nota-cliente-rel" maxlength="60" autocomplete="off" placeholder="Nome do cliente (opcional)" style="padding:8px 12px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-size:13px;min-width:200px;"><button type="button" class="btn" id="nota-exportar-pdf" style="background:#fff;border-color:var(--ink);color:var(--ink);">⬇ Relatório em PDF</button>
+      </span>
+    </div>
+    <p class="resultado-sub" style="margin:12px 0 0;">É possível selecionar várias notas de uma vez e adicionar outras em seguida: os totais, a tabela de negócios e o imposto devido consideram todas as notas carregadas.</p>
+    <p class="status" id="nota-status" hidden></p>
+  </div>
+
+  <div class="card" id="nota-lista-wrap" hidden>
+    <div class="resultado-titulo">Notas carregadas</div>
+    <p class="resultado-sub">Custos: taxas da B3/CBLC, corretagem e demais despesas da nota (reduzem o resultado). IRRF: imposto retido na fonte, abatido do DARF.</p>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr>
+          <th>Arquivo</th><th>Nr. nota</th><th>Data do pregão</th><th>Vendas</th><th>Compras</th><th>Custos</th><th>IRRF</th><th></th>
+        </tr></thead>
+        <tbody id="nota-lista-corpo"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" id="nota-resultado-wrap" hidden>
+    <div class="resultado-grid" id="nota-totais-grid"></div>
+
+    <div class="toolbar">
+      <div class="resultado-titulo" style="margin-bottom:0;">Ativos negociados</div>
+      <div class="print-area">
+        <span class="print-status" id="nota-print-status">0 selecionados</span>
+        <button type="button" id="btn-print-nota">📷 Tirar print</button>
+      </div>
+    </div>
+    <p class="resultado-sub" id="nota-resultado-resumo"></p>
+    <div class="tabela-wrap">
+      <table id="nota-tabela">
+        <thead><tr>
+          <th style="text-align:center;"><input type="checkbox" id="nota-check-todas" title="Selecionar/desmarcar todas"></th>
+          <th>Data</th><th>Ativo (nota)</th><th>Ticker</th><th>C/V</th><th>Quantidade</th><th>Preço (nota)</th><th>Valor (nota)</th>
+          <th>Preço-alvo (XP)</th><th>Recomendação (XP)</th><th>Potencial vs. preço da nota</th>
+        </tr></thead>
+        <tbody id="nota-tabela-corpo"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" id="nota-darf-wrap" hidden>
+    <div class="resultado-titulo">Imposto devido (DARF)</div>
+    <p class="resultado-sub">Vendas de todas as notas carregadas, apuradas por mês de pregão e por classe (ações e FIIs). Informe o preço médio de compra de cada ativo vendido para calcular o resultado.</p>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr>
+          <th>Competência</th><th>Classe</th><th>Ativo</th><th>Qtd. vendida</th><th>Valor vendido</th><th>Preço médio de venda</th><th>Preço médio de compra (R$)</th><th>Resultado bruto</th>
+        </tr></thead>
+        <tbody id="nota-darf-corpo"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:22px;flex-wrap:wrap;align-items:center;">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:8px;">Prejuízo acumulado de meses anteriores — Ações (R$)
+        <input type="text" id="prej-ini-acoes" class="input-pm" placeholder="0,00" autocomplete="off"></label>
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:8px;">FIIs (R$)
+        <input type="text" id="prej-ini-fiis" class="input-pm" placeholder="0,00" autocomplete="off"></label>
+    </div>
+    <div class="resultado-titulo" style="margin-top:22px;">Apuração mensal</div>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr>
+          <th>Competência</th><th>Classe</th><th>Total vendido</th><th>Resultado (após custos)</th><th>Prejuízo compensado</th><th>Base de cálculo</th><th>Alíquota</th><th>Imposto</th><th>IRRF deduzido</th><th>DARF a pagar</th><th>Situação</th><th>Vencimento</th>
+        </tr></thead>
+        <tbody id="nota-imposto-corpo"></tbody>
+      </table>
+    </div>
+    <div class="resultado-grid" style="margin-top:16px;">
+      <div class="stat"><div class="stat-label">DARF total a pagar</div><div class="stat-valor" id="nota-darf-total">—</div></div>
+      <div class="stat"><div class="stat-label">Prejuízo a compensar em meses futuros</div><div class="stat-valor" id="nota-prejuizo-futuro" style="font-size:14px;">—</div></div>
+      <div class="stat"><div class="stat-label">Crédito de IRRF a compensar</div><div class="stat-valor" id="nota-irrf-credito">—</div></div>
+    </div>
+    <p class="nota">Estimativa para operações comuns (swing trade) com vendas à vista, código de receita 6015: ações com alíquota de 15% e isenção para vendas de até R$ 20.000 no mês; FIIs com alíquota de 20% e sem isenção; prejuízo compensável apenas dentro da mesma classe. Day trade, operações em outras corretoras e prejuízos de meses não informados não são considerados. DARF inferior a R$ 10,00 deve ser acumulado para o mês seguinte. O vencimento considera apenas fins de semana (feriados não são tratados).</p>
+  </div>
+</div>
+
+<script>
+var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
+
+
+// Fatiamento (lote 3): cópia do mapa EMISSORES_B3 do index.html (antes
+// interpolado via JSON.stringify); manter os dois em sincronia.
+var EMISSORES_B3 = {"PETROBRAS":"PETR4","PETROLEO BRASILEIRO":"PETR4","VALE":"VALE3","MRV":"MRVE3","SIMPAR":"SIMH3","MINERVA":"BEEF3","MARFRIG":"MRFG3","JBS":"JBSS3","BRF":"BRFS3","SUZANO":"SUZB3","KLABIN":"KLBN11","GERDAU":"GGBR4","CSN":"CSNA3","USIMINAS":"USIM5","EMBRAER":"EMBR3","WEG":"WEGE3","RANDON":"RAPT4","MARCOPOLO":"POMO4","AZUL":"AZUL4","GOL LINHAS":"GOLL4","CCR":"CCRO3","ECORODOVIAS":"ECOR3","RUMO":"RAIL3","HIDROVIAS":"HBSA3","VIBRA":"VBBR3","ULTRAPAR":"UGPA3","RAIA DROGASIL":"RADL3","NATURA":"NTCO3","CAMIL":"CAML3","ALLOS":"ALOS3","MULTIPLAN":"MULT3","IGUATEMI":"IGTI11","JHSF":"JHSF3","TENDA":"TEND3","DIRECIONAL":"DIRR3","EVEN":"EVEN3","EZTEC":"EZTC3","CURY":"CURY3","CYRELA":"CYRE3","LIGHT":"LIGT3","EQUATORIAL":"EQTL3","ENERGISA":"ENGI11","TAESA":"TAEE11","CPFL":"CPFE3","ENGIE":"EGIE3","COPEL":"CPLE6","SABESP":"SBSP3","COSAN":"CSAN3","HYPERA":"HYPE3","REDE D OR":"RDOR3","CARREFOUR":"CRFB3","ATACADAO":"CRFB3","AMBEV":"ABEV3","BANCO BMG":"BMGB4","BMG":"BMGB4","BANCO PINE":"PINE4","PINE":"PINE4","BANCO ABC BRASIL":"ABCB4","ABC BRASIL":"ABCB4","ITAU":"ITUB4","BRADESCO":"BBDC4","SANTANDER":"SANB11","BANCO DO BRASIL":"BBAS3","BTG PACTUAL":"BPAC11","BANRISUL":"BRSR6","ELETROBRAS":"ELET3","TREND CASH":"LFTX11"};
+
+function normalizar(texto) {
+  return String(texto === undefined || texto === null ? '' : texto)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+}
+// Tickers informados manualmente pelo usuário (clique em "não identificado")
+// para ativos cuja especificação na nota não permite identificar o código —
+// ex.: ETFs, que trazem o nome do fundo em vez do ticker.
+var tickerManual = {};
+function tickerB3(nomeAtivo) {
+  if (!nomeAtivo) return null;
+  var txt = normalizar(nomeAtivo);
+  if (tickerManual[txt]) return tickerManual[txt];
+  // FIIs (e alguns outros ativos) trazem o ticker escrito na própria
+  // especificação do título — ex.: "FII ATHENA I FATN11 CI ER @#" — então
+  // um código no padrão B3 (4 letras + 1 ou 2 dígitos) tem prioridade sobre
+  // o mapeamento por nome do emissor.
+  var palavras = txt.split(/\s+/);
+  for (var p = palavras.length - 1; p >= 0; p--) {
+    if (/^[A-Z]{4}\d{1,2}$/.test(palavras[p])) return palavras[p];
+  }
+  var chaves = Object.keys(EMISSORES_B3);
+  for (var i = 0; i < chaves.length; i++) {
+    if (txt.indexOf(normalizar(chaves[i])) !== -1) return EMISSORES_B3[chaves[i]];
+  }
+  return null;
+}
+// Fundo imobiliário: a especificação do título na nota começa com "FII"
+// (ex.: "FII ATHENA I FATN11 CI ER @#"). FIIs têm DARF próprio: alíquota de
+// 20% e sem a isenção de R$ 20 mil por mês das ações.
+function ehFII(nomeAtivo) {
+  var t = normalizar(nomeAtivo);
+  return /(^|\s)FII(\s|$)/.test(t) || t.indexOf('FDO INV IMOB') !== -1;
+}
+function fBRL(v) {
+  return (typeof v === 'number' && !isNaN(v)) ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+}
+function fPct(v) {
+  return (typeof v === 'number' && !isNaN(v)) ? (v >= 0 ? '▲ ' : '▼ ') + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%' : '—';
+}
+
+// Extrai o texto de cada página agrupando os itens por posição vertical
+// (arredondada) e ordenando por posição horizontal, reconstruindo as linhas
+// da tabela da nota independentemente da ordem interna dos objetos de texto
+// no PDF (que raramente já vem em ordem de leitura).
+function extrairLinhasPDF(pdf) {
+  var promessasPaginas = [];
+  var _loop = function (i) {
+    promessasPaginas.push(pdf.getPage(i).then(function (page) {
+      return page.getTextContent().then(function (content) {
+        var linhasPorY = {};
+        content.items.forEach(function (item) {
+          var y = Math.round(item.transform[5]);
+          if (!linhasPorY[y]) linhasPorY[y] = [];
+          linhasPorY[y].push({ x: item.transform[4], texto: item.str.split('<').join('‹').split('"').join('”') });
+        });
+        var ys = Object.keys(linhasPorY).map(Number).sort(function (a, b) { return b - a; });
+        return ys.map(function (y) {
+          return linhasPorY[y].sort(function (a, b) { return a.x - b.x; }).map(function (it) { return it.texto; }).join(' ').replace(/\s+/g, ' ').trim();
+        });
+      });
+    }));
+  };
+  for (var i = 1; i <= pdf.numPages; i++) _loop(i);
+  return Promise.all(promessasPaginas).then(function (paginas) { return [].concat.apply([], paginas); });
+}
+
+// Linha típica de negócio na nota B3: "1-BOVESPA V VISTA PETROBRAS PN N2 @ 300 50,02 15.006,00 C"
+// Âncoras fixas no início (mercado + C/V + tipo mercado) e no fim (quantidade,
+// preço, valor, D/C) isolam a "Especificação do título" no meio, que pode ter
+// qualquer número de palavras.
+var RE_NEGOCIO = /^\d+-\S+\s+([CV])\s+\S+\s+(.+?)\s+(\d[\d.]*)\s+(\d+,\d{2,6})\s+(\d{1,3}(?:\.\d{3})*,\d{2})\s+[CD]$/;
+function parseLinhasNegocio(linhas) {
+  var negocios = [];
+  linhas.forEach(function (linha) {
+    var m = RE_NEGOCIO.exec(linha);
+    if (!m) return;
+    var nomeAtivo = m[2].replace(/\s+@$/, '').trim();
+    negocios.push({
+      cv: m[1],
+      ativo: nomeAtivo,
+      quantidade: parseInt(m[3].replace(/\./g, ''), 10),
+      preco: parseFloat(m[4].replace(',', '.')),
+      valor: parseFloat(m[5].replace(/\./g, '').replace(',', '.'))
+    });
+  });
+  return negocios;
+}
+
+var precosMedios = {}; // ticker -> preço médio de compra informado pelo assessor (para o DARF)
+
+var negociosExibidos = [];
+function indiceNegocio(n) { return negociosExibidos.indexOf(n); }
+
+function renderizarResultado(negocios, mapaXP) {
+  negociosExibidos = negocios;
+  var corpo = document.getElementById('nota-tabela-corpo');
+  corpo.innerHTML = negocios.map(function (n) {
+    var ticker = tickerB3(n.ativo);
+    var xp = ticker ? mapaXP[ticker] : null;
+    var potencial = (xp && xp.preco_alvo != null && n.preco) ? ((xp.preco_alvo / n.preco) - 1) * 100 : null;
+    return '<tr>' +
+      '<td style="text-align:center;"><input type="checkbox" class="nota-check-linha" checked></td>' +
+      '<td>' + dataIsoParaBR(n.dataIso) + '</td>' +
+      '<td>' + n.ativo + '</td>' +
+      '<td>' + (ticker || '<span class="sem-cobertura ticker-editar" data-ativo="' + indiceNegocio(n) + '" title="Clique para informar o ticker" style="cursor:pointer;text-decoration:underline dotted;">não identificado</span>') + '</td>' +
+      '<td class="' + (n.cv === 'C' ? 'cv-c' : 'cv-v') + '">' + (n.cv === 'C' ? 'Compra' : 'Venda') + '</td>' +
+      '<td>' + n.quantidade.toLocaleString('pt-BR') + '</td>' +
+      '<td>' + fBRL(n.preco) + '</td>' +
+      '<td>' + fBRL(n.valor) + '</td>' +
+      '<td>' + (xp && xp.preco_alvo != null ? fBRL(xp.preco_alvo) : '<span class="sem-cobertura">sem cobertura</span>') + '</td>' +
+      '<td>' + (xp && xp.recomendacao ? xp.recomendacao : '—') + '</td>' +
+      '<td class="' + (potencial == null ? '' : potencial >= 0 ? 'pos' : 'neg') + '">' + (potencial == null ? '—' : fPct(potencial)) + '</td>' +
+      '</tr>';
+  }).join('');
+  var qtdNotas = notasCarregadas.length;
+  document.getElementById('nota-resultado-resumo').textContent = negocios.length + (negocios.length === 1 ? ' negócio identificado' : ' negócios identificados') + ' em ' + qtdNotas + (qtdNotas === 1 ? ' nota.' : ' notas.');
+  document.getElementById('nota-resultado-wrap').hidden = false;
+
+  renderizarTotais(negocios);
+  configurarSelecaoPrint();
+  renderizarDarf(negocios);
+}
+
+function renderizarTotais(negocios) {
+  var totalVendido = 0, totalComprado = 0;
+  negocios.forEach(function (n) {
+    if (n.cv === 'V') totalVendido += n.valor; else totalComprado += n.valor;
+  });
+  var grid = document.getElementById('nota-totais-grid');
+  var cartoes = [
+    { label: 'Total vendido', valor: totalVendido },
+    { label: 'Total comprado', valor: totalComprado }
+  ];
+  grid.innerHTML = cartoes.map(function (c) {
+    return '<div class="stat"><div class="stat-label">' + c.label + '</div><div class="stat-valor">' + fBRL(c.valor) + '</div></div>';
+  }).join('');
+}
+
+// ---------- Imposto devido (DARF) ----------
+// Vendas de TODAS as notas carregadas, agrupadas por competência (mês do
+// pregão) e classe (ações / FIIs — as duas não se compensam entre si), com o
+// custo de aquisição informado pelo assessor (preço médio de compra por
+// ativo). Regras aplicadas (swing trade, operações comuns): ações 15% com
+// isenção quando o total vendido no mês é de até R$ 20.000; FIIs 20% sem
+// isenção; prejuízo do mês acumula para compensar lucros de meses seguintes
+// da mesma classe (mês isento não consome prejuízo); custos operacionais da
+// nota (taxas, emolumentos, corretagem) reduzem o resultado; o IRRF retido
+// na fonte ("dedo-duro") abate o imposto e o saldo excedente acumula para os
+// meses seguintes.
+function chaveAtivoNota(n) { return tickerB3(n.ativo) || normalizar(n.ativo); }
+function rotuloAtivoNota(n) { return tickerB3(n.ativo) || n.ativo; }
+function rotuloCompetencia(comp) {
+  var p = String(comp || '').split('-');
+  return p.length === 2 ? p[1] + '/' + p[0] : '—';
+}
+function numBR(texto) {
+  var t = String(texto === undefined || texto === null ? '' : texto).replace(/R\$\s?/gi, '').trim();
+  if (!t) return 0;
+  var n = /,/.test(t) ? Number(t.replace(/\./g, '').replace(',', '.')) : (/^\d+\.\d{1,2}$/.test(t) ? Number(t) : Number(t.replace(/\./g, '')));
+  return isNaN(n) ? 0 : n;
+}
+
+function agruparVendas(negocios) {
+  var grupos = {};
+  negocios.forEach(function (n) {
+    if (n.cv !== 'V') return;
+    var classe = ehFII(n.ativo) ? 'fiis' : 'acoes';
+    var comp = String(n.dataIso || '').slice(0, 7);
+    var chave = comp + '|' + classe;
+    var g = grupos[chave];
+    if (!g) g = grupos[chave] = { competencia: comp, classe: classe, valorVendido: 0, custos: 0, irrf: 0, ativos: {} };
+    g.valorVendido += n.valor;
+    var nota = n.nota;
+    if (nota) {
+      var baseOperacoes = nota.vendas + nota.compras;
+      if (baseOperacoes > 0) g.custos += nota.custos * (n.valor / baseOperacoes);
+      if (nota.vendas > 0) g.irrf += nota.irrf * (n.valor / nota.vendas);
+    }
+    var ck = chaveAtivoNota(n);
+    var a = g.ativos[ck];
+    if (!a) a = g.ativos[ck] = { chave: ck, rotulo: rotuloAtivoNota(n), quantidade: 0, valorVendido: 0 };
+    a.quantidade += n.quantidade;
+    a.valorVendido += n.valor;
+  });
+  return Object.keys(grupos).map(function (k) { return grupos[k]; }).sort(function (a, b) {
+    if (a.competencia !== b.competencia) return a.competencia < b.competencia ? -1 : 1;
+    return a.classe === b.classe ? 0 : (a.classe === 'acoes' ? -1 : 1);
+  });
+}
+
+// Último dia útil do mês seguinte à competência (considera apenas fins de
+// semana — feriados não entram aqui).
+function vencimentoDarfNota(competencia) {
+  var p = String(competencia).split('-');
+  var ano = Number(p[0]), mes = Number(p[1]);
+  var d = new Date(ano, mes + 1, 0); // último dia do mês seguinte
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+
+var gruposImposto = [];
+
+function renderizarDarf(negocios) {
+  gruposImposto = agruparVendas(negocios);
+  var wrap = document.getElementById('nota-darf-wrap');
+  if (!gruposImposto.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+
+  var corpo = document.getElementById('nota-darf-corpo');
+  var linhas = [];
+  gruposImposto.forEach(function (g, gi) {
+    Object.keys(g.ativos).forEach(function (ck) {
+      var a = g.ativos[ck];
+      var precoVendaMedio = a.quantidade ? a.valorVendido / a.quantidade : 0;
+      linhas.push('<tr data-grupo="' + gi + '" data-ativo="' + ck + '">' +
+        '<td>' + rotuloCompetencia(g.competencia) + '</td>' +
+        '<td>' + (g.classe === 'fiis' ? 'FII' : 'Ação') + '</td>' +
+        '<td>' + a.rotulo + '</td>' +
+        '<td>' + a.quantidade.toLocaleString('pt-BR') + '</td>' +
+        '<td>' + fBRL(a.valorVendido) + '</td>' +
+        '<td>' + fBRL(precoVendaMedio) + '</td>' +
+        '<td><input type="number" class="input-pm" data-moeda="1" min="0" step="0.01" placeholder="0,00" data-ativo="' + ck + '" value="' + (precosMedios[ck] != null ? precosMedios[ck] : '') + '"></td>' +
+        '<td data-campo="resultado">—</td>' +
+        '</tr>');
+    });
+  });
+  corpo.innerHTML = linhas.join('');
+
+  Array.prototype.forEach.call(corpo.querySelectorAll('.input-pm'), function (inp) {
+    inp.addEventListener('input', function () {
+      var ck = inp.getAttribute('data-ativo');
+      var v = parseFloat(inp.value);
+      if (isNaN(v)) delete precosMedios[ck]; else precosMedios[ck] = v;
+      // o mesmo ativo vendido em meses diferentes compartilha o preço médio
+      Array.prototype.forEach.call(corpo.querySelectorAll('.input-pm'), function (outro) {
+        if (outro !== inp && outro.getAttribute('data-ativo') === ck) outro.value = inp.value;
+      });
+      atualizarCalculoDarf();
+    });
+  });
+  ['prej-ini-acoes', 'prej-ini-fiis'].forEach(function (id) {
+    document.getElementById(id).oninput = atualizarCalculoDarf;
+  });
+
+  atualizarCalculoDarf();
+}
+
+function atualizarCalculoDarf() {
+  var corpo = document.getElementById('nota-darf-corpo');
+  var corpoImposto = document.getElementById('nota-imposto-corpo');
+  var completo = true;
+
+  // Resultado bruto por ativo/mês e por grupo (precisa do preço médio de todos)
+  gruposImposto.forEach(function (g, gi) {
+    g.resultadoBruto = 0;
+    g.completo = true;
+    Object.keys(g.ativos).forEach(function (ck) {
+      var a = g.ativos[ck];
+      var tr = corpo.querySelector('tr[data-grupo="' + gi + '"][data-ativo="' + ck + '"]');
+      var cel = tr ? tr.querySelector('[data-campo="resultado"]') : null;
+      var pm = precosMedios[ck];
+      if (typeof pm !== 'number' || isNaN(pm)) {
+        g.completo = false;
+        if (cel) { cel.textContent = '—'; cel.className = ''; }
+        return;
+      }
+      var res = a.valorVendido - pm * a.quantidade;
+      g.resultadoBruto += res;
+      if (cel) { cel.textContent = fBRL(res); cel.className = res >= 0 ? 'pos' : 'neg'; }
+    });
+    if (!g.completo) completo = false;
+  });
+
+  var elTotal = document.getElementById('nota-darf-total');
+  var elPrej = document.getElementById('nota-prejuizo-futuro');
+  var elIrrf = document.getElementById('nota-irrf-credito');
+  if (!completo) {
+    corpoImposto.innerHTML = '<tr><td colspan="12" class="vazio">Informe o preço médio de compra de todos os ativos vendidos para apurar o imposto devido.</td></tr>';
+    elTotal.textContent = '—'; elPrej.textContent = '—'; elIrrf.textContent = '—';
+    return;
+  }
+
+  var perda = {
+    acoes: numBR(document.getElementById('prej-ini-acoes').value),
+    fiis: numBR(document.getElementById('prej-ini-fiis').value)
+  };
+  var creditoIrrf = 0, darfTotal = 0;
+  var html = [];
+  gruposImposto.forEach(function (g) {
+    var resultado = g.resultadoBruto - g.custos;
+    var aliquota = g.classe === 'fiis' ? 0.20 : 0.15;
+    var compensado = 0, base = 0, imposto = 0, irrfDeduzido = 0, darf = 0, situacao = '';
+    creditoIrrf += g.irrf;
+    if (resultado <= 0) {
+      perda[g.classe] += -resultado;
+      situacao = 'Prejuízo — acumulado para compensação futura';
+    } else if (g.classe === 'acoes' && g.valorVendido <= 20000) {
+      situacao = 'Isento (vendas de até R$ 20.000 no mês)';
+    } else {
+      compensado = Math.min(perda[g.classe], resultado);
+      perda[g.classe] -= compensado;
+      base = resultado - compensado;
+      imposto = base * aliquota;
+      irrfDeduzido = Math.min(creditoIrrf, imposto);
+      creditoIrrf -= irrfDeduzido;
+      darf = imposto - irrfDeduzido;
+      situacao = base > 0 ? 'Tributável' : 'Lucro compensado integralmente pelo prejuízo';
+    }
+    darfTotal += darf;
+    html.push('<tr>' +
+      '<td>' + rotuloCompetencia(g.competencia) + '</td>' +
+      '<td>' + (g.classe === 'fiis' ? 'FII' : 'Ação') + '</td>' +
+      '<td>' + fBRL(g.valorVendido) + '</td>' +
+      '<td class="' + (resultado >= 0 ? 'pos' : 'neg') + '">' + fBRL(resultado) + '</td>' +
+      '<td>' + (compensado > 0 ? fBRL(compensado) : '—') + '</td>' +
+      '<td>' + fBRL(base) + '</td>' +
+      '<td>' + (aliquota * 100).toLocaleString('pt-BR') + '%</td>' +
+      '<td>' + (imposto > 0 ? fBRL(imposto) : '—') + '</td>' +
+      '<td>' + (irrfDeduzido > 0 ? fBRL(irrfDeduzido) : '—') + '</td>' +
+      '<td><b>' + (darf > 0 ? fBRL(darf) : fBRL(0)) + '</b></td>' +
+      '<td class="sem-cobertura">' + situacao + '</td>' +
+      '<td>' + (darf > 0 ? vencimentoDarfNota(g.competencia) : '—') + '</td>' +
+      '</tr>');
+  });
+  corpoImposto.innerHTML = html.join('');
+  elTotal.textContent = fBRL(darfTotal);
+  elPrej.textContent = 'Ações: ' + fBRL(perda.acoes) + ' · FIIs: ' + fBRL(perda.fiis);
+  elIrrf.textContent = fBRL(creditoIrrf);
+}
+
+function configurarSelecaoPrint() {
+  var statusPrint = document.getElementById('nota-print-status');
+  var btnPrint = document.getElementById('btn-print-nota');
+  var checkTodas = document.getElementById('nota-check-todas');
+  var tabela = document.getElementById('nota-tabela');
+
+  function atualizarStatusPrint() {
+    var marcados = tabela.querySelectorAll('.nota-check-linha:checked').length;
+    statusPrint.textContent = marcados + (marcados === 1 ? ' selecionado' : ' selecionados');
+    btnPrint.disabled = marcados === 0;
+  }
+  checkTodas.checked = true;
+  checkTodas.onchange = function () {
+    Array.prototype.forEach.call(tabela.querySelectorAll('.nota-check-linha'), function (c) { c.checked = checkTodas.checked; });
+    atualizarStatusPrint();
+  };
+  tabela.onchange = function (ev) {
+    if (ev.target.classList.contains('nota-check-linha')) atualizarStatusPrint();
+  };
+  atualizarStatusPrint();
+
+  btnPrint.onclick = function () {
+    var H2C = window.html2canvas;
+    if (!H2C) { crToast('erro', 'Não foi possível gerar a imagem agora. Tente novamente em instantes.'); return; }
+
+    var linhasOriginais = Array.prototype.slice.call(document.getElementById('nota-tabela-corpo').children);
+    var textoOriginal = btnPrint.textContent;
+    btnPrint.disabled = true;
+    btnPrint.textContent = 'Copiando…';
+
+    var wrapOriginal = document.getElementById('nota-tabela').parentNode;
+    var captura = document.createElement('div');
+    captura.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:24px;width:max-content;font-family:' + getComputedStyle(document.body).fontFamily + ';';
+
+    var wrapClone = wrapOriginal.cloneNode(true);
+    var tabelaClone = wrapClone.querySelector('table');
+    var linhasClone = Array.prototype.slice.call(tabelaClone.querySelectorAll('tbody tr'));
+    linhasClone.forEach(function (trClone, i) {
+      var chk = linhasOriginais[i] ? linhasOriginais[i].querySelector('.nota-check-linha') : null;
+      if (!chk || !chk.checked) trClone.remove();
+    });
+    Array.prototype.forEach.call(tabelaClone.querySelectorAll('thead th:first-child, tbody td:first-child'), function (el) { el.remove(); });
+
+    captura.appendChild(wrapClone);
+    document.body.appendChild(captura);
+
+    var largura = captura.scrollWidth, altura = captura.scrollHeight;
+
+    function encerrar(msgFinal, restaurarApos) {
+      btnPrint.disabled = false;
+      btnPrint.textContent = msgFinal || textoOriginal;
+      if (restaurarApos) setTimeout(function () { btnPrint.textContent = textoOriginal; }, 2000);
+    }
+
+    H2C(captura, { backgroundColor: '#ffffff', scale: 2, width: largura, height: altura, windowWidth: largura, windowHeight: altura }).then(function (canvas) {
+      document.body.removeChild(captura);
+      canvas.toBlob(function (blob) {
+        if (!blob) { encerrar(); crToast('erro', 'Não foi possível gerar a imagem.'); return; }
+        var clipboard = navigator.clipboard;
+        if (clipboard && clipboard.write && window.ClipboardItem) {
+          clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () {
+            encerrar('✅ Copiado!', true);
+          }).catch(function () {
+            encerrar();
+            crToast('erro', 'Este navegador não permite copiar imagens diretamente para a área de transferência.');
+          });
+        } else {
+          encerrar();
+          crToast('erro', 'Este navegador não permite copiar imagens diretamente para a área de transferência.');
+        }
+      }, 'image/png');
+    }).catch(function (e) {
+      if (document.body.contains(captura)) document.body.removeChild(captura);
+      encerrar();
+      crToast('erro', 'Não foi possível gerar a imagem: ' + e.message);
+    });
+  };
+}
+
+// ---------- Várias notas ----------
+// Cada PDF selecionado vira um item de notasCarregadas; a tabela de negócios,
+// os totais e o imposto devido são sempre recalculados sobre o conjunto.
+var notasCarregadas = [];
+var mapaXPCache = {};
+
+function brNumNota(txt) { return parseFloat(String(txt).replace(/\./g, '').replace(',', '.')); }
+
+// Cabeçalho (número, folha e data do pregão) e valores do resumo financeiro
+// (custos operacionais e IRRF) de uma nota — layout padrão das notas de
+// negociação B3. Custos = taxas da B3/CBLC + corretagem e demais despesas;
+// o IRRF ("dedo-duro") fica de fora dos custos: abate o imposto devido.
+function extrairMetaNota(linhas, negocios, arquivo) {
+  var numero = '', dataIso = '';
+  for (var i = 0; i < linhas.length; i++) {
+    if (/^Nr\. nota/.test(linhas[i])) {
+      var m = /^(\d+)\s+(\d+)\s+(\d{2})\/(\d{2})\/(\d{4})/.exec(linhas[i + 1] || '');
+      if (m) { numero = m[1]; dataIso = m[5] + '-' + m[4] + '-' + m[3]; }
+      break;
+    }
+  }
+  if (!dataIso) {
+    var h = arquivo && arquivo.lastModified ? new Date(arquivo.lastModified) : new Date();
+    dataIso = h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+  }
+  function primeiro(re) {
+    for (var k = 0; k < linhas.length; k++) {
+      var mm = re.exec(linhas[k]);
+      if (mm) return brNumNota(mm[1]);
+    }
+    return 0;
+  }
+  var custos = primeiro(/Taxa de liquida[çc][ãa]o\s+([\d.]+,\d{2})/) +
+    primeiro(/Taxa de Registro\s+([\d.]+,\d{2})/) +
+    primeiro(/Total Bovespa\s*\/\s*Soma\s+([\d.]+,\d{2})/) +
+    primeiro(/^Taxa Operacional\s+([\d.]+,\d{2})/) +
+    primeiro(/^Corretagem\s+([\d.]+,\d{2})/) +
+    primeiro(/^Execu[çc][ãa]o\s+([\d.]+,\d{2})/) +
+    primeiro(/^Taxa de Cust[óo]dia\s+([\d.]+,\d{2})/) +
+    primeiro(/^ISS[^\d]*([\d.]+,\d{2})/) +
+    primeiro(/^Impostos\s+([\d.]+,\d{2})/) +
+    primeiro(/^Outros\s+([\d.]+,\d{2})/);
+  var irrf = primeiro(/I\.R\.R\.F\. s\/ opera[çc][õo]es,?\s*base R\$\s*[\d.]+,\d{2}\s+([\d.]+,\d{2})/);
+  var vendas = 0, compras = 0;
+  negocios.forEach(function (n) { if (n.cv === 'V') vendas += n.valor; else compras += n.valor; });
+  return {
+    arquivo: arquivo ? arquivo.name : '',
+    numero: numero,
+    dataIso: dataIso,
+    chave: numero ? (numero + '|' + dataIso) : ((arquivo ? arquivo.name + '|' + arquivo.size : '') + '|' + dataIso),
+    negocios: negocios,
+    vendas: vendas, compras: compras, custos: custos, irrf: irrf
+  };
+}
+
+function lerNotaPDF(arquivo) {
+  return new Promise(function (resolve, reject) {
+    var leitor = new FileReader();
+    leitor.onload = function (ev) {
+      pdfjsLib.getDocument({ data: new Uint8Array(ev.target.result), enableScripting: false }).promise
+        .then(function (pdf) { return extrairLinhasPDF(pdf); })
+        .then(function (linhas) {
+          var negocios = parseLinhasNegocio(linhas);
+          if (!negocios.length) {
+            reject(new Error('não foi possível identificar negócios nesta nota (o layout pode ser diferente do padrão B3 esperado).'));
+            return;
+          }
+          var meta = extrairMetaNota(linhas, negocios, arquivo);
+          negocios.forEach(function (n) { n.nota = meta; n.dataIso = meta.dataIso; });
+          resolve(meta);
+        })
+        .catch(function (erro) { reject(new Error('erro ao ler o PDF: ' + (erro && erro.message ? erro.message : erro))); });
+    };
+    leitor.onerror = function () { reject(new Error('não foi possível ler o arquivo.')); };
+    leitor.readAsArrayBuffer(arquivo);
+  });
+}
+
+function dataIsoParaBR(iso) {
+  var p = String(iso || '').split('-');
+  return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '—';
+}
+
+function renderizarListaNotas() {
+  var wrap = document.getElementById('nota-lista-wrap');
+  var corpo = document.getElementById('nota-lista-corpo');
+  document.getElementById('nota-exportar-grupo').hidden = !notasCarregadas.length;
+  if (!notasCarregadas.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  corpo.innerHTML = notasCarregadas.map(function (n, i) {
+    return '<tr>' +
+      '<td>' + crEscHtml(n.arquivo) + '</td>' +
+      '<td>' + (n.numero || '—') + '</td>' +
+      '<td>' + dataIsoParaBR(n.dataIso) + '</td>' +
+      '<td>' + fBRL(n.vendas) + '</td>' +
+      '<td>' + fBRL(n.compras) + '</td>' +
+      '<td>' + fBRL(n.custos) + '</td>' +
+      '<td>' + fBRL(n.irrf) + '</td>' +
+      '<td style="text-align:center;"><button type="button" class="nota-remover" data-i="' + i + '" title="Remover esta nota" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--ink-soft);">×</button></td>' +
+      '</tr>';
+  }).join('');
+  Array.prototype.forEach.call(corpo.querySelectorAll('.nota-remover'), function (b) {
+    b.addEventListener('click', function () {
+      notasCarregadas.splice(Number(b.getAttribute('data-i')), 1);
+      recalcularTudo();
+    });
+  });
+  document.getElementById('nota-arquivo-nome').textContent = notasCarregadas.length + (notasCarregadas.length === 1 ? ' nota carregada.' : ' notas carregadas.');
+}
+
+function recalcularTudo() {
+  renderizarListaNotas();
+  if (!notasCarregadas.length) {
+    document.getElementById('nota-resultado-wrap').hidden = true;
+    document.getElementById('nota-darf-wrap').hidden = true;
+    document.getElementById('nota-arquivo-nome').textContent = 'Nenhum arquivo selecionado.';
+    return Promise.resolve();
+  }
+  var negocios = [];
+  notasCarregadas.slice().sort(function (a, b) { return a.dataIso < b.dataIso ? -1 : (a.dataIso > b.dataIso ? 1 : 0); })
+    .forEach(function (n) { negocios = negocios.concat(n.negocios); });
+  var faltantes = negocios.map(function (n) { return tickerB3(n.ativo); })
+    .filter(function (t, i, arr) { return t && arr.indexOf(t) === i && !(t in mapaXPCache); });
+  var buscar = faltantes.length
+    ? sb.from('xp_precos_alvo').select('ticker,preco_alvo,upside,recomendacao').in('ticker', faltantes).then(function (r) {
+        faltantes.forEach(function (t) { mapaXPCache[t] = null; });
+        (r.data || []).forEach(function (x) { mapaXPCache[x.ticker] = x; });
+      })
+    : Promise.resolve();
+  return buscar.then(function () {
+    renderizarResultado(negocios, mapaXPCache);
+  });
+}
+
+document.getElementById('nota-arquivo').addEventListener('change', function (ev) {
+  var arquivos = Array.prototype.slice.call(ev.target.files || []);
+  ev.target.value = ''; // permite adicionar outras notas depois (ou o mesmo arquivo de novo)
+  if (!arquivos.length) return;
+  var statusEl = document.getElementById('nota-status');
+  var avisos = [];
+  statusEl.className = 'status';
+  statusEl.hidden = false;
+  var cadeia = Promise.resolve();
+  arquivos.forEach(function (arq, i) {
+    cadeia = cadeia.then(function () {
+      statusEl.textContent = 'Lendo nota ' + (i + 1) + ' de ' + arquivos.length + ': ' + arq.name + '...';
+      return lerNotaPDF(arq).then(function (nota) {
+        if (notasCarregadas.some(function (k) { return k.chave === nota.chave; })) {
+          avisos.push(arq.name + ': esta nota já foi carregada' + (nota.numero ? ' (Nr. ' + nota.numero + ')' : '') + '.');
+          return;
+        }
+        notasCarregadas.push(nota);
+      }).catch(function (erro) { avisos.push(arq.name + ': ' + erro.message); });
+    });
+  });
+  cadeia.then(function () { return recalcularTudo(); }).then(function () {
+    if (avisos.length) {
+      statusEl.className = 'status erro';
+      statusEl.textContent = avisos.join(' ');
+    } else {
+      statusEl.hidden = true;
+    }
+  });
+});
+
+// Ticker não identificado (ex.: ETF): clique na célula para informá-lo — vale
+// para todos os negócios com a mesma especificação.
+document.getElementById('nota-tabela-corpo').addEventListener('click', function (ev) {
+  var alvo = ev.target.closest ? ev.target.closest('.ticker-editar') : null;
+  if (!alvo) return;
+  var n = negociosExibidos[Number(alvo.getAttribute('data-ativo'))];
+  if (!n) return;
+  var informado = prompt('Informe o ticker de "' + n.ativo + '" (ex.: LFTX11):');
+  if (!informado) return;
+  informado = informado.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,7}$/.test(informado)) { crToast('info', 'Ticker inválido.'); return; }
+  tickerManual[normalizar(n.ativo)] = informado;
+  recalcularTudo();
+});
+
+// Extração dos dados: Excel (várias abas) e PDF (impressão da página sem os
+// controles de envio — "Salvar como PDF" na janela de impressão).
+function tabelaParaExcel(tabela, removerPrimeiraColuna) {
+  var clone = tabela.cloneNode(true);
+  var originais = tabela.querySelectorAll('input[type="number"], input[type="text"]');
+  Array.prototype.forEach.call(clone.querySelectorAll('input[type="number"], input[type="text"]'), function (inp, i) {
+    if (inp.parentNode) inp.parentNode.textContent = originais[i] ? originais[i].value : '';
+  });
+  Array.prototype.forEach.call(clone.querySelectorAll('button, input[type="checkbox"]'), function (el) { el.remove(); });
+  if (removerPrimeiraColuna) {
+    Array.prototype.forEach.call(clone.querySelectorAll('thead th:first-child, tbody td:first-child'), function (el) { el.remove(); });
+  }
+  return clone;
+}
+
+document.getElementById('nota-exportar-excel').addEventListener('click', function () {
+  if (typeof XLSX === 'undefined') { crToast('erro', 'Não foi possível carregar o gerador de Excel. Tente novamente em instantes.'); return; }
+  if (!notasCarregadas.length) return;
+  var livro = XLSX.utils.book_new();
+  function adicionar(nome, tabela, removerPrimeira) {
+    if (!tabela || !tabela.querySelector('tbody tr')) return;
+    XLSX.utils.book_append_sheet(livro, XLSX.utils.table_to_sheet(tabelaParaExcel(tabela, removerPrimeira)), nome);
+  }
+  adicionar('Notas', document.querySelector('#nota-lista-wrap table'), false);
+  adicionar('Negócios', document.getElementById('nota-tabela'), true);
+  if (!document.getElementById('nota-darf-wrap').hidden) {
+    adicionar('Resultado por ativo', document.querySelector('#nota-darf-wrap table'), false);
+    adicionar('Apuração mensal', document.getElementById('nota-imposto-corpo').parentNode, false);
+    var resumo = [
+      ['Item', 'Valor'],
+      ['DARF total a pagar', document.getElementById('nota-darf-total').textContent],
+      ['Prejuízo a compensar em meses futuros', document.getElementById('nota-prejuizo-futuro').textContent],
+      ['Crédito de IRRF a compensar', document.getElementById('nota-irrf-credito').textContent]
+    ];
+    XLSX.utils.book_append_sheet(livro, XLSX.utils.aoa_to_sheet(resumo), 'Resumo do imposto');
+  }
+  var agora = new Date();
+  var carimbo = agora.getFullYear() + String(agora.getMonth() + 1).padStart(2, '0') + String(agora.getDate()).padStart(2, '0');
+  XLSX.writeFile(livro, 'notas_corretagem_' + carimbo + '.xlsx');
+});
+
+function txtNota(e) {
+  var t = e ? String(e.textContent || '') : '', o = '', sp = false, i, c;
+  for (i = 0; i < t.length; i++) {
+    c = t.charAt(i);
+    if (c === ' ' || c === '\n' || c === '\t' || c === '\r') { sp = true; continue; }
+    if (sp && o) o += ' ';
+    sp = false; o += c;
+  }
+  return o;
+}
+// Relatório em PDF: páginas A4 no padrão dos relatórios do site (módulo CR_REL do site principal)
+document.getElementById('nota-exportar-pdf').addEventListener('click', function () {
+  if (!notasCarregadas.length) return;
+  var K = window.opener && window.opener.CR_REL;
+  if (!K) { crToast('erro', 'Não foi possível gerar o relatório. Abra esta ferramenta a partir do site e tente novamente.'); return; }
+  var w = window.open('', '_blank');
+  if (!w) { crToast('erro', 'O navegador bloqueou a abertura de nova guia. Permita pop-ups e tente novamente.'); return; }
+  var cliente = String((document.getElementById('nota-cliente-rel') || {}).value || '').trim(), data = K.dataHoje(), S = [];
+  var ctx = { titulo: 'NOTAS DE CORRETAGEM', rodape: cliente || 'Notas de corretagem', data: data };
+  function kpisDe(cont) {
+    var itens = Array.prototype.map.call(cont.querySelectorAll('.stat'), function (st) {
+      var v = st.querySelector('.stat-valor');
+      return { r: txtNota(st.querySelector('.stat-label')), v: txtNota(v) || '—', c: v && v.className.indexOf('neg') !== -1 ? 'neg' : (v && v.className.indexOf('pos') !== -1 ? 'pos' : '') };
+    });
+    var h = '', k;
+    for (k = 0; k < itens.length; k += 4) h += K.kpis(itens.slice(k, k + 4));
+    return h;
+  }
+  var darfWrap = document.getElementById('nota-darf-wrap'), temDarf = darfWrap && !darfWrap.hidden;
+  var linhasCapa = [['Notas carregadas', String(notasCarregadas.length)]];
+  if (temDarf) linhasCapa.push(['DARF total a pagar', txtNota(document.getElementById('nota-darf-total'))]);
+  linhasCapa.push(['Emitido em', data]);
+  S.push(K.capa({ titulo: ['NOTAS DE', 'CORRETAGEM'], cliente: cliente || 'Apuração de operações', linhas: linhasCapa }));
+
+  var totais = document.getElementById('nota-totais-grid');
+  var resumo = document.getElementById('nota-resultado-resumo');
+  if (totais) S.push(K.slide(ctx, { sub: 'RESUMO DAS NOTAS', resumo: K.esc(txtNota(resumo)), corpo: kpisDe(totais), seg: '-' }));
+  var lista = document.getElementById('nota-lista-wrap');
+  if (lista && !lista.hidden) K.secaoSlides(ctx, 'Notas carregadas', lista).forEach(function (x) { S.push(x); });
+  var res = document.getElementById('nota-resultado-wrap');
+  if (res && !res.hidden) K.secaoSlides(ctx, 'Ativos negociados', res).forEach(function (x) { S.push(x); });
+  var avisoImposto = '';
+  if (temDarf) {
+    K.secaoSlides(ctx, 'Imposto devido (DARF)', darfWrap).forEach(function (x) { S.push(x); });
+    var gr = darfWrap.querySelector('.resultado-grid');
+    avisoImposto = txtNota(darfWrap.querySelector('.nota'));
+    if (gr) S.push(K.slide(ctx, { sub: 'RESULTADO DO IMPOSTO', corpo: kpisDe(gr) + (avisoImposto ? '<p class="nt">' + K.esc(avisoImposto) + '</p>' : ''), seg: '-' }));
+  }
+  S.push(K.fim({ marca: 'INFORMAÇÕES IMPORTANTES', titulo: ['SOBRE ESTA', 'APURAÇÃO.'], data: data, itens: [
+    { t: 'Base das informações', p: 'Os valores foram extraídos das notas de corretagem enviadas; confira-os com os documentos originais.' },
+    { t: 'Estimativa de imposto', p: 'O cálculo do DARF é uma estimativa para operações comuns e depende do preço médio e dos prejuízos informados.' },
+    { t: 'Orientação profissional', p: 'Confirme a apuração e o recolhimento com o contador ou com a legislação vigente.' }], aviso: 'Material de caráter meramente informativo; não constitui recomendação de investimento.' }));
+  K.abrir('Notas de corretagem', S, w, cliente);
+});
+
+document.getElementById('nota-limpar').addEventListener('click', function () {
+  notasCarregadas = [];
+  document.getElementById('nota-status').hidden = true;
+  recalcularTudo();
+});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==" crossorigin="anonymous"></script>
+</body>
+</html>
