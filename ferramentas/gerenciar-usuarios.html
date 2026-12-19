@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+"><link rel="stylesheet" href="../assets/comum.css"><script src="../assets/comum.js"></script><title>Gerenciar Usuários — Faragacci Investimentos</title><style>:root{--ink:#111111;--ink-soft:#5C5C5C;--bg:#f4f4f4;--bg-soft:#ffffff;--line:#e2e2e2;--accent:#111111;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}*{box-sizing:border-box;}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:32px;}.wrap{max-width:760px;margin:0 auto;}h1{font-size:19px;margin:0 0 4px;}.sub{color:var(--ink-soft);font-size:13px;margin:0 0 24px;}.card{background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow);}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);}th{color:var(--ink-soft);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.02em;}.papel{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;}.papel-master{background:#fde7d1;color:#9a5b12;}.papel-comum{background:#e3e8f7;color:#3a4a75;}button{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;}button:hover{border-color:var(--accent);color:var(--accent);}button:disabled{opacity:.5;cursor:default;}.msg{font-size:12px;margin-top:12px;}.erro{color:#c0392b;} .sucesso{color:#1f8a4c;}.carregando{color:var(--ink-soft);font-size:13px;}.busca-wrap{position:relative;margin-bottom:16px;}.busca-icone{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink-soft);display:flex;}.busca-input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;color:var(--ink);background:#fff;}.busca-input:focus{outline:none;border-color:var(--accent);}.acoes-cel{display:flex;gap:6px;flex-wrap:wrap;}.btn-excluir{color:#c0392b;border-color:#f3cfc9;}.btn-excluir:hover{background:#fdf1ef;border-color:#c0392b;color:#c0392b;}</style></head><body><div class="wrap"><h1>Gerenciar Usuários</h1><p class="sub">Defina quais contas têm acesso master ao site.</p><div class="card"><div class="busca-wrap"><span class="busca-icone"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span><input type="text" class="busca-input" id="gu-busca" placeholder="Buscar por nome ou e-mail..." autocomplete="off"></div><div id="gu-conteudo"><p class="carregando">Carregando usuários...</p></div><p class="msg erro" id="gu-erro" hidden></p><p class="msg sucesso" id="gu-sucesso" hidden></p></div></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+// Fatiamento (lote 6): página própria; sessão lida do navegador (mesma
+// origem, sem token embutido ou repassado). As travas são as mesmas de
+// antes e uma a mais: além de a home só abrir para master, esta página
+// confere o papel da sessão atual antes de listar qualquer usuário; as
+// funções administrativas no banco (definir_papel_usuario/excluir_usuario)
+// continuam conferindo o papel master internamente.
+var doc = document;
+var novaJanela = window;
+var sessaoAtual = null;
+var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI', { auth: { detectSessionInUrl: false } });
+var _usuariosCache = [];
+
+function renderizarLinhas(lista) {
+  var cont = doc.getElementById('gu-conteudo');
+  var termo = (doc.getElementById('gu-busca').value || '').trim().toLowerCase();
+  var filtrada = !termo ? lista : lista.filter(function(u) {
+    return (u.nome || '').toLowerCase().indexOf(termo) !== -1 || (u.email || '').toLowerCase().indexOf(termo) !== -1;
+  });
+  // nome e e-mail são informados por quem cria a conta: nunca inserir como HTML
+  var limpo = function(t) { return String(t === undefined || t === null ? '' : t).split('&').join('&amp;').split('"').join('&quot;').split('<').join('&lt;').split('>').join('&gt;'); };
+  var linhas = filtrada.map(function(u) {
+    var ehMaster = u.role === 'master';
+    var proprioUsuario = sessaoAtual && u.id === sessaoAtual.user.id;
+    return '<tr>' +
+      '<td>' + limpo(u.nome || '—') + '</td>' +
+      '<td>' + limpo(u.email) + '</td>' +
+      '<td><span class="papel ' + (ehMaster ? 'papel-master' : 'papel-comum') + '">' + (ehMaster ? 'MASTER' : 'COMUM') + '</span></td>' +
+      '<td><div class="acoes-cel">' +
+      '<button type="button" data-acao="papel" data-email="' + limpo(u.email) + '" data-papel="' + (ehMaster ? 'comum' : 'master') + '"' +
+      (proprioUsuario ? ' disabled title="Não é possível alterar o próprio papel."' : '') + '>' +
+      (ehMaster ? 'Tornar comum' : 'Tornar master') + '</button>' +
+      '<button type="button" class="btn-excluir" data-acao="excluir" data-email="' + limpo(u.email) + '"' +
+      (proprioUsuario ? ' disabled title="Não é possível excluir a própria conta."' : '') + '>Excluir</button>' +
+      '</div></td>' +
+      '</tr>';
+  }).join('');
+  cont.innerHTML = '<table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Ações</th></tr></thead><tbody>' +
+    (linhas || '<tr><td colspan="4">Nenhum usuário encontrado.</td></tr>') + '</tbody></table>';
+
+  Array.prototype.forEach.call(cont.querySelectorAll('button[data-acao="papel"]'), function(btn) {
+    btn.addEventListener('click', function() {
+      var email = btn.getAttribute('data-email');
+      var papel = btn.getAttribute('data-papel');
+      var elErro = doc.getElementById('gu-erro');
+      var elSucesso = doc.getElementById('gu-sucesso');
+      elErro.hidden = true; elSucesso.hidden = true;
+      btn.disabled = true;
+      sb.rpc('definir_papel_usuario', { alvo_email: email, novo_papel: papel }).then(function(res) {
+        if (res.error) throw res.error;
+        elSucesso.textContent = '✓ ' + email + ' agora é ' + (papel === 'master' ? 'MASTER' : 'COMUM') + '.';
+        elSucesso.hidden = false;
+        carregarLista();
+      }).catch(function(e) {
+        elErro.textContent = 'Erro: ' + (e && e.message ? e.message : String(e));
+        elErro.hidden = false;
+        btn.disabled = false;
+      });
+    });
+  });
+
+  Array.prototype.forEach.call(cont.querySelectorAll('button[data-acao="excluir"]'), function(btn) {
+    btn.addEventListener('click', function() {
+      var email = btn.getAttribute('data-email');
+      var elErro = doc.getElementById('gu-erro');
+      var elSucesso = doc.getElementById('gu-sucesso');
+      elErro.hidden = true; elSucesso.hidden = true;
+      if (!novaJanela.confirm('Excluir definitivamente a conta ' + email + '? Esta ação não pode ser desfeita.')) return;
+      btn.disabled = true;
+      sb.rpc('excluir_usuario', { alvo_email: email }).then(function(res) {
+        if (res.error) throw res.error;
+        elSucesso.textContent = '✓ ' + email + ' foi excluído.';
+        elSucesso.hidden = false;
+        carregarLista();
+      }).catch(function(e) {
+        elErro.textContent = 'Erro: ' + (e && e.message ? e.message : String(e));
+        elErro.hidden = false;
+        btn.disabled = false;
+      });
+    });
+  });
+}
+
+function carregarLista() {
+  sb.from('profiles').select('id,email,nome,role').order('email', { ascending: true }).then(function(r) {
+    if (r.error) {
+      doc.getElementById('gu-conteudo').innerHTML = '<p class="msg erro">Erro ao carregar usuários: ' + (r.error.message || '') + '</p>';
+      return;
+    }
+    _usuariosCache = r.data || [];
+    renderizarLinhas(_usuariosCache);
+  });
+}
+
+function iniciarGerenciarUsuarios() {
+  sb.auth.getSession().then(function(r) {
+    sessaoAtual = (r && r.data && r.data.session) || null;
+    if (!sessaoAtual) {
+      doc.getElementById('gu-conteudo').innerHTML = '<p class="msg erro">Acesso restrito a contas master. Faça login na página principal e tente novamente.</p>';
+      return;
+    }
+    sb.from('profiles').select('role').eq('id', sessaoAtual.user.id).single().then(function(p) {
+      if (!p.data || p.data.role !== 'master') {
+        doc.getElementById('gu-conteudo').innerHTML = '<p class="msg erro">Acesso restrito a contas master.</p>';
+        return;
+      }
+      doc.getElementById('gu-busca').addEventListener('input', function() { renderizarLinhas(_usuariosCache); });
+      carregarLista();
+    });
+  });
+}
+iniciarGerenciarUsuarios();
+</script>
+</body></html>
