@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Cliente — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--green:#16A34A;--red:#DC2626;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.container{max-width:820px;margin:0 auto;padding:32px 20px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;color:var(--og);margin-bottom:14px;}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--orange);display:inline-block;}
+h1{font-size:24px;font-weight:700;margin-bottom:6px;}
+.sub{font-size:13px;color:var(--ink-soft);margin-bottom:24px;}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:20px;}
+.card h2{font-size:15px;font-weight:700;margin-bottom:4px;}
+.card .card-nota{font-size:12.5px;color:var(--ink-soft);margin-bottom:18px;}
+.metas-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px;}
+.campo{display:flex;flex-direction:column;gap:6px;}
+.campo label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);}
+.campo input{padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px;color:var(--ink);}
+.campo input:focus{outline:none;border-color:var(--orange);}
+.soma-metas{font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;}
+.soma-metas.ok{color:var(--green);}
+.soma-metas.alerta{color:#b45309;}
+.btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;background:var(--orange);color:#fff;transition:opacity .15s;}
+.btn:hover{opacity:.85;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.btn-ghost{background:none;border:1.5px solid var(--orange);color:var(--og);}
+.msg{font-size:12.5px;margin-top:10px;}
+.msg-erro{color:var(--red);}
+.msg-sucesso{color:var(--green);}
+.upload-box{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.upload-nome{font-size:12.5px;color:var(--ink-soft);}
+.comp-table{width:100%;border-collapse:collapse;margin-top:16px;}
+.comp-table th{background:#1a1a2e;color:#fff;text-align:left;padding:11px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+.comp-table td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle;}
+.comp-table tr:last-child td{border-bottom:none;}
+.barra-wrap{display:flex;flex-direction:column;gap:4px;min-width:160px;}
+.barra-outer{position:relative;height:16px;background:#f1f5f9;border-radius:5px;overflow:visible;}
+.barra-atual{height:100%;border-radius:5px;background:var(--orange);transition:width .4s;}
+.barra-meta{position:absolute;top:0;height:100%;width:3px;background:rgba(0,0,0,.65);border-radius:2px;transition:left .4s;}
+.pos{color:var(--green);font-weight:700;}
+.neg{color:var(--red);font-weight:700;}
+.vazio-comp{padding:24px;text-align:center;color:var(--ink-soft);font-size:13px;}
+@media(max-width:640px){.metas-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:760px){</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+</header>
+
+<div class="container">
+  <span class="eyebrow">Área do cliente</span>
+  <h1 id="titulo-cliente">Carregando...</h1>
+  <p class="sub">Cadastre os preços-alvo de venda dos ativos do cliente.</p>
+
+  <div class="card">
+    <h2>Preços-alvo de venda</h2>
+    <p class="card-nota">Cadastre o preço-alvo de venda de cada ativo deste cliente — você será avisado na tela inicial quando o preço atual atingir o valor informado.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+      <div class="campo" style="flex:1;min-width:140px;"><label>Ticker</label><input type="text" id="pa-ticker" placeholder="Ex.: PETR4" style="text-transform:uppercase;" autocomplete="off"></div>
+      <div class="campo" style="flex:1;min-width:140px;"><label>Preço-alvo (R$)</label><input type="number" id="pa-preco" step="0.01" min="0" placeholder="0,00"></div>
+      <button type="button" class="btn" id="btn-adicionar-preco-alvo" style="height:38px;">Adicionar</button>
+    </div>
+    <p class="msg msg-erro" id="pa-erro" hidden></p>
+    <div id="pa-lista-wrap" style="margin-top:16px;"></div>
+  </div>
+</div>
+
+<script>
+var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
+var CLIENTE_ID = new URLSearchParams(window.location.search).get('cliente') || '';
+var SESSAO_INICIAL = null; // Fase 2B: sessão via auth.getSession() (mesma origem), sem token embutido no HTML gerado
+
+function sincronizarSessaoDoOpener() {
+  try {
+    return sb.auth.getSession().then(function (r) { SESSAO_INICIAL = (r && r.data && r.data.session) || null; return r; });
+  } catch (e) {}
+  return Promise.resolve(null);
+}
+
+function normalizar(texto) {
+  return String(texto === undefined || texto === null ? '' : texto)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+}
+function parseNumeroBR(valor) {
+  if (typeof valor === 'number') return valor;
+  var texto = String(valor === undefined || valor === null ? '' : valor).trim().replace(/R\$\s?/gi, '').trim();
+  if (!texto) return NaN;
+  return Number(texto.replace(/\./g, '').replace(',', '.'));
+}
+function formatarNumero(v, casas) {
+  return (typeof v === 'number' ? v : 0).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+}
+
+function carregarCliente() {
+  sb.from('clientes').select('nome').eq('id', CLIENTE_ID).is('excluido_em', null).single().then(function(r) {
+    if (r.error || !r.data) {
+      document.getElementById('titulo-cliente').textContent = 'Cliente não encontrado';
+      document.getElementById('div-nota').textContent = 'Não foi possível carregar este cliente (ele pode ter sido excluído, ou você não tem acesso a ele).';
+      return;
+    }
+    document.getElementById('titulo-cliente').textContent = r.data.nome;
+    document.title = r.data.nome + ' — Faragacci Investimentos';
+  });
+}
+
+sincronizarSessaoDoOpener().then(function() { carregarCliente(); });
+
+function renderizarPrecosAlvo(lista) {
+  var wrap = document.getElementById('pa-lista-wrap');
+  if (!lista.length) { wrap.innerHTML = '<p class="vazio-comp">Nenhum preço-alvo cadastrado para este cliente.</p>'; return; }
+  var linhas = lista.map(function(p) {
+    return '<tr><td>' + crEscHtml(p.ticker) + '</td><td>R$ ' + formatarNumero(Number(p.preco_alvo), 2) + '</td><td>' + new Date(p.criado_em).toLocaleDateString('pt-BR') + '</td>' +
+      '<td><button type="button" data-id="' + p.id + '" style="background:none;border:1px solid #e0b0a8;color:var(--red);border-radius:6px;padding:4px 10px;font-size:12px;font-family:inherit;cursor:pointer;">Excluir</button></td></tr>';
+  }).join('');
+  wrap.innerHTML = '<table class="comp-table"><thead><tr><th>Ticker</th><th>Preço-alvo</th><th>Cadastrado em</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table>';
+  Array.prototype.forEach.call(wrap.querySelectorAll('button[data-id]'), function(btn) {
+    btn.addEventListener('click', function() {
+      if (!confirm('Remover este preço-alvo?')) return;
+      var removido = lista.filter(function(x) { return String(x.id) === btn.getAttribute('data-id'); })[0];
+      sb.from('precos_alvo').delete().eq('id', btn.getAttribute('data-id')).then(function(r) {
+        if (r.error) { crToast('erro', 'Erro: ' + r.error.message); return; }
+        carregarPrecosAlvo();
+        if (removido) crToast('ok', 'Preço-alvo removido', removido.ticker + ' · R$ ' + formatarNumero(Number(removido.preco_alvo), 2), {
+          acaoRotulo: 'Desfazer',
+          aoAgir: function() {
+            sb.from('precos_alvo').insert({ cliente_id: CLIENTE_ID, ticker: removido.ticker, preco_alvo: removido.preco_alvo }).then(function(r2) {
+              if (r2.error) { crToast('erro', 'Não foi possível desfazer: ' + r2.error.message); return; }
+              carregarPrecosAlvo();
+              crToast('ok', 'Preço-alvo restaurado', removido.ticker);
+            });
+          }
+        });
+      });
+    });
+  });
+}
+function carregarPrecosAlvo() {
+  sb.from('precos_alvo').select('id,ticker,preco_alvo,criado_em').eq('cliente_id', CLIENTE_ID).order('criado_em', { ascending: false }).then(function(r) {
+    if (r.error) { document.getElementById('pa-lista-wrap').innerHTML = '<p class="vazio-comp">Erro ao carregar preços-alvo.</p>'; crToast('erro', 'Não foi possível carregar os preços-alvo', 'Sua alteração continua na tela, nada foi perdido.', { acaoRotulo: 'Tentar de novo', aoAgir: carregarPrecosAlvo }); return; }
+    renderizarPrecosAlvo(r.data || []);
+  });
+}
+document.getElementById('btn-adicionar-preco-alvo').addEventListener('click', function() {
+  var erroEl = document.getElementById('pa-erro');
+  erroEl.hidden = true;
+  var ticker = (document.getElementById('pa-ticker').value || '').trim().toUpperCase();
+  var preco = parseFloat(document.getElementById('pa-preco').value);
+  if (!ticker) { erroEl.textContent = 'Informe o ticker.'; erroEl.hidden = false; return; }
+  if (!preco || preco <= 0) { erroEl.textContent = 'Informe um preço-alvo válido.'; erroEl.hidden = false; return; }
+  sb.from('precos_alvo').insert({ cliente_id: CLIENTE_ID, ticker: ticker, preco_alvo: preco }).then(function(r) {
+    if (r.error) { erroEl.textContent = 'Erro: ' + r.error.message; erroEl.hidden = false; return; }
+    document.getElementById('pa-ticker').value = '';
+    document.getElementById('pa-preco').value = '';
+    carregarPrecosAlvo();
+  });
+});
+sincronizarSessaoDoOpener().then(function() { carregarPrecosAlvo(); });
+</script>
+</body>
+</html>
