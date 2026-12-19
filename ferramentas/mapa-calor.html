@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Mapa de Calor — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--green:#16A34A;--red:#DC2626;--radius:16px;--shadow-sm:0 2px 10px rgba(0,0,0,.05);}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none!important;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;font-size:14px;}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.container{max-width:1760px;margin:0 auto;padding:22px 20px 40px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;margin-bottom:10px;}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--ink);display:inline-block;}
+h1{font-size:24px;font-weight:700;margin-bottom:4px;}
+.sub{font-size:13px;color:var(--ink-soft);margin-bottom:16px;line-height:1.5;max-width:900px;}
+.barra{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;}
+.campo{display:flex;flex-direction:column;gap:5px;}
+.campo label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);}
+.campo select,.campo input{padding:8px 11px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);min-width:150px;}
+.btn{padding:9px 16px;border-radius:8px;font-weight:600;font-size:13px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;}
+.btn:hover{background:var(--bg-soft);}
+.status{font-size:12.5px;color:var(--ink-soft);margin-left:auto;text-align:right;line-height:1.5;}
+.status b{color:var(--ink);}
+#painel{background:#0b0b0b;border-radius:14px;padding:6px;position:relative;box-shadow:var(--shadow-sm);}
+#mapa{position:relative;width:100%;overflow:hidden;border-radius:10px;background:#0b0b0b;}
+.setor{position:absolute;overflow:hidden;}
+.setor-tit{position:absolute;left:0;top:0;right:0;height:20px;line-height:20px;padding:0 6px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#0b0b0b;}
+.tile{position:absolute;color:#fff;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15;border:1px solid #0b0b0b;cursor:default;}
+.tile b{font-weight:700;letter-spacing:.01em;}
+.tile img.logo{background:#fff;border-radius:50%;padding:2px;object-fit:contain;flex:none;margin-bottom:3px;box-sizing:border-box;}
+.tile span{font-weight:500;opacity:.95;}
+.tile{cursor:pointer;}
+.tile.fav{outline:1.5px solid rgba(255,255,255,.9);outline-offset:-3px;z-index:2;}
+.tile.apagado{opacity:.22;}
+.fav-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:var(--shadow-sm);}
+.fav-abas{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:12px;}
+.fav-abas button{padding:8px 14px;border:none;border-right:1px solid var(--line);background:#fff;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;}
+.fav-abas button:last-child{border-right:none;}
+.fav-abas button:hover{background:var(--bg-soft);color:var(--ink);}
+.fav-abas button.ativo{background:var(--ink);color:#fff;}
+.fav-topo{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.fav-topo b{font-size:14px;}
+.fav-topo input{padding:8px 11px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-size:13px;width:300px;max-width:100%;text-transform:uppercase;}
+.fav-msg{font-size:12px;color:var(--ink-soft);}
+.fav-msg.erro{color:var(--red);}
+.fav-lista{display:flex;flex-wrap:wrap;gap:8px;}
+.fav-chip{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:6px 6px 6px 11px;font-size:12.5px;background:#fff;}
+.fav-chip b{font-size:13px;}
+.fav-chip i{font-style:normal;font-weight:700;}
+.fav-chip .pos{color:var(--green);}
+.fav-chip .neg{color:var(--red);}
+.fav-chip button{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:15px;padding:0 6px;border-radius:6px;}
+.fav-chip button:hover{background:#FDECEC;color:var(--red);}
+.fav-vazio{font-size:12.5px;color:var(--ink-soft);}
+.tile.achado{outline:2px solid #fff;outline-offset:-2px;z-index:3;}
+.dica{position:fixed;z-index:200;background:#fff;color:var(--ink);border-radius:10px;padding:10px 12px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;line-height:1.55;max-width:300px;}
+.dica b{font-size:14px;}
+.periodos{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;}
+.periodos button{padding:8px 13px;border:none;border-right:1px solid var(--line);background:#fff;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;}
+.periodos button:last-child{border-right:none;}
+.periodos button:hover{background:var(--bg-soft);color:var(--ink);}
+.periodos button.ativo{background:var(--ink);color:#fff;}
+.legenda{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-soft);}
+.legenda-barra{width:240px;height:12px;border-radius:6px;background:linear-gradient(90deg,#DC2626,#2f2f2f,#16A34A);}
+.vazio{padding:60px 20px;text-align:center;color:#bbb;font-size:14px;}
+.nota{font-size:12px;color:var(--ink-soft);margin-top:10px;line-height:1.55;max-width:1000px;}
+@media print{.nav,.barra,.legenda{display:none!important;}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+</header>
+
+<div class="container">
+  <span class="eyebrow">Mercado</span>
+  <h1>Mapa de Calor — Ações</h1>
+  <p class="sub">Variação das ações no dia, agrupadas por setor. Use as abas acima para trocar o mapa (todos os ativos da B3 ou cada lista de favoritos). Clique em um quadro para favoritá-lo (ou desfavoritá-lo) na lista em exibição. O tamanho de cada quadro representa o volume financeiro negociado (ou o valor de mercado) e a cor, a variação em relação ao fechamento anterior.</p>
+
+  <div class="fav-card">
+    <div class="fav-abas" id="fav-abas">
+      <button type="button" data-l="todos" class="ativo">Todos os ativos (B3)</button><button type="button" data-l="brasil">★ Favoritos Brasil</button><button type="button" data-l="eua">★ Favoritos EUA</button><button type="button" data-l="etf">★ Favoritos ETF/Moeda</button>
+    </div>
+    <div class="fav-topo" id="fav-topo">
+      <input type="text" id="fav-input" placeholder="Adicionar ação (ex.: PETR4)" autocomplete="off">
+      <button type="button" class="btn" id="fav-add">Adicionar</button>
+      <span class="fav-msg" id="fav-msg"></span>
+    </div>
+    <div class="fav-lista" id="fav-lista"></div>
+  </div>
+
+  <div class="barra">
+    <div class="campo"><label>Período</label>
+      <div class="periodos" id="periodos">
+        <button type="button" data-p="hoje" class="ativo">Hoje</button><button type="button" data-p="5d">5D</button><button type="button" data-p="1m">1M</button><button type="button" data-p="6m">6M</button><button type="button" data-p="ytd">YTD</button><button type="button" data-p="1a">1A</button><button type="button" data-p="5a">5A</button><button type="button" data-p="max">MAX</button>
+      </div></div>
+    <div class="campo"><label for="f-tamanho">Tamanho do quadro</label>
+      <select id="f-tamanho"><option value="volume">Volume financeiro do dia</option><option value="mercado">Valor de mercado</option></select></div>
+    <div class="campo"><label for="f-qtd">Quantidade de ativos</label>
+      <select id="f-qtd"><option value="100">100 mais negociados</option><option value="150" selected>150 mais negociados</option><option value="250">250 mais negociados</option><option value="400">Todos (até 400)</option></select></div>
+    <div class="campo"><label for="f-setor">Setor</label><select id="f-setor"><option value="">Todos os setores</option></select></div>
+    <div class="campo"><label for="f-busca">Buscar ativo</label><input type="text" id="f-busca" placeholder="Ex.: PETR4" autocomplete="off"></div>
+    <button type="button" class="btn" id="btn-atualizar">↻ Atualizar agora</button>
+    <button type="button" class="btn" id="btn-copiar" title="Copia as oscilações do mapa exibido em texto com marcadores, pronto para colar no WhatsApp">Copiar para WhatsApp</button>
+    <button type="button" class="btn" id="btn-imagem" title="Copia o mapa exibido como imagem; se o navegador não permitir, baixa o arquivo PNG">Copiar imagem</button>
+    <div class="status" id="status">Carregando cotações...</div>
+  </div>
+
+  <div id="painel"><div id="mapa"><div class="vazio">Carregando...</div></div></div>
+
+  <div class="legenda"><span id="leg-min">−4% ou menos</span><div class="legenda-barra"></div><span id="leg-max">+4% ou mais</span></div>
+  <p class="nota">Cotações: Brapi, com atraso de cerca de 1 a 2 minutos em relação ao mercado; a página é atualizada automaticamente a cada 60 segundos enquanto estiver aberta. Períodos 5D a MAX: variação do preço em relação ao fechamento do início do período (histórico do Yahoo Finance, ajustado por desdobramentos e grupamentos, sem considerar proventos), atualizado após o fechamento de cada pregão; ativos com menos histórico que o período escolhido não aparecem. Foram considerados os papéis negociados no mercado à vista (ações ordinárias, preferenciais e units); cotações fracionárias e BDRs ficam de fora. A classificação por setor segue a base da Brapi e pode divergir da classificação oficial da B3.</p>
+</div>
+<div class="dica" id="dica" hidden></div>
+
+<script>
+var BASE = 'https://segeufywrjmstfmfscdi.supabase.co/functions/v1/brapi-proxy';
+var INTERVALO_MS = 60000;
+var dados = [];            // ativos já filtrados e classificados
+var SESSAO_INICIAL = null; // Fase 2B: sessão via auth.getSession() (mesma origem), sem token embutido no HTML gerado
+var SB_URL = 'https://segeufywrjmstfmfscdi.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI';
+var sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+var logado = false, cotFav = {}, cotExt = {};
+// Três listas de favoritos: Brasil (ações da B3), EUA (ações americanas) e ETF/Moeda (ETFs, moedas e criptomoedas).
+// "favoritos" é sempre a MESMA lista de FAVS.brasil (alterada no lugar, nunca substituída).
+var FAVS = { brasil: [], eua: [], etf: [] };
+var favoritos = FAVS.brasil;
+var LISTAS = {
+  brasil: { chaveLocal: 'cr_favoritos_acoes_v1', dica: 'Adicionar ação da B3 (ex.: PETR4)', vazio: 'Nenhuma ação favorita ainda. Digite um ticker acima ou clique em um quadro do mapa.' },
+  eua: { chaveLocal: 'cr_favoritos_eua_v1', dica: 'Adicionar ação dos EUA (ex.: AAPL, MSFT, BRK-B)', vazio: 'Nenhuma ação dos EUA favorita ainda. Digite um ticker acima.' },
+  etf: { chaveLocal: 'cr_favoritos_etf_v1', dica: 'Adicionar ETF ou moeda (ex.: BOVA11, SPY, USDBRL, BTC-USD)', vazio: 'Nenhum ETF ou moeda favorito ainda. Digite um ticker acima (ex.: BOVA11, SPY, USDBRL, EURBRL, BTC-USD).' }
+};
+var listaAtiva = 'todos';   // aba ativa: 'todos' (mapa completo da B3), 'brasil', 'eua' ou 'etf'
+// Visão do mapa derivada da aba ativa
+function exibirAtual() { return listaAtiva === 'brasil' ? 'favoritos' : (listaAtiva === 'eua' ? 'fav-eua' : (listaAtiva === 'etf' ? 'fav-etf' : 'todos')); }
+var MOEDAS = ['USD','EUR','GBP','BRL','JPY','CHF','CAD','AUD','CNY','ARS','MXN','CLP','COP','UYU','NZD','SEK','NOK','ZAR','TRY','INR','HKD','SGD','KRW'];
+var CRIPTOS = ['BTC','ETH','SOL','XRP','ADA','DOGE','BNB','LTC','DOT'];
+var periodo = 'hoje';
+var ESCALA = { hoje: 4, '5d': 8, '1m': 15, '6m': 30, ytd: 30, '1a': 40, '5a': 100, max: 200 };
+var ROTULO_PERIODO = { hoje: 'Hoje', '5d': '5 dias', '1m': '1 mês', '6m': '6 meses', ytd: 'No ano (YTD)', '1a': '1 ano', '5a': '5 anos', max: 'Máximo' };
+var historico = {}, historicoCarregadoEm = 0, dataCotacao = 0, semHistorico = 0, carregandoHistorico = false, histMsg = '';
+var histExt = {};            // histórico dos favoritos EUA e ETF/Moeda: 'lista:chave' -> { diario, mensal, primeiro, ultimo }
+var histExtEm = {};          // 'lista:chave' -> instante da última tentativa de carga
+var listaRenderizada = [];   // ativos exibidos no mapa atual (usado na dica e na cópia para WhatsApp)
+var ultimaAtualizacao = null, ultimaCotacao = '', timer = null, carregando = false, avisoIncompleto = false;
+
+// Setores da Brapi (inglês) -> rótulos em português
+var SETOR_PT = {
+  'Energy Minerals': 'Petróleo e Bios', 'Non-Energy Minerals': 'Mat. Básicos', 'Process Industries': 'Mat. Básicos',
+  'Finance': 'Financeiro', 'Utilities': 'Utilities', 'Communications': 'Comunicações',
+  'Health Services': 'Saúde', 'Health Technology': 'Saúde',
+  'Technology Services': 'Tecnologia', 'Electronic Technology': 'Tecnologia',
+  'Retail Trade': 'C. Cíclico', 'Consumer Durables': 'C. Cíclico', 'Consumer Services': 'C. Cíclico',
+  'Commercial Services': 'C. Cíclico', 'Distribution Services': 'C. Cíclico',
+  'Consumer Non-Durables': 'C. Não Cíclico',
+  'Producer Manufacturing': 'Industrials', 'Transportation': 'Industrials', 'Industrial Services': 'Industrials'
+};
+function semAcento(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function setorDe(a) {
+  var sub = semAcento(a.subsector);
+  if (sub.indexOf('incorpora') !== -1 || sub.indexOf('aluguel de car') !== -1) return 'C. Cíclico';
+  return SETOR_PT[a.sector] || 'Outros';
+}
+function fmtPct(v) { return (v > 0 ? '+' : '') + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'; }
+function fmtMi(v) {
+  if (v >= 1e9) return 'R$ ' + (v / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' bi';
+  if (v >= 1e6) return 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
+  return 'R$ ' + Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil';
+}
+// Logotipo do ativo: B3 (e ETFs da B3) pela Brapi; ações e ETFs dos EUA pelo Parqet; moedas e criptomoedas ficam sem logotipo
+function urlLogo(a) {
+  if (a.setor === 'Moedas' || a.setor === 'Criptomoedas') return '';
+  if (a.moeda === undefined || /^[A-Z0-9]{4}(3|4|5|6|11)$/.test(a.ticker)) return 'https://icons.brapi.dev/icons/' + encodeURIComponent(a.ticker) + '.svg';
+  return 'https://assets.parqet.com/logos/symbol/' + encodeURIComponent(a.ticker) + '?format=png';
+}
+function esc(t) { return String(t === undefined || t === null ? '' : t).split('&').join('&amp;').split('<').join('&lt;'); }
+
+// Cor da variação: cinza escuro no zero, vermelho/verde saturando em ±4%
+function corVariacao(c) {
+  var t = Math.min(Math.abs(c) / (ESCALA[periodo] || 4), 1);
+  var base = [47, 47, 47], alvo = c >= 0 ? [22, 163, 74] : [220, 38, 38];
+  if (Math.abs(c) < 0.005) return 'rgb(47,47,47)';
+  var m = function (i) { return Math.round(base[i] + (alvo[i] - base[i]) * (0.25 + 0.75 * t)); };
+  return 'rgb(' + m(0) + ',' + m(1) + ',' + m(2) + ')';
+}
+
+// ── Variação por período (a partir do histórico gravado na tabela mapa_calor_historico) ──
+function nParaData(n) { return new Date(Math.floor(n / 10000), Math.floor((n % 10000) / 100) - 1, n % 100); }
+function dataParaN(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function menosMeses(n, meses) {
+  var d = nParaData(n), dia = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() - meses);
+  var ult = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(dia, ult));
+  return dataParaN(d);
+}
+function ultimoAte(serie, alvo) {
+  for (var i = serie.length - 1; i >= 0; i--) { if (serie[i][0] <= alvo) return serie[i]; }
+  return null;
+}
+// Fechamento de referência do período, relativo à data T da cotação atual (só pregões anteriores a T)
+function referenciaPeriodo(h, per, T) {
+  var d = (h.diario || []).filter(function (x) { return x[0] < T; });
+  if (per === '5d') return d.length >= 5 ? d[d.length - 5][1] : null;
+  var alvo;
+  if (per === '1m') alvo = menosMeses(T, 1);
+  else if (per === '6m') alvo = menosMeses(T, 6);
+  else if (per === '1a') alvo = menosMeses(T, 12);
+  else if (per === 'ytd') alvo = (Math.floor(T / 10000) - 1) * 10000 + 1231;
+  if (alvo !== undefined) {
+    if (!d.length || d[0][0] > alvo) return null; // ativo mais novo que o período
+    var pt = ultimoAte(d, alvo);
+    return pt ? pt[1] : null;
+  }
+  if (per === '5a') {
+    var m = h.mensal || [];
+    var alvo5 = menosMeses(T, 60), ym = Math.floor(alvo5 / 100), dia = alvo5 % 100;
+    if (dia <= 15) { // mais perto do fim do mês anterior
+      var ano = Math.floor(ym / 100), mes = ym % 100 - 1;
+      if (mes === 0) { ano--; mes = 12; }
+      ym = ano * 100 + mes;
+    }
+    if (!m.length || m[0][0] > ym) return null;
+    var barra = null;
+    for (var i = m.length - 1; i >= 0; i--) { if (m[i][0] <= ym) { barra = m[i]; break; } }
+    return barra ? barra[1] : null;
+  }
+  if (per === 'max') return h.primeiro ? h.primeiro[1] : null;
+  return null;
+}
+// Data de referência quando a cotação do PETR4 (que informa a data do último pregão) não pôde ser obtida:
+// hoje (Brasília); em fim de semana, a sexta-feira anterior.
+function dataFallbackBRT() {
+  var b = new Date(Date.now() - 3 * 3600 * 1000);
+  while (b.getUTCDay() === 0 || b.getUTCDay() === 6) b.setUTCDate(b.getUTCDate() - 1);
+  return b.getUTCFullYear() * 10000 + (b.getUTCMonth() + 1) * 100 + b.getUTCDate();
+}
+function aplicarPeriodo() {
+  semHistorico = 0;
+  var T = dataCotacao || dataFallbackBRT();
+  dados.forEach(function (a) {
+    a.varHoje = a.varHoje === undefined ? a.variacao : a.varHoje;
+    if (periodo === 'hoje') { a.variacao = a.varHoje; return; }
+    var h = historico[a.ticker], ref = h ? referenciaPeriodo(h, periodo, T) : null;
+    if (ref && ref > 0) a.variacao = (a.preco / ref - 1) * 100;
+    else { a.variacao = null; semHistorico++; }
+  });
+}
+function carregarHistorico() {
+  if (!sb) return Promise.reject(new Error('Histórico indisponível.'));
+  if (carregandoHistorico) return Promise.resolve();
+  if (Object.keys(historico).length && Date.now() - historicoCarregadoEm < 30 * 60 * 1000) return Promise.resolve();
+  carregandoHistorico = true;
+  return sb.from('mapa_calor_historico').select('ticker,diario,mensal,primeiro,ultimo_pregao').range(0, 999).then(function (r) {
+    if (r.error) throw r.error;
+    var novo = {};
+    (r.data || []).forEach(function (x) { if (x.diario && x.diario.length) novo[x.ticker] = x; });
+    historico = novo;
+    historicoCarregadoEm = Date.now();
+    // dispara (sem esperar) a atualização do histórico no servidor; ela só consulta fontes externas se houver ativos vencidos
+    try { fetch(SB_URL + '/functions/v1/mapa-calor-historico').catch(function () {}); } catch (e) {}
+  }).finally(function () { carregandoHistorico = false; });
+}
+// Histórico dos favoritos fora da B3 (EUA e ETF/Moeda), obtido pela função cotacoes-yahoo (até 12 símbolos por chamada)
+function carregarHistoricoExterno() {
+  var porSimbolo = {}, simbolos = [];
+  ['eua', 'etf'].forEach(function (l) {
+    FAVS[l].forEach(function (t) {
+      var chave = l + ':' + t;
+      if (histExt[chave] || (histExtEm[chave] && Date.now() - histExtEm[chave] < 5 * 60 * 1000)) return;
+      var n = normalizarTicker(l, t);
+      if (!n) return;
+      if (!porSimbolo[n.simbolo]) { porSimbolo[n.simbolo] = []; simbolos.push(n.simbolo); }
+      porSimbolo[n.simbolo].push(chave);
+      histExtEm[chave] = Date.now();
+    });
+  });
+  if (!simbolos.length) return Promise.resolve();
+  var blocos = [];
+  for (var i = 0; i < simbolos.length; i += 12) blocos.push(simbolos.slice(i, i + 12));
+  return Promise.all(blocos.map(function (b) {
+    return fetch(SB_URL + '/functions/v1/cotacoes-yahoo?historico=1&s=' + encodeURIComponent(b.join(',')))
+      .then(function (r) { return r.json(); }).catch(function () { return {}; });
+  })).then(function (rs) {
+    rs.forEach(function (r) {
+      var h = (r && r.historico) || {};
+      Object.keys(h).forEach(function (sim) { (porSimbolo[sim] || []).forEach(function (chave) { histExt[chave] = h[sim]; }); });
+    });
+  });
+}
+function mudarPeriodo(novo) {
+  periodo = novo;
+  Array.prototype.forEach.call(document.querySelectorAll('#periodos button'), function (b) { b.classList.toggle('ativo', b.getAttribute('data-p') === novo); });
+  var esc2 = ESCALA[novo];
+  document.getElementById('leg-min').textContent = '−' + esc2 + '% ou menos';
+  document.getElementById('leg-max').textContent = '+' + esc2 + '% ou mais';
+  histMsg = '';
+  if (novo === 'hoje') { aplicarPeriodo(); atualizarStatus(); renderizar(); return; }
+  histMsg = 'Carregando histórico...';
+  atualizarStatus();
+  Promise.all([carregarHistorico(), carregarHistoricoExterno().catch(function () {})]).then(function () {
+    if (!Object.keys(historico).length) { histMsg = 'O histórico está sendo preparado no servidor; tente novamente em alguns minutos.'; }
+    else histMsg = '';
+    aplicarPeriodo(); atualizarStatus(); renderizar();
+  }).catch(function (e) { histMsg = 'Não foi possível carregar o histórico: ' + (e && e.message ? e.message : e); atualizarStatus(); });
+}
+document.getElementById('periodos').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('button[data-p]') : null;
+  if (b && b.getAttribute('data-p') !== periodo) mudarPeriodo(b.getAttribute('data-p'));
+});
+
+// ── Treemap (algoritmo squarified) ──
+function piorRazao(linha, soma, lado) {
+  var mx = Math.max.apply(null, linha), mn = Math.min.apply(null, linha);
+  return Math.max(lado * lado * mx / (soma * soma), soma * soma / (lado * lado * mn));
+}
+function squarify(valores, x, y, w, h) {
+  var out = [], total = 0;
+  valores.forEach(function (v) { total += v; });
+  if (total <= 0 || w <= 0 || h <= 0) return out;
+  var escala = (w * h) / total;
+  var areas = valores.map(function (v) { return v * escala; });
+  var ret = { x: x, y: y, w: w, h: h }, i = 0;
+  while (i < areas.length) {
+    var lado = Math.min(ret.w, ret.h), linha = [], soma = 0, melhor = Infinity, j = i;
+    while (j < areas.length) {
+      var teste = linha.concat([areas[j]]), s2 = soma + areas[j], pior = piorRazao(teste, s2, lado);
+      if (linha.length && pior > melhor) break;
+      linha = teste; soma = s2; melhor = pior; j++;
+    }
+    var espessura = soma / lado, horizontal = ret.w >= ret.h, pos = 0;
+    linha.forEach(function (a, k) {
+      var comp = a / espessura;
+      if (horizontal) out.push({ i: i + k, x: ret.x, y: ret.y + pos, w: espessura, h: comp });
+      else out.push({ i: i + k, x: ret.x + pos, y: ret.y, w: comp, h: espessura });
+      pos += comp;
+    });
+    if (horizontal) ret = { x: ret.x + espessura, y: ret.y, w: ret.w - espessura, h: ret.h };
+    else ret = { x: ret.x, y: ret.y + espessura, w: ret.w, h: ret.h - espessura };
+    i = j;
+  }
+  return out;
+}
+
+// No modo "somente favoritos" os tamanhos são comprimidos (raiz quadrada) e têm um piso, para que ativos
+// pouco negociados também apareçam com um quadro legível ao lado dos muito negociados.
+var pisoTam = 0, tamanhoComprimido = false;
+function tamanhoDe(a, modo) {
+  var v = modo === 'mercado' ? a.mercado : a.financeiro;
+  if (!(v > 0)) v = a.financeiro;
+  if (tamanhoComprimido) return Math.max(Math.sqrt(v || 0), pisoTam);
+  return v || 0;
+}
+
+function filtrarDados() {
+  var modo = document.getElementById('f-tamanho').value;
+  var qtd = Number(document.getElementById('f-qtd').value);
+  var lista = dados.slice();
+  var exibir = exibirAtual();
+  var soFavoritos = exibir === 'favoritos';
+  var listaExt = exibir === 'fav-eua' ? 'eua' : (exibir === 'fav-etf' ? 'etf' : null);
+  if (listaExt) {
+    // favoritos fora da B3: quadros de tamanho igual (não há volume comparável), agrupados por tipo
+    lista = FAVS[listaExt].map(function (t) {
+      var c = cotExt[listaExt + ':' + t];
+      if (!c || !(c.preco > 0)) return null;
+      var setorExt = listaExt === 'eua' ? 'Estados Unidos' : (c.tipo === 'CURRENCY' ? 'Moedas' : (c.tipo === 'CRYPTOCURRENCY' ? 'Criptomoedas' : 'ETFs'));
+      var varPer = c.variacao;
+      if (periodo !== 'hoje') {
+        var he = histExt[listaExt + ':' + t], refe = he ? referenciaPeriodo(he, periodo, he.ultimo) : null;
+        varPer = refe && refe > 0 ? (c.preco / refe - 1) * 100 : null;
+      }
+      return { ticker: t, nome: c.nome, empresa: c.nome, preco: c.preco, varHoje: c.variacao, variacao: varPer, financeiro: 1, mercado: 1, setor: setorExt, moeda: c.moeda };
+    }).filter(Boolean);
+  } else if (soFavoritos) {
+    // favoritos mesmo fora da lista dos mais negociados (usa a cotação individual)
+    lista = favoritos.map(function (t) {
+      var a = dados.filter(function (x) { return x.ticker === t; })[0];
+      if (a) return a;
+      var c = cotFav[t];
+      if (!c || !(c.preco > 0)) return null;
+      return { ticker: t, nome: c.nome, empresa: c.nome, preco: c.preco, varHoje: c.variacao, variacao: periodo === 'hoje' ? c.variacao : null, financeiro: c.preco * (c.volume || 0), mercado: c.mercado, setor: 'Favoritos (sem setor)' };
+    }).filter(Boolean);
+  } else if (modo === 'mercado') {
+    // uma classe por empresa (a mais negociada), para não contar duas vezes o mesmo valor de mercado
+    var melhorPorEmpresa = {};
+    lista.forEach(function (a) { if (!melhorPorEmpresa[a.empresa] || a.financeiro > melhorPorEmpresa[a.empresa].financeiro) melhorPorEmpresa[a.empresa] = a; });
+    lista = Object.keys(melhorPorEmpresa).map(function (k) { return melhorPorEmpresa[k]; });
+  }
+  lista.sort(function (a, b) { return b.financeiro - a.financeiro; });
+  lista = lista.filter(function (a) { return typeof a.variacao === 'number' && !isNaN(a.variacao); });
+  if (!soFavoritos && !listaExt) lista = lista.slice(0, qtd);
+  var setor = document.getElementById('f-setor').value;
+  if (setor && !listaExt) lista = lista.filter(function (a) { return a.setor === setor; });
+  if (listaExt) { pisoTam = 1; tamanhoComprimido = true; return lista; }
+  if (soFavoritos) {
+    var maiorTam = 0;
+    lista.forEach(function (a) { var v = modo === 'mercado' && a.mercado > 0 ? a.mercado : a.financeiro; if (Math.sqrt(v || 0) > maiorTam) maiorTam = Math.sqrt(v || 0); });
+    pisoTam = Math.max(maiorTam * 0.25, 1);
+    tamanhoComprimido = true;
+    return lista;
+  }
+  pisoTam = 0;
+  tamanhoComprimido = false;
+  return lista.filter(function (a) { return tamanhoDe(a, modo) > 0; });
+}
+
+function renderizar() {
+  var mapa = document.getElementById('mapa');
+  var modo = document.getElementById('f-tamanho').value;
+  var lista = filtrarDados();
+  listaRenderizada = lista;
+  var largura = document.getElementById('painel').clientWidth - 12;
+  var altura = Math.max(560, Math.round(window.innerHeight - 330));
+  mapa.style.width = largura + 'px';
+  mapa.style.height = altura + 'px';
+  if (!lista.length) {
+    var exAtual = exibirAtual();
+    var extVazio = exAtual === 'fav-eua' || exAtual === 'fav-etf';
+    var msgVazio = extVazio && periodo !== 'hoje' && FAVS[exAtual === 'fav-eua' ? 'eua' : 'etf'].length
+      ? (histMsg || 'Histórico indisponível para os ativos desta lista no período selecionado.')
+      : (extVazio ? 'Nenhum ativo nesta lista de favoritos ainda.' : 'Nenhum ativo para exibir.');
+    mapa.innerHTML = '<div class="vazio">' + msgVazio + '</div>';
+    return;
+  }
+
+  // agrupa por setor
+  var grupos = {};
+  lista.forEach(function (a) { (grupos[a.setor] = grupos[a.setor] || { nome: a.setor, itens: [], soma: 0, somaVar: 0 }); var g = grupos[a.setor]; var t = tamanhoDe(a, modo); g.itens.push(a); g.soma += t; g.somaVar += a.variacao * t; });
+  var setores = Object.keys(grupos).map(function (k) { return grupos[k]; }).sort(function (a, b) { return b.soma - a.soma; });
+  var busca = document.getElementById('f-busca').value.trim().toUpperCase();
+
+  var html = '';
+  var retSetores = squarify(setores.map(function (g) { return g.soma; }), 0, 0, largura, altura);
+  retSetores.forEach(function (rs) {
+    var g = setores[rs.i];
+    var media = g.somaVar / g.soma;
+    var tituloH = 20;
+    html += '<div class="setor" style="left:' + rs.x.toFixed(1) + 'px;top:' + rs.y.toFixed(1) + 'px;width:' + rs.w.toFixed(1) + 'px;height:' + rs.h.toFixed(1) + 'px;">';
+    html += '<div class="setor-tit" title="' + esc(g.nome) + '">' + esc(g.nome) + ' <span style="color:' + (media >= 0 ? '#4ade80' : '#f87171') + ';">' + fmtPct(media) + '</span></div>';
+    g.itens.sort(function (a, b) { return tamanhoDe(b, modo) - tamanhoDe(a, modo); });
+    var ri = squarify(g.itens.map(function (a) { return tamanhoDe(a, modo); }), 0, tituloH, rs.w, Math.max(rs.h - tituloH, 1));
+    ri.forEach(function (r) {
+      var a = g.itens[r.i];
+      var area = r.w * r.h, lado = Math.min(r.w, r.h);
+      var fonte = Math.max(8, Math.min(30, Math.sqrt(area) / 4.2));
+      var mostrarTicker = r.w > 26 && r.h > 16, mostrarVar = r.w > 40 && r.h > 30;
+      var urlLg = urlLogo(a), tamLogo = Math.round(Math.max(14, Math.min(44, lado * 0.3)));
+      var mostrarLogo = !!urlLg && r.w > 34 && r.h > 52;
+      var imgLogo = mostrarLogo ? '<img class="logo" src="' + urlLg + '" alt="" loading="lazy" style="width:' + tamLogo + 'px;height:' + tamLogo + 'px;" onerror="this.style.display=\'none\'">' : '';
+      var marca = (busca ? (a.ticker.indexOf(busca) !== -1 ? ' achado' : ' apagado') : '') + (ehFavorito(a.ticker) ? ' fav' : '');
+      html += '<div class="tile' + marca + '" data-t="' + esc(a.ticker) + '" style="left:' + r.x.toFixed(1) + 'px;top:' + r.y.toFixed(1) + 'px;width:' + r.w.toFixed(1) + 'px;height:' + r.h.toFixed(1) + 'px;background:' + corVariacao(a.variacao) + ';font-size:' + fonte.toFixed(1) + 'px;">' +
+        imgLogo + (mostrarTicker ? '<b>' + (ehFavorito(a.ticker) ? '★ ' : '') + esc(a.ticker) + '</b>' : '') + (mostrarVar ? '<span style="font-size:' + Math.max(8, fonte * 0.72).toFixed(1) + 'px;">' + fmtPct(a.variacao) + '</span>' : '') + '</div>';
+    });
+    html += '</div>';
+  });
+  mapa.innerHTML = html;
+}
+
+// dica ao passar o mouse
+var dica = document.getElementById('dica');
+document.getElementById('mapa').addEventListener('mousemove', function (ev) {
+  var t = ev.target.closest ? ev.target.closest('.tile') : null;
+  if (!t) { dica.hidden = true; return; }
+  var a = listaRenderizada.filter(function (x) { return x.ticker === t.getAttribute('data-t'); })[0];
+  if (!a) { dica.hidden = true; return; }
+  dica.innerHTML = '<b>' + esc(a.ticker) + '</b> <span style="color:' + (a.variacao >= 0 ? '#16A34A' : '#DC2626') + ';font-weight:700;">' + fmtPct(a.variacao) + '</span> <span style="color:#5C5C5C;">(' + ROTULO_PERIODO[periodo] + ')</span>' +
+    (periodo !== 'hoje' && typeof a.varHoje === 'number' ? '<br>Hoje: ' + fmtPct(a.varHoje) : '') + '<br>' + esc(a.nome) +
+    (a.moeda !== undefined
+      ? '<br>Cotação: ' + fmtPrecoExt({ moeda: a.moeda, preco: a.preco, tipo: a.setor === 'Moedas' ? 'CURRENCY' : '' }) + '<br>Grupo: ' + esc(a.setor)
+      : '<br>Cotação: R$ ' + a.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + '<br>Volume financeiro: ' + fmtMi(a.financeiro) +
+        '<br>Valor de mercado: ' + fmtMi(a.mercado) + '<br>Setor: ' + esc(a.setor));
+  dica.hidden = false;
+  var x = ev.clientX + 16, y = ev.clientY + 16;
+  if (x + 310 > window.innerWidth) x = ev.clientX - 316;
+  if (y + 150 > window.innerHeight) y = ev.clientY - 150;
+  dica.style.left = x + 'px'; dica.style.top = y + 'px';
+});
+document.getElementById('mapa').addEventListener('mouseleave', function () { dica.hidden = true; });
+
+function atualizarStatus(erro) {
+  var el = document.getElementById('status');
+  if (erro) { el.innerHTML = '<b style="color:#DC2626;">' + esc(erro) + '</b><br>Nova tentativa em instantes.'; return; }
+  var hora = ultimaAtualizacao.toLocaleTimeString('pt-BR');
+  el.innerHTML = 'Atualizado às <b>' + hora + '</b> · ' + dados.length + ' ativos' + (ultimaCotacao ? '<br>Última cotação recebida (PETR4): <b>' + ultimaCotacao + '</b>' : '') +
+    (avisoIncompleto ? '<br><b style="color:#B45309;">Dados incompletos: parte das cotações não pôde ser carregada. Clique em "Atualizar agora".</b>' : '') +
+    (periodo !== 'hoje' ? '<br>Período: <b>' + ROTULO_PERIODO[periodo] + '</b>' + (histMsg ? ' · ' + esc(histMsg) : (semHistorico ? ' · ' + semHistorico + ' ativo(s) sem histórico suficiente (não exibidos)' : '')) : '');
+}
+
+// Cada página é tentada até 3 vezes; página que falha devolve null (os dados ficam incompletos e o aviso é exibido)
+function buscarPagina(p, tentativa) {
+  tentativa = tentativa || 1;
+  return fetch(BASE + '/quote/list?type=stock&limit=200&page=' + p + '&sortBy=volume&sortOrder=desc')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) { if (!j || !Array.isArray(j.stocks)) throw new Error('resposta inválida'); return j; })
+    .catch(function () {
+      if (tentativa >= 3) return null;
+      return new Promise(function (res) { setTimeout(res, 700 * tentativa); }).then(function () { return buscarPagina(p, tentativa + 1); });
+    });
+}
+function carregar() {
+  if (carregando) return Promise.resolve();
+  carregando = true;
+  var btn = document.getElementById('btn-atualizar');
+  btn.disabled = true;
+  var horario = fetch(BASE + '/quote/PETR4').then(function (r) { return r.json(); }).catch(function () {
+    return new Promise(function (res) { setTimeout(res, 800); }).then(function () { return fetch(BASE + '/quote/PETR4').then(function (r) { return r.json(); }); });
+  }).then(function (j) {
+    var t = j && j.results && j.results[0] && j.results[0].regularMarketTime;
+    if (t) {
+      var b = new Date(new Date(t).getTime() - 3 * 3600 * 1000); // data em Brasília
+      dataCotacao = b.getUTCFullYear() * 10000 + (b.getUTCMonth() + 1) * 100 + b.getUTCDate();
+    }
+    return t ? new Date(t).toLocaleTimeString('pt-BR') + ' (' + new Date(t).toLocaleDateString('pt-BR') + ')' : '';
+  }).catch(function () { return ''; });
+  return Promise.all([buscarPagina(1), buscarPagina(2), buscarPagina(3), buscarPagina(4), horario]).then(function (rs) {
+    var brutos = [], falhas = 0;
+    rs.slice(0, 4).forEach(function (r) { if (r) brutos = brutos.concat(r.stocks || []); else falhas++; });
+    if (!brutos.length) throw new Error('Não foi possível obter as cotações.');
+    // com páginas ausentes o mapa ficaria incompleto: mantém o último mapa completo e tenta de novo
+    if (falhas && dados.length) throw new Error('Cotações incompletas nesta atualização (' + falhas + ' de 4 blocos falharam); mantido o último mapa.');
+    var vistos = {};
+    dados = brutos.filter(function (a) {
+      if (vistos[a.stock]) return false;
+      vistos[a.stock] = 1;
+      return /^[A-Z0-9]{4}(3|4|5|6|11)$/.test(a.stock) && typeof a.change === 'number' && a.close > 0 && a.volume > 0;
+    }).map(function (a) {
+      return { ticker: a.stock, nome: a.name || a.stock, empresa: a.name || a.stock, preco: a.close, variacao: a.change, varHoje: a.change,
+        financeiro: a.close * a.volume, mercado: Number(a.market_cap) || 0, setor: setorDe(a) };
+    }).filter(function (a) { return a.financeiro >= 100000; });
+    ultimaCotacao = rs[4];
+    avisoIncompleto = falhas > 0;
+    ultimaAtualizacao = new Date();
+    // opções de setor
+    var sel = document.getElementById('f-setor'), atual = sel.value;
+    var setores = {};
+    dados.forEach(function (a) { setores[a.setor] = 1; });
+    sel.innerHTML = '<option value="">Todos os setores</option>' + Object.keys(setores).sort().map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+    sel.value = setores[atual] ? atual : '';
+    aplicarPeriodo();
+    atualizarStatus();
+    renderizar();
+    carregarCotacoesFavoritos().then(function () { renderFavoritos(); if (exibirAtual() !== 'todos') renderizar(); });
+  }).catch(function (e) { atualizarStatus(e && e.message ? e.message : 'Falha ao atualizar.'); })
+    .finally(function () { carregando = false; btn.disabled = false; });
+}
+
+// ── Favoritos: gravados na conta (tabela acoes_favoritas, coluna "lista") quando há login; sem login, somente neste navegador ──
+function lerFavoritosLocais(lista) { try { var v = JSON.parse(localStorage.getItem(LISTAS[lista].chaveLocal) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function gravarFavoritosLocais(lista) { try { localStorage.setItem(LISTAS[lista].chaveLocal, JSON.stringify(FAVS[lista])); } catch (e) {} }
+function ehFavorito(t) { return FAVS.brasil.indexOf(t) !== -1; }
+function mensagemFav(txt, erro) { var el = document.getElementById('fav-msg'); el.textContent = txt || ''; el.className = 'fav-msg' + (erro ? ' erro' : ''); }
+function atualizarAvisoFav() {
+  mensagemFav(logado ? 'Salvos na sua conta (valem em qualquer navegador).' : 'Sem login: os favoritos ficam salvos somente neste navegador. Abra a ferramenta com o site autenticado para gravá-los na sua conta.', false);
+}
+
+// Normaliza o que o usuário digitou para a chave da lista e o símbolo usado na consulta (Yahoo, para EUA e ETF/Moeda)
+function normalizarTicker(lista, texto) {
+  var t = String(texto || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!t) return null;
+  if (lista === 'brasil') return /^[A-Z0-9]{4,7}$/.test(t) ? { chave: t, simbolo: t } : null;
+  if (lista === 'eua') {
+    t = t.replace('.', '-');
+    return /^[A-Z]{1,5}(-[A-Z])?$/.test(t) ? { chave: t, simbolo: t } : null;
+  }
+  var base = t.replace('/', '');
+  var mc = /^([A-Z]{3,4})-?USD$/.exec(base) || /^([A-Z]{3,4})$/.exec(base);
+  if (mc && CRIPTOS.indexOf(mc[1]) !== -1) return { chave: mc[1] + '-USD', simbolo: mc[1] + '-USD' };
+  var mm = /^([A-Z]{3})-?([A-Z]{3})$/.exec(base);
+  if (mm && MOEDAS.indexOf(mm[1]) !== -1 && MOEDAS.indexOf(mm[2]) !== -1) return { chave: mm[1] + mm[2], simbolo: mm[1] + mm[2] + '=X' };
+  if (/^[A-Z]{4}\d{1,2}$/.test(base)) return { chave: base, simbolo: base + '.SA' };
+  if (/^[A-Z]{2,5}$/.test(base)) return { chave: base, simbolo: base };
+  return null;
+}
+
+function gravarFavoritoRemoto(lista, t, incluir) {
+  if (!logado || !sb) return;
+  sb.auth.getUser().then(function (res) {
+    var u = res && res.data && res.data.user;
+    if (!u) return;
+    return incluir
+      ? sb.from('acoes_favoritas').upsert({ user_id: u.id, lista: lista, ticker: t }, { onConflict: 'user_id,lista,ticker' })
+      : sb.from('acoes_favoritas').delete().eq('lista', lista).eq('ticker', t);
+  }).then(function (r) { if (r && r.error) mensagemFav('Não foi possível gravar na conta: ' + r.error.message, true); });
+}
+function alternarFavorito(lista, t) {
+  var arr = FAVS[lista], idx = arr.indexOf(t);
+  if (idx !== -1) { arr.splice(idx, 1); gravarFavoritoRemoto(lista, t, false); }
+  else { arr.push(t); gravarFavoritoRemoto(lista, t, true); }
+  gravarFavoritosLocais(lista);
+  renderFavoritos();
+  carregarCotacoesFavoritos().then(function () {
+    renderFavoritos(); renderizar();
+    if (periodo !== 'hoje') carregarHistoricoExterno().catch(function () {}).then(renderizar);
+  });
+}
+function listaDoExibir() {
+  var ex = exibirAtual();
+  return ex === 'fav-eua' ? 'eua' : (ex === 'fav-etf' ? 'etf' : 'brasil');
+}
+
+// Cotações dos favoritos: Brasil usa a lista da Brapi (ou 1 requisição por ativo fora dela, limite do plano);
+// EUA e ETF/Moeda usam a função cotacoes-yahoo (vários símbolos por chamada)
+function carregarCotacoesBrasil() {
+  if (!FAVS.brasil.length) { cotFav = {}; return Promise.resolve(); }
+  var novo = {}, faltantes = [];
+  FAVS.brasil.forEach(function (t) {
+    var a = dados.filter(function (x) { return x.ticker === t; })[0];
+    if (a) novo[t] = { nome: a.nome, preco: a.preco, variacao: a.varHoje, volume: a.preco > 0 ? a.financeiro / a.preco : 0, mercado: a.mercado };
+    else faltantes.push(t);
+  });
+  return Promise.all(faltantes.map(function (t) {
+    return fetch(BASE + '/quote/' + t).then(function (r) { return r.json(); }).then(function (j) {
+      var r = j && j.results && j.results[0];
+      if (r) novo[r.symbol] = { nome: r.longName || r.shortName || r.symbol, preco: r.regularMarketPrice, variacao: r.regularMarketChangePercent, volume: r.regularMarketVolume, mercado: r.marketCap || 0 };
+    }).catch(function () {});
+  })).then(function () { cotFav = novo; });
+}
+function consultarYahoo(simbolos) {
+  if (!simbolos.length) return Promise.resolve({});
+  return fetch(SB_URL + '/functions/v1/cotacoes-yahoo?s=' + encodeURIComponent(simbolos.join(',')))
+    .then(function (r) { return r.json(); })
+    .then(function (j) { return j || {}; });
+}
+function carregarCotacoesExternas() {
+  var porSimbolo = {}, simbolos = [];
+  ['eua', 'etf'].forEach(function (l) {
+    FAVS[l].forEach(function (t) {
+      var n = normalizarTicker(l, t);
+      if (!n) return;
+      if (!porSimbolo[n.simbolo]) { porSimbolo[n.simbolo] = []; simbolos.push(n.simbolo); }
+      porSimbolo[n.simbolo].push(l + ':' + t);
+    });
+  });
+  if (!simbolos.length) { cotExt = {}; return Promise.resolve(); }
+  var blocos = [];
+  for (var i = 0; i < simbolos.length; i += 30) blocos.push(simbolos.slice(i, i + 30));
+  return Promise.all(blocos.map(function (b) { return consultarYahoo(b).catch(function () { return {}; }); })).then(function (rs) {
+    var novo = {};
+    rs.forEach(function (r) {
+      var cot = (r && r.cotacoes) || {};
+      Object.keys(cot).forEach(function (sim) { (porSimbolo[sim] || []).forEach(function (chave) { novo[chave] = cot[sim]; }); });
+    });
+    cotExt = novo;
+  });
+}
+function carregarCotacoesFavoritos() { return Promise.all([carregarCotacoesBrasil(), carregarCotacoesExternas()]); }
+
+function fmtPrecoExt(c) {
+  var pref = c.moeda === 'BRL' ? 'R$ ' : (c.moeda === 'USD' ? 'US$ ' : (c.moeda ? c.moeda + ' ' : ''));
+  var casas = c.tipo === 'CURRENCY' || c.preco < 10 ? 4 : 2;
+  return pref + c.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: casas });
+}
+function renderFavoritos() {
+  Array.prototype.forEach.call(document.querySelectorAll('#fav-abas button'), function (b) { b.classList.toggle('ativo', b.getAttribute('data-l') === listaAtiva); });
+  var el = document.getElementById('fav-lista');
+  var semLista = listaAtiva === 'todos';
+  document.getElementById('fav-topo').style.display = semLista ? 'none' : '';
+  if (semLista) { el.innerHTML = '<span class="fav-vazio">Mapa de todos os ativos da B3. Clique em um quadro para adicioná-lo (ou removê-lo) dos Favoritos Brasil; use as demais abas para ver e gerenciar cada lista.</span>'; return; }
+  document.getElementById('fav-input').placeholder = LISTAS[listaAtiva].dica;
+  var arr = FAVS[listaAtiva];
+  if (!arr.length) { el.innerHTML = '<span class="fav-vazio">' + LISTAS[listaAtiva].vazio + '</span>'; return; }
+  el.innerHTML = arr.map(function (t) {
+    var info = '';
+    if (listaAtiva === 'brasil') {
+      var c = cotFav[t];
+      if (c && typeof c.preco === 'number') info = ' R$ ' + c.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + ' <i class="' + (c.variacao >= 0 ? 'pos' : 'neg') + '">' + fmtPct(c.variacao || 0) + '</i>';
+    } else {
+      var x = cotExt[listaAtiva + ':' + t];
+      if (x && typeof x.preco === 'number') info = ' ' + fmtPrecoExt(x) + (typeof x.variacao === 'number' ? ' <i class="' + (x.variacao >= 0 ? 'pos' : 'neg') + '">' + fmtPct(x.variacao) + '</i>' : '');
+    }
+    return '<span class="fav-chip" title="' + esc(listaAtiva === 'brasil' ? t : ((cotExt[listaAtiva + ':' + t] || {}).nome || t)) + '"><b>' + esc(t) + '</b>' + info + '<button type="button" data-rm="' + esc(t) + '" title="Remover dos favoritos">×</button></span>';
+  }).join('');
+}
+function adicionarFavoritoDigitado() {
+  var lista = listaAtiva, el = document.getElementById('fav-input');
+  var n = normalizarTicker(lista, el.value);
+  if (!n) { mensagemFav(lista === 'brasil' ? 'Informe um ticker válido, por exemplo PETR4.' : (lista === 'eua' ? 'Informe um ticker americano válido, por exemplo AAPL.' : 'Informe um ETF, moeda ou criptomoeda válido, por exemplo BOVA11, SPY, USDBRL ou BTC-USD.'), true); return; }
+  if (FAVS[lista].indexOf(n.chave) !== -1) { mensagemFav(n.chave + ' já está nos favoritos.', true); return; }
+  mensagemFav('Verificando ' + n.chave + '...', false);
+  var verificacao = lista === 'brasil'
+    ? fetch(BASE + '/quote/' + n.chave).then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.results && j.results.length); })
+    : consultarYahoo([n.simbolo]).then(function (j) { return !!(j && j.cotacoes && j.cotacoes[n.simbolo]); });
+  verificacao.then(function (ok) {
+    if (!ok) { mensagemFav('Ativo "' + n.chave + '" não encontrado.', true); return; }
+    el.value = '';
+    atualizarAvisoFav();
+    alternarFavorito(lista, n.chave);
+  }).catch(function () { mensagemFav('Não foi possível verificar o ativo agora. Tente novamente.', true); });
+}
+document.getElementById('fav-add').addEventListener('click', adicionarFavoritoDigitado);
+document.getElementById('fav-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') adicionarFavoritoDigitado(); });
+document.getElementById('fav-abas').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('button[data-l]') : null;
+  if (!b) return;
+  listaAtiva = b.getAttribute('data-l');
+  atualizarAvisoFav();
+  renderFavoritos();
+  renderizar();
+});
+document.getElementById('fav-lista').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('button[data-rm]') : null;
+  if (b) alternarFavorito(listaAtiva, b.getAttribute('data-rm'));
+});
+document.getElementById('mapa').addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('.tile') : null;
+  if (t) alternarFavorito(listaDoExibir(), t.getAttribute('data-t'));
+});
+function iniciarFavoritos() {
+  Object.keys(FAVS).forEach(function (l) { FAVS[l].length = 0; lerFavoritosLocais(l).forEach(function (t) { FAVS[l].push(t); }); });
+  renderFavoritos();
+  atualizarAvisoFav();
+  var depois = function () { return carregarCotacoesFavoritos().then(function () { renderFavoritos(); if (dados.length) renderizar(); }); };
+  if (!sb) return depois();
+  return sb.auth.getSession().then(function (r) { if (r.error) throw r.error; SESSAO_INICIAL = (r.data && r.data.session) || null; if (!SESSAO_INICIAL) throw new Error('sem sessão'); return r; }).then(function (r) {
+    if (r.error) throw r.error;
+    logado = true;
+    return sb.from('acoes_favoritas').select('ticker,lista').order('criado_em', { ascending: true });
+  }).then(function (r) {
+    if (r.error) throw r.error;
+    Object.keys(FAVS).forEach(function (l) {
+      var remotos = (r.data || []).filter(function (x) { return (x.lista || 'brasil') === l; }).map(function (x) { return x.ticker; });
+      var soLocais = FAVS[l].filter(function (t) { return remotos.indexOf(t) === -1; });
+      // favoritos que existiam só neste navegador passam a ser gravados na conta
+      soLocais.forEach(function (t) { gravarFavoritoRemoto(l, t, true); });
+      FAVS[l].length = 0;
+      remotos.concat(soLocais).forEach(function (t) { FAVS[l].push(t); });
+      gravarFavoritosLocais(l);
+    });
+  }).catch(function () { logado = false; }).then(function () {
+    atualizarAvisoFav();
+    renderFavoritos();
+    return depois();
+  });
+}
+
+['f-tamanho', 'f-qtd', 'f-setor'].forEach(function (id) { document.getElementById(id).addEventListener('change', renderizar); });
+document.getElementById('f-busca').addEventListener('input', renderizar);
+document.getElementById('btn-atualizar').addEventListener('click', carregar);
+
+// ── Cópia das oscilações em texto com marcadores (formatação do WhatsApp: *negrito*) ──
+var ROTULO_ABA = { todos: 'Todos os ativos (B3)', brasil: 'Favoritos Brasil', eua: 'Favoritos EUA', etf: 'Favoritos ETF/Moeda' };
+function textoWhatsApp() {
+  var lista = listaRenderizada.filter(function (a) { return typeof a.variacao === 'number' && !isNaN(a.variacao); })
+    .slice().sort(function (a, b) { return b.variacao - a.variacao; });
+  if (!lista.length) return '';
+  var agora = new Date();
+  var linhas = ['Período: ' + ROTULO_PERIODO[periodo] + ' | ' + agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), ''];
+  lista.forEach(function (a) {
+    var sinal = a.variacao > 0.005 ? '🟢' : (a.variacao < -0.005 ? '🔴' : '⚪'); // verde (alta), vermelho (queda), branco (estável)
+    linhas.push('• ' + sinal + ' ' + a.ticker + ': ' + fmtPct(a.variacao));
+  });
+  return linhas.join('\n');
+}
+function copiarTexto(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(txt).catch(function () { return copiarTextoAlternativo(txt); });
+  }
+  return copiarTextoAlternativo(txt);
+}
+function copiarTextoAlternativo(txt) {
+  return new Promise(function (res, rej) {
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) res(); else rej(new Error('cópia não permitida'));
+  });
+}
+// ── Cópia do mapa como imagem: o layout exibido é redesenhado em um canvas (sem html2canvas, para não depender de CORS dos logotipos) ──
+function carregarImagemLogo(src) {
+  return new Promise(function (res) {
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () { res(im); };
+    im.onerror = function () { res(null); };
+    setTimeout(function () { res(null); }, 6000);
+    // logotipos do Parqet não liberam CORS: o canvas os recebe pela função cotacoes-yahoo
+    var pq = /assets\.parqet\.com\/logos\/symbol\/([^?]+)/.exec(src);
+    im.src = pq ? SB_URL + '/functions/v1/cotacoes-yahoo?logo=' + pq[1] : src;
+  });
+}
+function gerarImagemMapa() {
+  var mapa = document.getElementById('mapa');
+  var base = mapa.getBoundingClientRect();
+  var W = Math.round(base.width), H = Math.round(base.height);
+  if (!W || !H || !mapa.querySelector('.tile')) return Promise.reject(new Error('sem mapa'));
+  var esc2 = 2, topo = 28;
+  var tiles = Array.prototype.slice.call(mapa.querySelectorAll('.tile'));
+  var logos = {};
+  return Promise.all(tiles.map(function (t) {
+    var im = t.querySelector('img.logo');
+    if (!im || im.style.display === 'none') return null;
+    return carregarImagemLogo(im.src).then(function (o) { if (o) logos[t.getAttribute('data-t')] = o; });
+  })).then(function () {
+    var cv = document.createElement('canvas');
+    cv.width = W * esc2; cv.height = (H + topo) * esc2;
+    var g = cv.getContext('2d');
+    g.scale(esc2, esc2);
+    var fam = 'Inter, Arial, sans-serif';
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H + topo);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    var agora = new Date();
+    g.fillStyle = '#0B0B0B'; g.font = '600 13px ' + fam;
+    g.fillText('Período: ' + ROTULO_PERIODO[periodo] + ' | ' + agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), 4, 14);
+    g.save(); g.translate(0, topo);
+    g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, W, H);
+    Array.prototype.forEach.call(mapa.querySelectorAll('.setor'), function (s) {
+      var rs = s.getBoundingClientRect(), sx = rs.left - base.left, sy = rs.top - base.top;
+      g.save();
+      g.beginPath(); g.rect(sx, sy, rs.width, rs.height); g.clip();
+      var tit = s.querySelector('.setor-tit');
+      if (tit) {
+        var sp = tit.querySelector('span');
+        var nome = tit.firstChild ? tit.firstChild.textContent : '';
+        g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '700 11.5px ' + fam; g.fillStyle = '#ffffff';
+        g.fillText(nome, sx + 6, sy + 10);
+        if (sp) {
+          g.fillStyle = sp.style.color || '#ffffff'; g.font = '700 11.5px ' + fam;
+          g.fillText(sp.textContent, sx + 6 + g.measureText(nome).width, sy + 10);
+        }
+      }
+      Array.prototype.forEach.call(s.querySelectorAll('.tile'), function (t) {
+        var r = t.getBoundingClientRect(), x = r.left - base.left, y = r.top - base.top;
+        var apagado = t.classList.contains('apagado');
+        g.save();
+        if (apagado) g.globalAlpha = 0.22;
+        g.fillStyle = t.style.background || '#2f2f2f'; g.fillRect(x, y, r.width, r.height);
+        g.strokeStyle = '#0b0b0b'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, r.width - 1, r.height - 1);
+        if (t.classList.contains('fav') || t.classList.contains('achado')) {
+          g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5; g.strokeRect(x + 3, y + 3, r.width - 6, r.height - 6);
+        }
+        var b = t.querySelector('b'), v = t.querySelector('span');
+        var fonte = parseFloat(t.style.fontSize) || 12, fv = v ? (parseFloat(v.style.fontSize) || fonte * 0.72) : 0;
+        var lg = logos[t.getAttribute('data-t')], ti = lg ? parseFloat(t.querySelector('img.logo').style.width) || 20 : 0;
+        var alt = (lg ? ti + 3 : 0) + (b ? fonte * 1.15 : 0) + (v ? fv * 1.15 : 0);
+        var cy = y + (r.height - alt) / 2, cx = x + r.width / 2;
+        if (lg) {
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx, cy + ti / 2, ti / 2, 0, Math.PI * 2); g.fill();
+          g.save(); g.beginPath(); g.arc(cx, cy + ti / 2, ti / 2 - 2, 0, Math.PI * 2); g.clip();
+          g.drawImage(lg, cx - ti / 2 + 2, cy + 2, ti - 4, ti - 4); g.restore();
+          cy += ti + 3;
+        }
+        g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (b) { g.font = '700 ' + fonte + 'px ' + fam; g.fillText(b.textContent, cx, cy + fonte * 0.575); cy += fonte * 1.15; }
+        if (v) { g.font = '500 ' + fv + 'px ' + fam; g.fillText(v.textContent, cx, cy + fv * 0.575); }
+        g.restore();
+      });
+      g.restore();
+    });
+    g.restore();
+    return new Promise(function (res, rej) { cv.toBlob(function (bl) { if (bl) res(bl); else rej(new Error('canvas')); }, 'image/png'); });
+  });
+}
+document.getElementById('btn-imagem').addEventListener('click', function () {
+  var btn = this, rotulo = 'Copiar imagem';
+  var aviso = function (m) { btn.textContent = m; clearTimeout(timerImg); timerImg = setTimeout(function () { btn.textContent = rotulo; btn.disabled = false; }, 2800); };
+  btn.disabled = true; btn.textContent = 'Gerando imagem...';
+  gerarImagemMapa().then(function (blob) {
+    var baixar = function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'mapa-de-calor-' + listaAtiva + '-' + periodo + '.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      aviso('Imagem baixada (cópia não permitida)');
+    };
+    if (navigator.clipboard && window.ClipboardItem) {
+      return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { aviso('Imagem copiada'); }).catch(baixar);
+    }
+    baixar();
+  }).catch(function () { aviso('Nenhum mapa para copiar'); });
+});
+var timerImg = null;
+var timerCopia = null;
+document.getElementById('btn-copiar').addEventListener('click', function () {
+  var btn = this, rotulo = 'Copiar para WhatsApp';
+  var txt = textoWhatsApp();
+  var aviso = function (m) { btn.textContent = m; clearTimeout(timerCopia); timerCopia = setTimeout(function () { btn.textContent = rotulo; }, 2500); };
+  if (!txt) { aviso('Nenhum ativo para copiar'); return; }
+  copiarTexto(txt).then(function () { aviso('Copiado (' + listaRenderizada.length + ' ativos)'); })
+    .catch(function () { aviso('Não foi possível copiar'); });
+});
+window.addEventListener('resize', function () { if (dados.length) renderizar(); });
+// atualização automática a cada 60 s (pausa quando a aba não está visível)
+function agendar() {
+  clearInterval(timer);
+  timer = setInterval(function () { if (!document.hidden) carregar(); }, INTERVALO_MS);
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && ultimaAtualizacao && Date.now() - ultimaAtualizacao.getTime() > INTERVALO_MS) carregar(); });
+iniciarFavoritos();
+carregar();
+agendar();
+</script>
+</body>
+</html>
