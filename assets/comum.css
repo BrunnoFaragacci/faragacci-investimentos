@@ -1,0 +1,6 @@
+/* Faragacci Investimentos — base visual compartilhada dos popups/ferramentas.
+   Extraído do index.html no fatiamento (etapas 1-2). Cada ferramenta mantém
+   seu CSS próprio depois deste arquivo, então regras locais continuam
+   vencendo em caso de conflito. */
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--green:#16A34A;--red:#DC2626;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
