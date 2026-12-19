@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Calculadoras — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--ol:#EAEAEA;--green:#16A34A;--red:#DC2626;--radius:16px;--radius-lg:24px;--shadow:0 10px 28px rgba(0,0,0,.08);--shadow-sm:0 2px 10px rgba(0,0,0,.05);}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none!important;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;font-size:14px;}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;}
+.btn-primary{background:linear-gradient(135deg,var(--orange),var(--og));color:#fff;box-shadow:0 8px 18px rgba(0,0,0,.22);transition:transform .15s,box-shadow .15s;}.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 22px rgba(0,0,0,.28);}
+.calc-shell{display:flex;align-items:flex-start;}
+.calc-sidebar{width:280px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);padding:24px 14px;position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto;}
+.calc-sidebar-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);padding:0 10px 12px;}
+.calc-side-btn{display:block;width:100%;text-align:left;background:none;border:none;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;margin-bottom:2px;transition:background .15s,color .15s;}
+.calc-side-btn:hover{background:var(--bg-soft);color:var(--ink);}
+.calc-side-btn.ativo{background:#111111;color:#fff;}
+.calc-content{flex:1;padding:28px 32px 80px;max-width:900px;}
+.calc-panel{display:none;}
+.calc-panel.ativo{display:block;}
+.calc-panel-titulo{font-size:20px;font-weight:700;margin-bottom:4px;}
+.calc-panel-sub{font-size:13px;color:var(--ink-soft);margin-bottom:22px;line-height:1.5;}
+.calc-card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:26px 28px;box-shadow:var(--shadow-sm);}
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.calc-field{display:flex;flex-direction:column;gap:6px;}
+.calc-field label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);}
+.calc-field input,.calc-field select{padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;color:var(--ink);background:var(--bg);width:100%;}
+.calc-field input:focus,.calc-field select:focus{outline:none;border-color:var(--orange);}
+.calc-field-combo{display:flex;gap:8px;}
+.calc-field-combo input{flex:1;}
+.calc-field-combo select{width:112px;flex-shrink:0;}
+.calc-actions{margin-top:20px;}
+.pg-legenda{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12px;color:var(--ink-soft);margin-bottom:14px;}
+.pg-legenda span{display:flex;align-items:center;gap:7px;}
+.pg-legenda i{display:inline-block;width:14px;height:14px;border-radius:4px;}
+.pg-cor-ambos{background:#FBF1E0;border:2px solid #BC863E;}
+.pg-cor-det{background:#EDEDED;border:2px solid #111111;}
+.pg-ambos input{border:2px solid #BC863E !important;background:#FBF1E0;}
+.pg-det input{border:2px solid #111111 !important;background:#EDEDED;}
+.calc-resultado{margin-top:22px;padding-top:22px;border-top:1px solid var(--line);display:none;}
+.calc-resultado.ativo{display:block;}
+.calc-resultado-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:14px;}
+.calc-stat{background:var(--bg-soft);border-radius:var(--radius);padding:16px 18px;}
+.calc-stat-label{font-size:11.5px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
+.calc-stat-valor{font-size:20px;font-weight:700;margin-top:4px;color:var(--ink);}
+.calc-stat-valor.destaque{color:var(--green);}
+.calc-stat-valor.alerta{color:var(--red);}
+.calc-nota{font-size:12px;color:var(--ink-soft);margin-top:14px;line-height:1.5;}
+.calc-tabela-wrap{margin-top:18px;overflow:auto;max-height:420px;}
+.calc-tabela{width:100%;border-collapse:collapse;min-width:520px;}
+.calc-tabela th{background:var(--orange);color:#fff;text-align:left;padding:11px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;position:sticky;top:0;}
+.calc-tabela td{padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap;}
+.calc-tabela tr:last-child td{border-bottom:none;}
+.calc-tabela tr.calc-melhor td{background:var(--bg-soft);font-weight:700;}
+@media(max-width:860px){.calc-shell{flex-direction:column;}.calc-sidebar{width:100%;position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:14px;gap:6px;}.calc-side-btn{width:auto;white-space:nowrap;margin-bottom:0;}.calc-sidebar-title{display:none;}.calc-content{padding:22px 18px 60px;max-width:none;}}
+@media(max-width:640px){.calc-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+</header>
+
+<div class="calc-shell">
+  <aside class="calc-sidebar">
+    <div class="calc-sidebar-title">Calculadoras financeiras</div>
+    <button type="button" class="calc-side-btn ativo" data-alvo="p-juros-compostos">Juros Compostos</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-primeiro-milhao">Primeiro Milhão</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-juros-simples">Juros Simples</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-renda-fixa">Comparador de Renda Fixa</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-cdb">Calculadora de CDB</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-cdb-lca-mensal">CDB/LCA com Juros Mensais</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-poupanca-selic">Poupança x Selic</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-marcacao-mercado">Marcação a Mercado</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-aposentadoria">Aposentadoria</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-calc-renda">Vivendo de Renda</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-reserva-emergencia">Reserva de Emergência</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-vista-prazo">À Vista ou Parcelado</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-pix-parcelado">Juros no Pix Parcelado</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-amortizacao">Amortização (SAC/Price)</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-aluguel-financiar">Aluguel x Financiamento</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-imoveis-rf">Imóveis x Renda Fixa</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-dividendos">Simulador de Dividendos</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-pgbl">Restituição com PGBL</button>
+  </aside>
+
+  <main class="calc-content">
+
+    <div class="calc-panel ativo" id="p-juros-compostos">
+      <div class="calc-panel-titulo">Juros Compostos</div>
+      <p class="calc-panel-sub">Simule o crescimento de um investimento com aportes mensais e juros compostos capitalizados mês a mês.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="cj-inicial">Valor inicial (R$)</label><input type="number" id="cj-inicial" value="5000" min="0" step="100"></div>
+          <div class="calc-field"><label for="cj-aporte">Aporte mensal (R$)</label><input type="number" id="cj-aporte" value="500" min="0" step="50"></div>
+          <div class="calc-field"><label for="cj-taxa">Rentabilidade esperada (% ao ano)</label><input type="number" id="cj-taxa" value="11" min="0" step="0.1"></div>
+          <div class="calc-field"><label for="cj-prazo">Prazo (anos)</label><input type="number" id="cj-prazo" value="20" min="1" step="1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="cj-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="cj-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Patrimônio final</div><div class="calc-stat-valor destaque" id="cj-final">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total investido</div><div class="calc-stat-valor" id="cj-investido">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total em juros</div><div class="calc-stat-valor" id="cj-juros">—</div></div>
+          </div>
+          <p class="calc-nota">Simulação com aportes mensais e juros compostos capitalizados mensalmente, considerando a rentabilidade anual informada convertida para uma taxa mensal equivalente. Valores nominais, sem desconto de inflação ou impostos.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-primeiro-milhao">
+      <div class="calc-panel-titulo">Calculadora do Primeiro Milhão</div>
+      <p class="calc-panel-sub">Descubra quanto tempo falta para atingir R$ 1 milhão investido ou qual aporte mensal é necessário para chegar lá em um prazo definido.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="pm-modo">Tipo de cálculo</label>
+            <select id="pm-modo"><option value="prazo">Calcular prazo para atingir R$ 1 milhão</option><option value="aporte">Calcular aporte mensal necessário</option></select>
+          </div>
+          <div class="calc-field"><label for="pm-inicial">Valor inicial (R$)</label><input type="number" id="pm-inicial" value="0" min="0" step="100"></div>
+          <div class="calc-field" id="pm-campo-aporte"><label for="pm-aporte">Valor mensal (R$)</label><input type="number" id="pm-aporte" value="2000" min="0" step="50"></div>
+          <div class="calc-field" id="pm-campo-prazo" hidden><label for="pm-prazo">Prazo desejado (anos)</label><input type="number" id="pm-prazo" value="15" min="1" step="1"></div>
+          <div class="calc-field"><label for="pm-taxa">Taxa de juros (% ao ano)</label><input type="number" id="pm-taxa" value="10" min="0" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pm-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="pm-resultado">
+          <div class="calc-resultado-grid" id="pm-resultado-grid"></div>
+          <p class="calc-nota">Cálculo mês a mês com reinvestimento automático dos rendimentos, considerando a taxa anual convertida para uma taxa mensal equivalente. Estimativa educacional; não considera inflação nem impostos.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-juros-simples">
+      <div class="calc-panel-titulo">Juros Simples</div>
+      <p class="calc-panel-sub">Calcule o rendimento de uma aplicação com juros simples, incidentes apenas sobre o capital inicial.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="js-inicial">Valor inicial (R$)</label><input type="number" id="js-inicial" value="20000" min="0" step="100"></div>
+          <div class="calc-field"><label for="js-taxa">Taxa de juros</label>
+            <div class="calc-field-combo"><input type="number" id="js-taxa" value="6.5" min="0" step="0.1"><select id="js-taxa-unidade"><option value="anual">% ao ano</option><option value="mensal">% ao mês</option></select></div>
+          </div>
+          <div class="calc-field"><label for="js-periodo">Período</label>
+            <div class="calc-field-combo"><input type="number" id="js-periodo" value="1" min="0" step="1"><select id="js-periodo-unidade"><option value="anos">ano(s)</option><option value="meses">mês(es)</option></select></div>
+          </div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="js-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="js-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Valor total final</div><div class="calc-stat-valor destaque" id="js-final">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total em juros</div><div class="calc-stat-valor" id="js-juros-total">—</div></div>
+          </div>
+          <p class="calc-nota">Fórmula: J = C × i × T, onde C é o capital inicial, i é a taxa de juros e T é o tempo, ambos na mesma unidade de período. Os juros simples incidem apenas sobre o capital inicial, sem juros sobre juros.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-renda-fixa">
+      <div class="calc-panel-titulo">Comparador de Renda Fixa</div>
+      <p class="calc-panel-sub">Compare o rendimento líquido de um CDB, do Tesouro Selic e do Tesouro Prefixado para o mesmo prazo de investimento.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="rf-valor">Valor investido (R$)</label><input type="number" id="rf-valor" value="10000" min="0" step="100"></div>
+          <div class="calc-field"><label for="rf-prazo">Prazo (dias corridos)</label><input type="number" id="rf-prazo" value="720" min="1" step="1"></div>
+          <div class="calc-field"><label for="rf-cdi">CDI atual (% ao ano)</label><input type="number" id="rf-cdi" value="14.65" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="rf-cdb">CDB — % do CDI oferecido</label><input type="number" id="rf-cdb" value="110" min="0" step="1"></div>
+          <div class="calc-field"><label for="rf-selic">Tesouro Selic (% ao ano)</label><input type="number" id="rf-selic" value="14.75" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="rf-pre">Tesouro Prefixado (% ao ano)</label><input type="number" id="rf-pre" value="13.2" min="0" step="0.01"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="rf-calcular">Comparar</button></div>
+        <div class="calc-resultado" id="rf-resultado">
+          <div class="calc-tabela-wrap">
+            <table class="calc-tabela"><thead><tr><th>Aplicação</th><th>Rentabilidade bruta</th><th>IR aplicável</th><th>Valor líquido</th><th>Rendimento líquido</th></tr></thead><tbody id="rf-corpo"></tbody></table>
+          </div>
+          <p class="calc-nota">Cálculo com base na tabela regressiva de Imposto de Renda para renda fixa (22,5% até 180 dias; 20% de 181 a 360 dias; 17,5% de 361 a 720 dias; 15% acima de 720 dias). Não considera taxas de custódia ou corretagem.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-cdb">
+      <div class="calc-panel-titulo">Calculadora de CDB</div>
+      <p class="calc-panel-sub">Simule o rendimento líquido de um CDB pós-fixado atrelado a um percentual do CDI, com aportes mensais.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="cdb-inicial">Investimento inicial (R$)</label><input type="number" id="cdb-inicial" value="10000" min="0" step="100"></div>
+          <div class="calc-field"><label for="cdb-mensal">Investimento mensal (R$)</label><input type="number" id="cdb-mensal" value="500" min="0" step="50"></div>
+          <div class="calc-field"><label for="cdb-cdi">CDI atual (% ao ano)</label><input type="number" id="cdb-cdi" value="14.65" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="cdb-pct">Percentual do CDI (%)</label><input type="number" id="cdb-pct" value="110" min="0" step="1"></div>
+          <div class="calc-field"><label for="cdb-prazo">Prazo (meses)</label><input type="number" id="cdb-prazo" value="24" min="1" step="1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="cdb-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="cdb-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Valor bruto</div><div class="calc-stat-valor" id="cdb-bruto">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">IR aplicável</div><div class="calc-stat-valor" id="cdb-ir">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Valor líquido final</div><div class="calc-stat-valor destaque" id="cdb-liquido">—</div></div>
+          </div>
+          <p class="calc-nota">O rendimento é calculado sobre a taxa efetiva do CDB (percentual do CDI informado), convertida para uma taxa mensal equivalente. O Imposto de Renda segue a tabela regressiva, aplicada apenas sobre o rendimento.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-cdb-lca-mensal">
+      <div class="calc-panel-titulo">Calculadora de CDB/LCA com Juros Mensais</div>
+      <p class="calc-panel-sub">Simule a renda mensal de um CDB ou uma LCA que paga os juros periodicamente todo mês, em vez de reinvestir o rendimento até o vencimento. O capital investido permanece intacto e é resgatado apenas ao final do prazo.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="cml-tipo">Tipo de produto</label>
+            <select id="cml-tipo"><option value="cdb">CDB (tributável)</option><option value="lca">LCA (isenta de IR)</option></select>
+          </div>
+          <div class="calc-field"><label for="cml-valor">Valor investido (R$)</label><input type="number" id="cml-valor" value="50000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="cml-forma">A rentabilidade está em</label>
+            <select id="cml-forma"><option value="cdi">% do CDI</option><option value="pre">Taxa prefixada (% ao ano)</option></select>
+          </div>
+          <div class="calc-field" id="cml-campo-cdi-taxa"><label for="cml-cdi">CDI atual (% ao ano)</label><input type="number" id="cml-cdi" value="14.65" min="0" step="0.01"></div>
+          <div class="calc-field" id="cml-campo-cdi-pct"><label for="cml-pct-cdi">Percentual do CDI (%)</label><input type="number" id="cml-pct-cdi" value="100" min="0" step="1"></div>
+          <div class="calc-field" id="cml-campo-pre" hidden><label for="cml-pre">Taxa prefixada (% ao ano)</label><input type="number" id="cml-pre" value="12" min="0" step="0.1"></div>
+          <div class="calc-field"><label for="cml-prazo">Prazo total (meses)</label><input type="number" id="cml-prazo" value="24" min="1" step="1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="cml-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="cml-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Renda mensal bruta</div><div class="calc-stat-valor" id="cml-bruta">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Renda líquida no 1º mês</div><div class="calc-stat-valor" id="cml-liquida-inicial">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Renda líquida após 720 dias</div><div class="calc-stat-valor" id="cml-liquida-final">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total líquido recebido no período</div><div class="calc-stat-valor destaque" id="cml-total-liquido">—</div></div>
+          </div>
+          <div class="calc-tabela-wrap">
+            <table class="calc-tabela"><thead><tr><th>Mês</th><th>Dias corridos</th><th>IR aplicável</th><th>Renda bruta</th><th>Renda líquida</th></tr></thead><tbody id="cml-corpo"></tbody></table>
+          </div>
+          <p class="calc-nota">A renda mensal bruta é constante (juros simples sobre o capital investido, que não é reinvestido). Para o CDB, o Imposto de Renda segue a tabela regressiva aplicada a cada pagamento, com base no tempo decorrido desde a aplicação (22,5% até 180 dias; 20% de 181 a 360 dias; 17,5% de 361 a 720 dias; 15% acima de 720 dias). A LCA é isenta de IR para pessoa física. O capital investido é devolvido integralmente no vencimento, sem desconto.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-poupanca-selic">
+      <div class="calc-panel-titulo">Poupança x Tesouro Selic</div>
+      <p class="calc-panel-sub">Compare o rendimento líquido da poupança com o do Tesouro Selic para o mesmo valor e prazo de aplicação.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="pxs-inicial">Valor inicial (R$)</label><input type="number" id="pxs-inicial" value="5000" min="0" step="100"></div>
+          <div class="calc-field"><label for="pxs-mensal">Valor mensal (R$)</label><input type="number" id="pxs-mensal" value="300" min="0" step="50"></div>
+          <div class="calc-field"><label for="pxs-periodo">Período (anos)</label><input type="number" id="pxs-periodo" value="5" min="0" step="1"></div>
+          <div class="calc-field"><label for="pxs-selic">Taxa Selic atual (% ao ano)</label><input type="number" id="pxs-selic" value="14.75" min="0" step="0.01"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pxs-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="pxs-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Poupança (isenta de IR)</div><div class="calc-stat-valor" id="pxs-poupanca">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Tesouro Selic (líquido de IR)</div><div class="calc-stat-valor destaque" id="pxs-selic-liquido">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Diferença a favor do Tesouro Selic</div><div class="calc-stat-valor" id="pxs-diferenca">—</div></div>
+          </div>
+          <p class="calc-nota">A poupança rende 0,5% ao mês + TR quando a Selic está acima de 8,5% a.a., ou 70% da Selic + TR quando está igual ou abaixo disso (aqui simplificado com TR = 0). O Tesouro Selic segue a tabela regressiva de IR sobre o rendimento; a poupança é isenta.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-marcacao-mercado">
+      <div class="calc-panel-titulo">Calculadora de Marcação a Mercado</div>
+      <p class="calc-panel-sub">Descubra a rentabilidade mínima que um novo título precisa oferecer para compensar a venda antecipada do seu título atual de renda fixa.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="mm-data-aplicacao">Data de aplicação</label><input type="date" id="mm-data-aplicacao" value="2024-01-15"></div>
+          <div class="calc-field"><label for="mm-data-vencimento">Data de vencimento</label><input type="date" id="mm-data-vencimento" value="2030-01-15"></div>
+          <div class="calc-field"><label for="mm-valor-investido">Valor investido (R$)</label><input type="number" id="mm-valor-investido" value="10000" min="0" step="100"></div>
+          <div class="calc-field"><label for="mm-valor-atual">Valor atual bruto (R$)</label><input type="number" id="mm-valor-atual" value="12500" min="0" step="100"></div>
+          <div class="calc-field"><label for="mm-taxa-contratada">Rentabilidade contratada (% a.a.)</label><input type="number" id="mm-taxa-contratada" value="12" min="0" step="0.1"></div>
+          <div class="calc-field"><label for="mm-isento">O título é isento de Imposto de Renda?</label><select id="mm-isento"><option value="nao">Não</option><option value="sim">Sim</option></select></div>
+          <div class="calc-field"><label for="mm-oportunidade">Taxa de uma nova oportunidade encontrada (% a.a., opcional)</label><input type="number" id="mm-oportunidade" value="" min="0" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="mm-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="mm-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Valor líquido se vender hoje</div><div class="calc-stat-valor" id="mm-venda-liquida">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Rentabilidade mínima exigida (a.a.)</div><div class="calc-stat-valor destaque" id="mm-tir">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Comparação com a oportunidade informada</div><div class="calc-stat-valor" id="mm-comparacao">—</div></div>
+          </div>
+          <p class="calc-nota">A rentabilidade mínima exigida é a taxa que um novo título, de mesmo prazo restante, precisaria oferecer hoje para igualar o valor líquido que você teria se mantivesse o título atual até o vencimento. Cálculo válido para títulos que pagam tudo no vencimento (sem cupons periódicos). O IR segue a tabela regressiva sobre o prazo decorrido; se isento, nenhuma alíquota é aplicada.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-aposentadoria">
+      <div class="calc-panel-titulo">Aposentadoria</div>
+      <p class="calc-panel-sub">Descubra o patrimônio necessário para viver de renda na aposentadoria e se seus aportes atuais são suficientes para chegar lá.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="ap-idade-atual">Idade atual</label><input type="number" id="ap-idade-atual" value="30" min="0" step="1"></div>
+          <div class="calc-field"><label for="ap-idade-alvo">Idade desejada de aposentadoria</label><input type="number" id="ap-idade-alvo" value="60" min="0" step="1"></div>
+          <div class="calc-field"><label for="ap-patrimonio">Patrimônio atual investido (R$)</label><input type="number" id="ap-patrimonio" value="20000" min="0" step="100"></div>
+          <div class="calc-field"><label for="ap-aporte">Aporte mensal (R$)</label><input type="number" id="ap-aporte" value="1000" min="0" step="50"></div>
+          <div class="calc-field"><label for="ap-rentabilidade">Rentabilidade real esperada (% ao ano, já acima da inflação)</label><input type="number" id="ap-rentabilidade" value="5" min="0" step="0.1"></div>
+          <div class="calc-field"><label for="ap-gasto">Gasto mensal desejado na aposentadoria (R$, em valores de hoje)</label><input type="number" id="ap-gasto" value="8000" min="0" step="100"></div>
+          <div class="calc-field"><label for="ap-retirada">Taxa de retirada anual (%)</label><input type="number" id="ap-retirada" value="4" min="0.5" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="ap-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="ap-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Patrimônio necessário</div><div class="calc-stat-valor" id="ap-necessario">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Patrimônio projetado</div><div class="calc-stat-valor" id="ap-projetado">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Situação na idade-alvo</div><div class="calc-stat-valor" id="ap-situacao">—</div></div>
+          </div>
+          <p class="calc-nota">O patrimônio necessário é estimado pela regra da taxa de retirada informada (patrimônio = gasto anual ÷ taxa de retirada). O patrimônio projetado usa juros compostos reais (já descontada a inflação) sobre o patrimônio atual e os aportes mensais até a idade-alvo. Estimativa educacional; não constitui recomendação de investimento.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-calc-renda">
+      <div class="calc-panel-titulo">Calculadora de Renda (Vivendo de Renda)</div>
+      <p class="calc-panel-sub">Simule quanto tempo seu patrimônio dura fazendo retiradas mensais fixas, considerando a rentabilidade do capital que permanece investido.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="cr-inicial">Valor inicial (R$)</label><input type="number" id="cr-inicial" value="1000000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="cr-retirada">Retirada mensal (R$)</label><input type="number" id="cr-retirada" value="10000" min="0" step="100"></div>
+          <div class="calc-field"><label for="cr-taxa">Taxa de juros (% ao ano)</label><input type="number" id="cr-taxa" value="10" min="0" step="0.1"></div>
+          <div class="calc-field"><label for="cr-tempo">Tempo de retirada (anos)</label><input type="number" id="cr-tempo" value="10" min="1" step="1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="cr-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="cr-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Total retirado no período</div><div class="calc-stat-valor" id="cr-total-retirado">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Saldo final</div><div class="calc-stat-valor destaque" id="cr-saldo-final">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Situação</div><div class="calc-stat-valor" id="cr-situacao">—</div></div>
+          </div>
+          <p class="calc-nota">Fórmula: M = C × (1 + i)^t, aplicada mês a mês com a retirada descontada logo após a capitalização de cada mês. Valores nominais, sem desconto de inflação ou impostos.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-reserva-emergencia">
+      <div class="calc-panel-titulo">Calculadora de Reserva de Emergência</div>
+      <p class="calc-panel-sub">Descubra o valor ideal da sua reserva de emergência e quanto tempo levará para constituí-la guardando um percentual da sua renda todo mês.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="re-emprego">Tipo de emprego</label>
+            <select id="re-emprego"><option value="publico">Funcionário Público</option><option value="clt" selected>CLT</option><option value="mei">MEI / Autônomo / Empreendedor</option></select>
+          </div>
+          <div class="calc-field"><label for="re-custo-fixo">Custo fixo mensal (R$)</label><input type="number" id="re-custo-fixo" value="3000" min="0" step="100"></div>
+          <div class="calc-field"><label for="re-salario">Salário mensal (R$)</label><input type="number" id="re-salario" value="5000" min="0" step="100"></div>
+          <div class="calc-field"><label for="re-percentual">Quanto você guarda por mês (%)</label><input type="number" id="re-percentual" value="10" min="0" max="100" step="1"></div>
+          <div class="calc-field"><label for="re-rentabilidade">Rentabilidade mensal esperada da reserva (%)</label><input type="number" id="re-rentabilidade" value="0.8" min="0" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="re-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="re-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Reserva ideal</div><div class="calc-stat-valor destaque" id="re-meta">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Aporte mensal</div><div class="calc-stat-valor" id="re-aporte">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Tempo estimado para atingir</div><div class="calc-stat-valor" id="re-tempo">—</div></div>
+          </div>
+          <p class="calc-nota">Múltiplo do custo fixo mensal usado como meta: 3x para funcionários públicos (maior estabilidade), 6x para CLT e 12x para MEI, autônomos e empreendedores (renda mais variável). A reserva deve priorizar segurança e liquidez — Tesouro Selic e CDBs de liquidez diária são boas opções.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-vista-prazo">
+      <div class="calc-panel-titulo">Compra à Vista ou Parcelado</div>
+      <p class="calc-panel-sub">Compare o valor presente do pagamento parcelado com o valor à vista (já considerando o desconto) para descobrir qual opção é mais vantajosa.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="vp-valor">Valor da compra (R$)</label><input type="number" id="vp-valor" value="1000" min="0" step="10"></div>
+          <div class="calc-field"><label for="vp-desconto">Desconto à vista (%)</label><input type="number" id="vp-desconto" value="10" min="0" max="100" step="1"></div>
+          <div class="calc-field"><label for="vp-entrada">Valor de entrada (R$)</label><input type="number" id="vp-entrada" value="0" min="0" step="10"></div>
+          <div class="calc-field"><label for="vp-parcelas">Número de parcelas</label><input type="number" id="vp-parcelas" value="10" min="1" step="1"></div>
+          <div class="calc-field"><label for="vp-onde">Onde você guarda seu dinheiro para render?</label>
+            <select id="vp-onde">
+              <option value="0">Não aplico meu dinheiro</option>
+              <option value="0.6">Poupança (~0,6% a.m.)</option>
+              <option value="1.1" selected>Tesouro Selic (~1,1% a.m.)</option>
+              <option value="0.9">CDB de banco grande (~80% CDI)</option>
+              <option value="1.05">CDB de banco médio (~100% CDI)</option>
+              <option value="custom">Personalizar</option>
+            </select>
+          </div>
+          <div class="calc-field" id="vp-campo-custom" hidden><label for="vp-taxa-custom">Sua taxa mensal (%)</label><input type="number" id="vp-taxa-custom" value="1" min="0" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="vp-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="vp-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Valor à vista</div><div class="calc-stat-valor" id="vp-vista">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Valor da parcela</div><div class="calc-stat-valor" id="vp-parcela">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Valor presente do parcelado</div><div class="calc-stat-valor" id="vp-presente">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Opção mais vantajosa</div><div class="calc-stat-valor destaque" id="vp-melhor">—</div></div>
+          </div>
+          <p class="calc-nota">O parcelamento é considerado sem juros (comum em compras no cartão). A comparação é feita pelo valor presente do fluxo de parcelas, descontado pela taxa de oportunidade escolhida: se esse valor presente for menor que o valor à vista, parcelar tende a ser mais vantajoso, pois seu dinheiro continua rendendo enquanto você paga aos poucos.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-pix-parcelado">
+      <div class="calc-panel-titulo">Calculadora de Juros no Pix Parcelado</div>
+      <p class="calc-panel-sub">Simule o custo total de parcelar um Pix, com o valor da parcela, os juros totais e a tabela de amortização mês a mês.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="pp-valor">Valor do Pix (R$)</label><input type="number" id="pp-valor" value="1000" min="0" step="10"></div>
+          <div class="calc-field"><label for="pp-parcelas">Número de parcelas</label><input type="number" id="pp-parcelas" value="6" min="1" step="1"></div>
+          <div class="calc-field"><label for="pp-taxa">Juros mensal (%)</label><input type="number" id="pp-taxa" value="3" min="0" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pp-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="pp-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Valor da parcela</div><div class="calc-stat-valor" id="pp-parcela">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total pago</div><div class="calc-stat-valor" id="pp-total">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total em juros</div><div class="calc-stat-valor alerta" id="pp-juros-total">—</div></div>
+          </div>
+          <div class="calc-tabela-wrap">
+            <table class="calc-tabela"><thead><tr><th>Parcela</th><th>Valor</th><th>Juros</th><th>Amortização</th><th>Saldo devedor</th></tr></thead><tbody id="pp-corpo"></tbody></table>
+          </div>
+          <p class="calc-nota">Cálculo pela Tabela Price (parcelas fixas), com juros incidentes sobre o saldo devedor a cada mês. A taxa de juros pode variar entre instituições financeiras; confirme sempre as condições reais antes de parcelar.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-amortizacao">
+      <div class="calc-panel-titulo">Simulador de Amortização (SAC / Price)</div>
+      <p class="calc-panel-sub">Compare os dois principais sistemas de amortização de financiamentos e empréstimos.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="am-valor">Valor do empréstimo (R$)</label><input type="number" id="am-valor" value="300000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="am-sistema">Sistema de amortização</label><select id="am-sistema"><option value="price">Tabela Price — parcelas fixas</option><option value="sac">Tabela SAC — parcelas decrescentes</option></select></div>
+          <div class="calc-field"><label for="am-taxa">Taxa de juros</label>
+            <div class="calc-field-combo"><input type="number" id="am-taxa" value="0.65" min="0" step="0.01"><select id="am-taxa-unidade"><option value="mensal">% ao mês</option><option value="anual">% ao ano</option></select></div>
+          </div>
+          <div class="calc-field"><label for="am-parcelas">Quantidade de parcelas</label><input type="number" id="am-parcelas" value="360" min="1" step="1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="am-calcular">Simular</button></div>
+        <div class="calc-resultado" id="am-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Primeira parcela</div><div class="calc-stat-valor" id="am-primeira">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Última parcela</div><div class="calc-stat-valor" id="am-ultima">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total pago</div><div class="calc-stat-valor" id="am-total">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total em juros</div><div class="calc-stat-valor alerta" id="am-juros-total">—</div></div>
+          </div>
+          <p class="calc-nota">Na Tabela Price, as parcelas são fixas e a amortização cresce ao longo do tempo. Na Tabela SAC, a amortização é constante e as parcelas começam maiores e diminuem gradualmente. O SAC tende a gerar menos juros totais, mas exige parcelas iniciais mais altas.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-aluguel-financiar">
+      <div class="calc-panel-titulo">Alugar ou Financiar um Imóvel?</div>
+      <p class="calc-panel-sub">Compare o custo total de financiar um imóvel com o patrimônio que você acumularia alugando e investindo a diferença entre a parcela e o aluguel.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="af-valor-imovel">Valor do imóvel (R$)</label><input type="number" id="af-valor-imovel" value="400000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="af-entrada">Entrada (R$)</label><input type="number" id="af-entrada" value="80000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="af-custos">Custos do financiamento (R$)</label><input type="number" id="af-custos" value="5000" min="0" step="500"></div>
+          <div class="calc-field"><label for="af-prazo">Prazo (anos)</label><input type="number" id="af-prazo" value="30" min="1" step="1"></div>
+          <div class="calc-field"><label for="af-taxa">Taxa de financiamento (% ao ano)</label><input type="number" id="af-taxa" value="7.75" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="af-sistema">Sistema de amortização</label><select id="af-sistema"><option value="price">Price (parcelas fixas)</option><option value="sac">SAC (parcelas decrescentes)</option></select></div>
+          <div class="calc-field"><label for="af-aluguel">Aluguel mensal equivalente (R$)</label><input type="number" id="af-aluguel" value="1200" min="0" step="50"></div>
+          <div class="calc-field"><label for="af-rentabilidade">Rentabilidade esperada do investimento (% ao ano)</label><input type="number" id="af-rentabilidade" value="5" min="0" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="af-calcular">Comparar</button></div>
+        <div class="calc-resultado" id="af-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Parcela inicial do financiamento</div><div class="calc-stat-valor" id="af-parcela">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total pago financiando</div><div class="calc-stat-valor" id="af-total-financiar">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Patrimônio alugando e investindo a diferença</div><div class="calc-stat-valor" id="af-patrimonio-alugar">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Conclusão</div><div class="calc-stat-valor destaque" id="af-conclusao">—</div></div>
+          </div>
+          <p class="calc-nota">No cenário de aluguel, o valor da entrada e dos custos é investido desde o início, e a diferença mensal entre a parcela do financiamento e o aluguel também é investida todo mês, à rentabilidade informada. O patrimônio final é comparado ao valor total pago no financiamento (entrada + custos + todas as parcelas). Estimativa educacional que não considera a valorização do imóvel nem custos de manutenção.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-imoveis-rf">
+      <div class="calc-panel-titulo">Imóveis x Renda Fixa</div>
+      <p class="calc-panel-sub">Compare o retorno real (acima da inflação) de um imóvel residencial alugado com uma alternativa em renda fixa, e simule o cenário de um cliente específico.</p>
+      <div class="calc-card" style="margin-bottom:20px;">
+        <div class="calc-panel-titulo" style="font-size:15px;margin-bottom:10px;">Contexto: o que os dados de mercado mostram</div>
+        <div class="calc-resultado-grid">
+          <div class="calc-stat"><div class="calc-stat-label">Imóvel c/ aluguel desde 2010</div><div class="calc-stat-valor" id="imv-ref-2010-imovel">334,93%</div></div>
+          <div class="calc-stat"><div class="calc-stat-label">Carteira IPCA+6 desde 2010</div><div class="calc-stat-valor destaque" id="imv-ref-2010-rf">440,11%</div></div>
+          <div class="calc-stat"><div class="calc-stat-label">Imóvel c/ aluguel desde 2015</div><div class="calc-stat-valor" id="imv-ref-2015-imovel">70,67%</div></div>
+          <div class="calc-stat"><div class="calc-stat-label">CDI desde 2015</div><div class="calc-stat-valor destaque" id="imv-ref-2015-rf">131,78%</div></div>
+          <div class="calc-stat"><div class="calc-stat-label">Retorno real do imóvel desde 2015</div><div class="calc-stat-valor alerta" id="imv-ref-2015-real">IPCA − 1,11% a.a.</div></div>
+        </div>
+        <p class="calc-nota">Retorno médio nacional de imóveis residenciais (dados FipeZap) comparado a benchmarks de renda fixa no mesmo período. Ilustra que, na média histórica, imóveis residenciais alugados tendem a perder para a renda fixa em termos reais. A calculadora abaixo simula o cenário específico de um imóvel e cliente.</p>
+      </div>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="imv-valor-compra">Valor de compra do imóvel (R$)</label><input type="number" id="imv-valor-compra" value="500000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="imv-prazo">Prazo de posse (anos)</label><input type="number" id="imv-prazo" value="8" min="1" step="1"></div>
+          <div class="calc-field"><label for="imv-valorizacao">Valorização total do imóvel no período (%)</label><input type="number" id="imv-valorizacao" value="60" min="0" step="1"></div>
+          <div class="calc-field"><label for="imv-aluguel">Aluguel mensal (% do valor do imóvel)</label><input type="number" id="imv-aluguel" value="0.3" min="0" step="0.05"></div>
+          <div class="calc-field"><label for="imv-corretagem">Corretagem na venda (%)</label><input type="number" id="imv-corretagem" value="6" min="0" step="0.5"></div>
+          <div class="calc-field"><label for="imv-imposto">IR sobre o ganho de capital (%)</label><input type="number" id="imv-imposto" value="15" min="0" step="1"></div>
+          <div class="calc-field"><label for="imv-ipca">IPCA médio esperado (% ao ano)</label><input type="number" id="imv-ipca" value="4.5" min="0" step="0.1"></div>
+          <div class="calc-field"><label for="imv-rf-taxa">Taxa da alternativa em renda fixa (% ao ano)</label><input type="number" id="imv-rf-taxa" value="12" min="0" step="0.1"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="imv-calcular">Comparar</button></div>
+        <div class="calc-resultado" id="imv-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Retorno real do imóvel (% a.a.)</div><div class="calc-stat-valor" id="imv-real-imovel">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Retorno real da renda fixa (% a.a.)</div><div class="calc-stat-valor" id="imv-real-rf">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Valor líquido final com o imóvel</div><div class="calc-stat-valor" id="imv-final-imovel">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Montante final na renda fixa</div><div class="calc-stat-valor" id="imv-final-rf">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Conclusão</div><div class="calc-stat-valor destaque" id="imv-conclusao">—</div></div>
+          </div>
+          <p class="calc-nota">O cenário do imóvel considera a venda ao final do prazo (descontando corretagem e IR sobre o ganho de capital) somada aos aluguéis recebidos mês a mês, sem reinvestimento. O cenário de renda fixa aplica a taxa informada ao mesmo capital inicial, com juros compostos anuais. Ambos os retornos reais são calculados descontando o IPCA médio informado. Estimativa educacional; não considera IR sobre o aluguel recebido, vacância, IPTU ou custos de manutenção do imóvel.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-dividendos">
+      <div class="calc-panel-titulo">Simulador de Dividendos</div>
+      <p class="calc-panel-sub">Compare, ao longo de 30 anos, o saldo acumulado sem reinvestir os dividendos recebidos com o saldo reinvestindo-os todo mês.</p>
+      <div class="calc-card">
+        <div class="calc-grid">
+          <div class="calc-field"><label for="div-aporte-inicial">Aporte inicial (R$)</label><input type="number" id="div-aporte-inicial" value="100000" min="0" step="1000"></div>
+          <div class="calc-field"><label for="div-aporte-mensal">Aporte mensal (R$)</label><input type="number" id="div-aporte-mensal" value="500" min="0" step="50"></div>
+          <div class="calc-field"><label for="div-juros-mes">Dividendo/juros mensal (%)</label><input type="number" id="div-juros-mes" value="1" min="0" step="0.05"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="div-calcular">Calcular</button></div>
+        <div class="calc-resultado" id="div-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Total de dividendos em 30 anos (sem reinvestir)</div><div class="calc-stat-valor" id="div-total-sem">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total de dividendos em 30 anos (reinvestindo)</div><div class="calc-stat-valor destaque" id="div-total-com">—</div></div>
+          </div>
+          <div class="calc-resultado-titulo">Saldo total por período</div>
+          <div class="calc-tabela-wrap" id="div-tabela-saldo"></div>
+          <div class="calc-resultado-titulo">Dividendo mensal por período</div>
+          <div class="calc-tabela-wrap" id="div-tabela-dividendos"></div>
+          <p class="calc-nota">"Sem reinvestir": o dividendo do mês é calculado sobre o saldo (aportes acumulados), mas não é somado a ele — apenas os aportes fazem o saldo crescer. "Reinvestindo": o dividendo do mês é somado ao saldo antes do próximo aporte, compondo o crescimento. "Dividendo mensal por período" mostra o valor recebido naquele mês específico (não acumulado). Estimativa educacional com taxa mensal fixa, sem considerar impostos.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-panel" id="p-pgbl">
+      <div class="calc-panel-titulo">Restituição com PGBL</div>
+      <p class="calc-panel-sub">Estime a redução do Imposto de Renda e a restituição adicional obtidas ao deduzir aportes em PGBL, limitados a 12% da renda bruta tributável anual (declaração completa).</p>
+      <div class="calc-card">
+        <div class="pg-legenda"><span><i class="pg-cor-ambos"></i>Aparece nos dois prints (resumido e detalhado)</span><span><i class="pg-cor-det"></i>Aparece somente no print detalhado (o resumido mostra apenas o total das deduções)</span></div>
+        <div class="calc-grid">
+          <div class="calc-field pg-ambos"><label for="pg-renda">Renda bruta tributável anual (R$)</label><input type="number" id="pg-renda" value="370542.67" min="0" step="1000"></div>
+          <div class="calc-field pg-det"><label for="pg-inss">INSS / previdência oficial paga no ano (R$)</label><input type="number" id="pg-inss" value="11857.20" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-saude">Despesas com saúde (R$)</label><input type="number" id="pg-saude" value="0" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-edu">Educação própria (R$)</label><input type="number" id="pg-edu" value="0" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-edu-dep">Educação dos dependentes (R$)</label><input type="number" id="pg-edu-dep" value="0" min="0" step="100"></div>
+          <div class="calc-field pg-det"><label for="pg-ndep">Número de dependentes</label><input type="number" id="pg-ndep" value="0" min="0" step="1"></div>
+          <div class="calc-field pg-ambos"><label for="pg-aporte">Aporte anual em PGBL (R$) — preenchido com 12% da renda</label><input type="number" id="pg-aporte" value="44465.12" min="0" step="1000"></div>
+          <div class="calc-field pg-ambos"><label for="pg-retido">Imposto retido na fonte no ano (R$)</label><input type="number" id="pg-retido" value="87733.74" min="0" step="500"></div>
+        </div>
+        <div class="calc-actions"><button type="button" class="btn btn-primary" id="pg-calcular">Calcular</button> <button type="button" class="btn" id="pg-print" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Print resumido</button> <button type="button" class="btn" id="pg-print-det" style="border-color:var(--ink);color:var(--ink);background:#fff;margin-left:8px;">📷 Print detalhado</button></div>
+        <div class="calc-resultado" id="pg-resultado">
+          <div class="calc-resultado-grid">
+            <div class="calc-stat"><div class="calc-stat-label">Restituição adicional com o PGBL</div><div class="calc-stat-valor destaque" id="pg-economia">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Aporte dedutível (limite de 12%: <span id="pg-limite">—</span>)</div><div class="calc-stat-valor" id="pg-dedutivel">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label" id="pg-imp-sem-rot">Imposto devido sem PGBL</div><div class="calc-stat-valor" id="pg-imp-sem">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Imposto devido com PGBL</div><div class="calc-stat-valor" id="pg-imp-com">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label" id="pg-saldo-sem-rot">Saldo sem PGBL</div><div class="calc-stat-valor" id="pg-saldo-sem">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label" id="pg-saldo-com-rot">Saldo com PGBL</div><div class="calc-stat-valor" id="pg-saldo-com">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Retorno fiscal sobre o aporte dedutível</div><div class="calc-stat-valor" id="pg-retorno">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Restituição adicional máxima (aporte no limite de 12%)</div><div class="calc-stat-valor" id="pg-maximo">—</div></div>
+          </div>
+          <p class="calc-nota">Cálculo pela tabela progressiva anual vigente e pela redução do imposto prevista na Lei nº 15.270/2025 (rendimentos tributáveis até R$ 60.000,00 sem imposto; redução gradual até R$ 88.200,00). A dedução do PGBL exige a declaração completa e é limitada a 12% da renda bruta tributável. Considera apenas rendimentos sujeitos ao ajuste anual; não inclui a tributação mínima de altas rendas, ganhos de capital ou rendimentos de exclusiva fonte. O benefício é diferimento: o resgate e a renda futura do PGBL são tributados sobre o valor total, pela tabela regressiva (de 35% a 10%) ou pela progressiva. Estimativa educacional, que não substitui a apuração oficial nem orientação tributária.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function fBRL(v){ if (typeof v !== 'number' || isNaN(v)) return '—'; return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fPct(v){ return typeof v === 'number' && !isNaN(v) ? v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + '%' : '—'; }
+function fMeses(m){
+  if (m === null || m === undefined || isNaN(m)) return '—';
+  var anos = Math.floor(m / 12), resto = m % 12;
+  var texto = (anos > 0 ? anos + ' ano' + (anos > 1 ? 's' : '') : '') + (anos > 0 && resto > 0 ? ' e ' : '') + (resto > 0 ? resto + (resto > 1 ? ' meses' : ' mês') : '');
+  return texto || '0 meses';
+}
+
+/* Navegação lateral */
+document.querySelectorAll('.calc-side-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.calc-side-btn').forEach(function(b){ b.classList.remove('ativo'); });
+    btn.classList.add('ativo');
+    document.querySelectorAll('.calc-panel').forEach(function(p){ p.classList.remove('ativo'); });
+    var alvo = document.getElementById(btn.dataset.alvo);
+    if (alvo) alvo.classList.add('ativo');
+  });
+});
+
+/* Restituição com PGBL */
+var PG_ULT = null;
+function pgTabela(base){
+  var faixas = [[29145.60, 0, 0], [33919.80, 0.075, 2185.92], [45012.60, 0.15, 4729.92], [55976.16, 0.225, 8105.88], [Infinity, 0.275, 10904.66]];
+  var f = faixas[0];
+  for (var k = 0; k < faixas.length; k++) { if (base <= faixas[k][0]) { f = faixas[k]; break; } }
+  return Math.max(0, base * f[1] - f[2]);
+}
+function pgCenario(renda, ded){
+  var base = Math.max(0, renda - ded), tab = pgTabela(base), red = 0;
+  if (renda <= 60000) red = tab;
+  else if (renda <= 88200) red = Math.min(tab, Math.max(0, 8429.73 - 0.095575 * renda));
+  return { ded: ded, base: base, tab: tab, red: red, devido: Math.max(0, tab - red) };
+}
+function pgCalcular(){
+  function val(id){ return parseFloat(document.getElementById(id).value) || 0; }
+  var renda = val('pg-renda'), inss = val('pg-inss'), saude = val('pg-saude'), nDep = Math.floor(val('pg-ndep')), aporte = val('pg-aporte'), retido = val('pg-retido');
+  var eduP = Math.min(val('pg-edu'), 3561.5), eduD = Math.min(val('pg-edu-dep'), 3561.5 * nDep), dep = nDep * 2275.08;
+  var simp = Math.min(0.2 * renda, 17640);
+  var limite = renda * 0.12, dedutivel = Math.min(aporte, limite);
+  var dedCompleta = inss + saude + eduP + eduD + dep;
+  var S = pgCenario(renda, simp), C = pgCenario(renda, dedCompleta), P = pgCenario(renda, dedCompleta + dedutivel), M = pgCenario(renda, dedCompleta + limite);
+  var base = S.devido < C.devido ? S : C;
+  PG_ULT = { renda: renda, inss: inss, saude: saude, eduP: eduP, eduD: eduD, dep: dep, simp: simp, aporte: aporte, dedutivel: dedutivel, limite: limite, retido: retido, S: S, C: C, P: P, M: M, base: base, baseNome: base === S ? 'simplificada' : 'completa' };
+  var economia = base.devido - P.devido;
+  document.getElementById('pg-economia').textContent = fBRL(economia);
+  document.getElementById('pg-limite').textContent = fBRL(limite);
+  document.getElementById('pg-dedutivel').textContent = fBRL(dedutivel);
+  document.getElementById('pg-imp-sem-rot').textContent = 'Imposto devido sem PGBL (declaração ' + PG_ULT.baseNome + ')';
+  document.getElementById('pg-imp-sem').textContent = fBRL(base.devido);
+  document.getElementById('pg-imp-com').textContent = fBRL(P.devido);
+  function saldo(imp){ var s = retido - imp; return s >= 0 ? { r: 'Restituição', v: s } : { r: 'Imposto a pagar', v: -s }; }
+  var a = saldo(base.devido), b = saldo(P.devido);
+  document.getElementById('pg-saldo-sem-rot').textContent = a.r + ' sem PGBL';
+  document.getElementById('pg-saldo-com-rot').textContent = b.r + ' com PGBL';
+  document.getElementById('pg-saldo-sem').textContent = fBRL(a.v);
+  document.getElementById('pg-saldo-com').textContent = fBRL(b.v);
+  document.getElementById('pg-retorno').textContent = dedutivel > 0 ? fPct(economia / dedutivel * 100) : '—';
+  document.getElementById('pg-maximo').textContent = fBRL(base.devido - M.devido);
+  document.getElementById('pg-resultado').classList.add('ativo');
+}
+document.getElementById('pg-calcular').addEventListener('click', pgCalcular);
+document.getElementById('pg-renda').addEventListener('input', function(){
+  var r = parseFloat(document.getElementById('pg-renda').value) || 0;
+  document.getElementById('pg-aporte').value = Math.round(r * 0.12 * 100) / 100;
+  if (document.getElementById('pg-resultado').classList.contains('ativo')) pgCalcular();
+});
+function pgQuebra(ctx, texto, largura, max){
+  var palavras = String(texto).split(' '), linhas = [], atual = '';
+  palavras.forEach(function(w){
+    var t = atual ? atual + ' ' + w : w;
+    if (atual && ctx.measureText(t).width > largura) { linhas.push(atual); atual = w; } else atual = t;
+  });
+  if (atual) linhas.push(atual);
+  return linhas.slice(0, max);
+}
+function pgDesenharImagem(){
+  if (!PG_ULT) pgCalcular();
+  var W = 1080, M = 56, OURO = '#BC863E', F = 'Inter, Segoe UI, Arial, sans-serif';
+  function val(id){ return parseFloat(document.getElementById(id).value) || 0; }
+  function txt(id){ return document.getElementById(id).textContent; }
+  var retido = val('pg-retido');
+  var cards = [
+    ['Restituição adicional', txt('pg-economia'), 'com o aporte em PGBL', true],
+    ['Retorno fiscal', txt('pg-retorno'), 'sobre o aporte dedutível', false],
+    ['Aporte dedutível', txt('pg-dedutivel'), 'limite de 12%: ' + txt('pg-limite'), false],
+    ['Imposto sem PGBL', txt('pg-imp-sem'), 'devido no ano', false],
+    ['Imposto com PGBL', txt('pg-imp-com'), 'devido no ano', false],
+    ['Restituição máxima', txt('pg-maximo'), 'aporte no limite de 12%', false]
+  ];
+  if (retido > 0) {
+    cards.push([txt('pg-saldo-sem-rot'), txt('pg-saldo-sem'), 'imposto retido: ' + fBRL(retido), false]);
+    cards.push([txt('pg-saldo-com-rot'), txt('pg-saldo-com'), 'imposto retido: ' + fBRL(retido), false]);
+  }
+  var premissas = [
+    ['Renda bruta tributável anual', fBRL(val('pg-renda'))],
+    ['Deduções legais (declaração completa)', fBRL(PG_ULT.C.ded)],
+    ['Aporte anual em PGBL', fBRL(val('pg-aporte'))]
+  ];
+  if (retido > 0) premissas.push(['Imposto retido na fonte', fBRL(retido)]);
+  var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  var nota = 'Estimativa educacional pela tabela progressiva anual e pela redução da Lei nº 15.270/2025. A dedução do PGBL exige a declaração completa e é limitada a 12% da renda bruta tributável. O benefício é o diferimento: o resgate é tributado depois. Não constitui recomendação de investimento.';
+  ctx.font = '400 17px ' + F;
+  var linhasNota = pgQuebra(ctx, nota, W - 2 * M, 4);
+  var linhasCards = Math.ceil(cards.length / 3);
+  var H = 190 + linhasCards * 156 + 14 + 64 + premissas.length * 46 + 24 + 2 + 36 + linhasNota.length * 26 + 40;
+  cv.width = W; cv.height = H;
+  ctx = cv.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF'; ctx.font = '700 44px ' + F; ctx.fillText('Restituição com PGBL', M, 74);
+  ctx.font = '500 24px ' + F; ctx.fillStyle = OURO;
+  ctx.fillText('Renda bruta de ' + fBRL(val('pg-renda')) + ' · aporte de ' + fBRL(val('pg-aporte')), M, 118);
+  var y = 190, esp = 16, larg = (W - 2 * M - esp * 2) / 3;
+  cards.forEach(function(k, i){
+    var x = M + (i % 3) * (larg + esp), yy = y + Math.floor(i / 3) * 156;
+    ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x, yy, larg, 140);
+    ctx.fillStyle = OURO; ctx.fillRect(x, yy, larg, 5);
+    ctx.fillStyle = '#5C5C5C'; ctx.font = '600 17px ' + F; ctx.fillText(k[0], x + 14, yy + 40);
+    var tam = k[3] ? 40 : 34; ctx.font = '700 ' + tam + 'px ' + F;
+    while (tam > 18 && ctx.measureText(k[1]).width > larg - 28) { tam -= 2; ctx.font = '700 ' + tam + 'px ' + F; }
+    ctx.fillStyle = k[3] ? '#16A34A' : '#111111'; ctx.fillText(k[1], x + 14, yy + 88);
+    ctx.fillStyle = '#5C5C5C'; ctx.font = '400 17px ' + F; ctx.fillText(k[2], x + 14, yy + 120);
+  });
+  y += linhasCards * 156 + 14;
+  ctx.fillStyle = OURO; ctx.fillRect(M, y + 14, 7, 28);
+  ctx.fillStyle = '#111111'; ctx.font = '700 26px ' + F; ctx.fillText('Dados informados', M + 20, y + 37);
+  y += 64;
+  premissas.forEach(function(r){
+    ctx.fillStyle = '#111111'; ctx.font = '500 21px ' + F; ctx.fillText(r[0], M, y + 27);
+    ctx.font = '700 21px ' + F; ctx.textAlign = 'right'; ctx.fillText(r[1], W - M, y + 27); ctx.textAlign = 'left';
+    ctx.fillStyle = '#EFEFEF'; ctx.fillRect(M, y + 38, W - 2 * M, 1);
+    y += 46;
+  });
+  y += 24;
+  ctx.fillStyle = '#E2E2E2'; ctx.fillRect(M, y, W - 2 * M, 2);
+  ctx.fillStyle = '#8E8E8E'; ctx.font = '400 17px ' + F;
+  linhasNota.forEach(function(t, q){ ctx.fillText(t, M, y + 36 + q * 26); });
+  return cv;
+}
+function pgNum2(v){
+  v = Math.round(v * 100) / 100;
+  if (v === 0) return '-';
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function pgDesenharDetalhe(){
+  if (!PG_ULT) pgCalcular();
+  var U = PG_ULT, F = 'Inter, Segoe UI, Arial, sans-serif', OURO = '#BC863E';
+  var rotPgbl = Math.abs(U.dedutivel - U.limite) < 0.005 ? 'Completa com 12% em PGBL' : 'Completa com PGBL';
+  var cols = ['Simplificada', 'Completa', rotPgbl];
+  var cen = [U.S, U.C, U.P];
+  function linha(fn){ return cen.map(fn); }
+  var rest = linha(function(c){ return U.retido - c.devido; });
+  // tipo: 'v' valor comum, 'g' valor em dourado, 'b' linha em destaque (negrito)
+  var linhas = [
+    { rot: 'Renda anual', fundo: true, tipo: 'g', val: [U.renda, U.renda, U.renda] },
+    { grupo: 'Deduções', rot: 'INSS', val: [0, U.inss, U.inss] },
+    { rot: 'Saúde', val: [0, U.saude, U.saude] },
+    { rot: 'Educação própria', val: [0, U.eduP, U.eduP] },
+    { rot: 'Educação dependentes', val: [0, U.eduD, U.eduD] },
+    { rot: 'Dependentes', val: [0, U.dep, U.dep] },
+    { rot: 'PGBL', val: [0, 0, U.dedutivel] },
+    { rot: 'Desconto simplificado', val: [U.simp, 0, 0] },
+    { rot: 'Base tributável', fundo: true, tipo: 'g', neg: true, val: linha(function(c){ return c.base; }) },
+    { grupo: 'IR', rot: 'IR pela tabela anual', val: linha(function(c){ return c.tab; }) },
+    { rot: 'Redutor da Lei nº 15.270/2025', val: linha(function(c){ return c.red; }) },
+    { rot: 'IR devido', neg: true, val: linha(function(c){ return c.devido; }) },
+    { rot: 'IR retido na fonte', val: [U.retido, U.retido, U.retido] },
+    { rot: 'Restituição (+) / Imposto a pagar (−)', fundo: true, neg: true, val: rest }
+  ];
+  var W = 1080, M = 40, LH = 42, CG = 120, CI = 340, CV = (W - 2 * M - CG - CI) / 3;
+  var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  ctx.font = '400 15px ' + F;
+  var nota = 'Estimativa educacional pela tabela progressiva anual e pela redução da Lei nº 15.270/2025. A dedução do PGBL exige a declaração completa e é limitada a 12% da renda bruta tributável. A declaração simplificada considera o desconto de 20% da renda, limitado a R$ 17.640,00. Não constitui recomendação de investimento.';
+  var linhasNota = pgQuebra(ctx, nota, W - 2 * M, 4);
+  var topo = 44, cab = 66;
+  var H = M + topo + cab + linhas.length * LH + 26 + linhasNota.length * 24 + 30;
+  cv.width = W; cv.height = H;
+  ctx = cv.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  var x0 = M, y0 = M, LN = '#D4D4D4';
+  ctx.fillStyle = '#000000'; ctx.fillRect(x0, y0, W - 2 * M, topo);
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 21px ' + F; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('Cálculos (ajuste anual)', W / 2, y0 + topo / 2 + 1);
+  var y = y0 + topo;
+  function xc(i){ return x0 + CG + CI + i * CV; }
+  function retang(x, yy, w, hh){ ctx.strokeStyle = LN; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, yy + 0.5, w - 1, hh - 1); }
+  // cabeçalho
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x0, y, W - 2 * M, cab);
+  retang(x0, y, CG + CI, cab);
+  ctx.fillStyle = '#111111'; ctx.font = '700 19px ' + F; ctx.fillText('Declaração', x0 + (CG + CI) / 2, y + cab / 2);
+  cols.forEach(function(c, i){
+    retang(xc(i), y, CV, cab);
+    ctx.fillStyle = '#111111'; ctx.font = '700 18px ' + F;
+    var ls = pgQuebra(ctx, c, CV - 20, 2);
+    ls.forEach(function(t, q){ ctx.fillText(t, xc(i) + CV / 2, y + cab / 2 + (q - (ls.length - 1) / 2) * 23); });
+  });
+  y += cab;
+  // grupos: calcula a altura de cada bloco
+  var grupoDe = {};
+  var atual = null;
+  var emGrupo = [];
+  linhas.forEach(function(l, i){ if (l.grupo) { atual = i; grupoDe[i] = { t: l.grupo, n: 1 }; emGrupo[i] = true; } else if (atual !== null && !l.fundo) { grupoDe[atual].n++; emGrupo[i] = true; } else { atual = null; } });
+  linhas.forEach(function(l, i){
+    var yy = y + i * LH;
+    if (l.fundo) { ctx.fillStyle = '#F6F6F6'; ctx.fillRect(x0, yy, W - 2 * M, LH); }
+    ctx.textBaseline = 'middle';
+    if (grupoDe[i]) {
+      var g = grupoDe[i];
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x0, yy, CG, g.n * LH);
+      retang(x0, yy, CG, g.n * LH);
+      ctx.fillStyle = '#111111'; ctx.font = '700 19px ' + F; ctx.textAlign = 'center';
+      ctx.fillText(g.t, x0 + CG / 2, yy + g.n * LH / 2 + 1);
+    }
+    var temGrupo = emGrupo[i];
+    var larguraRot = temGrupo ? CI : CG + CI, xr = temGrupo ? x0 + CG : x0;
+    retang(xr, yy, larguraRot, LH);
+    var destaque = !!l.fundo || l.rot === 'IR devido';
+    ctx.fillStyle = '#111111'; ctx.font = (destaque ? '700 ' : '400 ') + '18px ' + F; ctx.textAlign = 'left';
+    var rotulo = l.rot, esq = xr + 14;
+    ctx.fillText(rotulo, esq, yy + LH / 2 + 1);
+    l.val.forEach(function(v, c){
+      retang(xc(c), yy, CV, LH);
+      var txt = pgNum2(v);
+      ctx.textAlign = 'right';
+      if (l.tipo === 'g') ctx.fillStyle = OURO;
+      else if (l.rot.indexOf('Restituição') === 0) ctx.fillStyle = v < -0.005 ? '#DC2626' : (v > 0.005 ? '#16A34A' : '#111111');
+      else ctx.fillStyle = '#111111';
+      ctx.font = (destaque ? '700 ' : '400 ') + '18px ' + F;
+      ctx.fillText(txt, xc(c) + CV - 16, yy + LH / 2 + 1);
+    });
+  });
+  y += linhas.length * LH + 26;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#8E8E8E'; ctx.font = '400 15px ' + F;
+  linhasNota.forEach(function(t, q){ ctx.fillText(t, M, y + 16 + q * 24); });
+  return cv;
+}
+function pgCopiar(cv, btn, nomeArquivo){
+  var original = btn.textContent;
+  function fim(msg){ btn.disabled = false; btn.textContent = msg; setTimeout(function(){ btn.textContent = original; }, 2000); }
+  function baixar(blob){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nomeArquivo;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    fim('✅ Imagem baixada');
+  }
+  cv.toBlob(function(blob){
+    if (!blob) { crToast('erro', 'Não foi possível gerar a imagem.'); return; }
+    var cb = navigator.clipboard;
+    if (cb && cb.write && window.ClipboardItem) {
+      cb.write([new ClipboardItem({ 'image/png': blob })]).then(function(){ fim('✅ Copiado!'); }).catch(function(){ baixar(blob); });
+    } else { baixar(blob); }
+  }, 'image/png');
+}
+document.getElementById('pg-print-det').addEventListener('click', function(){
+  pgCalcular();
+  pgCopiar(pgDesenharDetalhe(), document.getElementById('pg-print-det'), 'restituicao-pgbl-detalhado.png');
+});
+document.getElementById('pg-print').addEventListener('click', function(){
+  pgCalcular();
+  pgCopiar(pgDesenharImagem(), document.getElementById('pg-print'), 'restituicao-pgbl.png');
+});
+
+/* 1) Juros Compostos */
+document.getElementById('cj-calcular').addEventListener('click', function(){
+  var inicial = parseFloat(document.getElementById('cj-inicial').value) || 0;
+  var aporte = parseFloat(document.getElementById('cj-aporte').value) || 0;
+  var taxaAnual = parseFloat(document.getElementById('cj-taxa').value) || 0;
+  var n = Math.round((parseFloat(document.getElementById('cj-prazo').value) || 0) * 12);
+  var i = Math.pow(1 + taxaAnual / 100, 1 / 12) - 1;
+  var montanteJuros = i > 0 ? inicial * Math.pow(1 + i, n) : inicial;
+  var montanteAportes = i > 0 ? aporte * ((Math.pow(1 + i, n) - 1) / i) : aporte * n;
+  var final = montanteJuros + montanteAportes;
+  var investido = inicial + aporte * n;
+  document.getElementById('cj-final').textContent = fBRL(final);
+  document.getElementById('cj-investido').textContent = fBRL(investido);
+  document.getElementById('cj-juros').textContent = fBRL(final - investido);
+  document.getElementById('cj-resultado').classList.add('ativo');
+});
+
+/* 2) Primeiro Milhão */
+document.getElementById('pm-modo').addEventListener('change', function(){
+  var modo = this.value;
+  document.getElementById('pm-campo-aporte').hidden = modo !== 'prazo';
+  document.getElementById('pm-campo-prazo').hidden = modo !== 'aporte';
+});
+document.getElementById('pm-calcular').addEventListener('click', function(){
+  var modo = document.getElementById('pm-modo').value;
+  var inicial = parseFloat(document.getElementById('pm-inicial').value) || 0;
+  var taxaAnual = parseFloat(document.getElementById('pm-taxa').value) || 0;
+  var i = Math.pow(1 + taxaAnual / 100, 1 / 12) - 1;
+  var META = 1000000;
+  var grid = document.getElementById('pm-resultado-grid');
+  if (modo === 'prazo') {
+    var aporte = parseFloat(document.getElementById('pm-aporte').value) || 0;
+    var texto;
+    if (inicial >= META) { texto = 'Meta já atingida'; }
+    else if (i <= 0 && aporte <= 0) { texto = 'Não atingível com estes valores'; }
+    else {
+      var saldo = inicial, meses = 0, limite = 1200, atingiu = false;
+      while (meses < limite) { saldo = saldo * (1 + i) + aporte; meses++; if (saldo >= META) { atingiu = true; break; } }
+      texto = atingiu ? fMeses(meses) : 'Mais de 100 anos';
+    }
+    grid.innerHTML = '<div class="calc-stat"><div class="calc-stat-label">Tempo até R$ 1 milhão</div><div class="calc-stat-valor destaque">' + texto + '</div></div>' +
+      '<div class="calc-stat"><div class="calc-stat-label">Total investido nesse período</div><div class="calc-stat-valor" id="pm-investido-out">—</div></div>';
+  } else {
+    var prazoAnos = parseFloat(document.getElementById('pm-prazo').value) || 0;
+    var n = Math.round(prazoAnos * 12);
+    var fvInicial = inicial * Math.pow(1 + i, n);
+    var aporteNecessario = fvInicial >= META ? 0 : (i > 0 ? (META - fvInicial) * i / (Math.pow(1 + i, n) - 1) : (META - inicial) / n);
+    grid.innerHTML = '<div class="calc-stat"><div class="calc-stat-label">Aporte mensal necessário</div><div class="calc-stat-valor destaque">' + fBRL(aporteNecessario) + '</div></div>' +
+      '<div class="calc-stat"><div class="calc-stat-label">Prazo definido</div><div class="calc-stat-valor">' + fMeses(n) + '</div></div>';
+  }
+  document.getElementById('pm-resultado').classList.add('ativo');
+});
+
+/* 3) Juros Simples */
+document.getElementById('js-calcular').addEventListener('click', function(){
+  var capital = parseFloat(document.getElementById('js-inicial').value) || 0;
+  var taxa = parseFloat(document.getElementById('js-taxa').value) || 0;
+  var taxaUnidade = document.getElementById('js-taxa-unidade').value;
+  var periodo = parseFloat(document.getElementById('js-periodo').value) || 0;
+  var periodoUnidade = document.getElementById('js-periodo-unidade').value;
+  var taxaAnual = taxaUnidade === 'mensal' ? taxa * 12 : taxa;
+  var periodoAnos = periodoUnidade === 'meses' ? periodo / 12 : periodo;
+  var juros = capital * (taxaAnual / 100) * periodoAnos;
+  document.getElementById('js-final').textContent = fBRL(capital + juros);
+  document.getElementById('js-juros-total').textContent = fBRL(juros);
+  document.getElementById('js-resultado').classList.add('ativo');
+});
+
+/* 4) Comparador de Renda Fixa */
+document.getElementById('rf-calcular').addEventListener('click', function(){
+  var valor = parseFloat(document.getElementById('rf-valor').value) || 0;
+  var prazoDias = parseFloat(document.getElementById('rf-prazo').value) || 0;
+  var cdiAnual = parseFloat(document.getElementById('rf-cdi').value) || 0;
+  var percCDB = parseFloat(document.getElementById('rf-cdb').value) || 0;
+  var selicAnual = parseFloat(document.getElementById('rf-selic').value) || 0;
+  var preAnual = parseFloat(document.getElementById('rf-pre').value) || 0;
+  var aliquotaIR = prazoDias <= 180 ? 0.225 : prazoDias <= 360 ? 0.20 : prazoDias <= 720 ? 0.175 : 0.15;
+  function retornoComposto(taxaAnualPct){ return Math.pow(1 + taxaAnualPct / 100, prazoDias / 365) - 1; }
+  var opcoes = [
+    { nome: 'CDB (' + percCDB.toLocaleString('pt-BR') + '% do CDI)', taxaAnual: cdiAnual * (percCDB / 100) },
+    { nome: 'Tesouro Selic', taxaAnual: selicAnual },
+    { nome: 'Tesouro Prefixado', taxaAnual: preAnual }
+  ];
+  var linhas = opcoes.map(function(op){
+    var rendBrutoReais = valor * retornoComposto(op.taxaAnual);
+    var rendLiquidoReais = rendBrutoReais * (1 - aliquotaIR);
+    return { nome: op.nome, taxaAnual: op.taxaAnual, valorLiquido: valor + rendLiquidoReais, rendLiquidoReais: rendLiquidoReais };
+  });
+  var melhorIdx = 0;
+  linhas.forEach(function(l, idx){ if (l.valorLiquido > linhas[melhorIdx].valorLiquido) melhorIdx = idx; });
+  document.getElementById('rf-corpo').innerHTML = linhas.map(function(l, idx){
+    return '<tr' + (idx === melhorIdx ? ' class="calc-melhor"' : '') + '><td>' + crEscHtml(l.nome) + (idx === melhorIdx ? ' ★' : '') + '</td><td>' + fPct(l.taxaAnual) + ' a.a.</td><td>' + fPct(aliquotaIR * 100) + '</td><td>' + fBRL(l.valorLiquido) + '</td><td>' + fBRL(l.rendLiquidoReais) + '</td></tr>';
+  }).join('');
+  document.getElementById('rf-resultado').classList.add('ativo');
+});
+
+/* 5) Calculadora de CDB */
+document.getElementById('cdb-calcular').addEventListener('click', function(){
+  var inicial = parseFloat(document.getElementById('cdb-inicial').value) || 0;
+  var mensal = parseFloat(document.getElementById('cdb-mensal').value) || 0;
+  var cdiAnual = parseFloat(document.getElementById('cdb-cdi').value) || 0;
+  var pctCDI = parseFloat(document.getElementById('cdb-pct').value) || 0;
+  var prazoMeses = parseFloat(document.getElementById('cdb-prazo').value) || 0;
+  var taxaAnualEfetiva = cdiAnual * (pctCDI / 100);
+  var i = Math.pow(1 + taxaAnualEfetiva / 100, 1 / 12) - 1;
+  var fv1 = inicial * Math.pow(1 + i, prazoMeses);
+  var fv2 = i > 0 ? mensal * ((Math.pow(1 + i, prazoMeses) - 1) / i) : mensal * prazoMeses;
+  var bruto = fv1 + fv2;
+  var investido = inicial + mensal * prazoMeses;
+  var prazoDias = prazoMeses * 30;
+  var aliquota = prazoDias <= 180 ? 0.225 : prazoDias <= 360 ? 0.20 : prazoDias <= 720 ? 0.175 : 0.15;
+  var liquido = investido + (bruto - investido) * (1 - aliquota);
+  document.getElementById('cdb-bruto').textContent = fBRL(bruto);
+  document.getElementById('cdb-ir').textContent = fPct(aliquota * 100);
+  document.getElementById('cdb-liquido').textContent = fBRL(liquido);
+  document.getElementById('cdb-resultado').classList.add('ativo');
+});
+
+/* 5b) Calculadora de CDB/LCA com Juros Mensais */
+function cmlAtualizarCampos() {
+  var forma = document.getElementById('cml-forma').value;
+  document.getElementById('cml-campo-cdi-taxa').hidden = forma !== 'cdi';
+  document.getElementById('cml-campo-cdi-pct').hidden = forma !== 'cdi';
+  document.getElementById('cml-campo-pre').hidden = forma !== 'pre';
+}
+document.getElementById('cml-forma').addEventListener('change', cmlAtualizarCampos);
+document.getElementById('cml-calcular').addEventListener('click', function(){
+  var tipo = document.getElementById('cml-tipo').value;
+  var isento = tipo === 'lca';
+  var valor = parseFloat(document.getElementById('cml-valor').value) || 0;
+  var forma = document.getElementById('cml-forma').value;
+  var taxaAnual;
+  if (forma === 'cdi') {
+    var cdiAnual = parseFloat(document.getElementById('cml-cdi').value) || 0;
+    var pctCDI = parseFloat(document.getElementById('cml-pct-cdi').value) || 0;
+    taxaAnual = cdiAnual * (pctCDI / 100);
+  } else {
+    taxaAnual = parseFloat(document.getElementById('cml-pre').value) || 0;
+  }
+  var prazoMeses = Math.round(parseFloat(document.getElementById('cml-prazo').value) || 0);
+  var taxaMensal = Math.pow(1 + taxaAnual / 100, 1 / 12) - 1;
+  var rendaBruta = valor * taxaMensal;
+  var totalLiquido = 0, linhas = '';
+  var liquidaInicial = null, liquidaFinal = null;
+  for (var m = 1; m <= prazoMeses; m++) {
+    var dias = m * 30;
+    var aliquota = isento ? 0 : (dias <= 180 ? 0.225 : dias <= 360 ? 0.20 : dias <= 720 ? 0.175 : 0.15);
+    var liquida = rendaBruta * (1 - aliquota);
+    totalLiquido += liquida;
+    if (m === 1) liquidaInicial = liquida;
+    if (dias > 720 || m === prazoMeses) liquidaFinal = liquida;
+    linhas += '<tr><td>' + m + '</td><td>' + dias + '</td><td>' + fPct(aliquota * 100) + '</td><td>' + fBRL(rendaBruta) + '</td><td>' + fBRL(liquida) + '</td></tr>';
+  }
+  document.getElementById('cml-bruta').textContent = fBRL(rendaBruta);
+  document.getElementById('cml-liquida-inicial').textContent = fBRL(liquidaInicial === null ? rendaBruta : liquidaInicial);
+  document.getElementById('cml-liquida-final').textContent = fBRL(liquidaFinal === null ? rendaBruta : liquidaFinal);
+  document.getElementById('cml-total-liquido').textContent = fBRL(totalLiquido);
+  document.getElementById('cml-corpo').innerHTML = linhas;
+  document.getElementById('cml-resultado').classList.add('ativo');
+});
+cmlAtualizarCampos();
+
+/* 6) Poupança x Selic */
+document.getElementById('pxs-calcular').addEventListener('click', function(){
+  var inicial = parseFloat(document.getElementById('pxs-inicial').value) || 0;
+  var mensal = parseFloat(document.getElementById('pxs-mensal').value) || 0;
+  var meses = Math.round((parseFloat(document.getElementById('pxs-periodo').value) || 0) * 12);
+  var selicAnual = parseFloat(document.getElementById('pxs-selic').value) || 0;
+  var iSelic = Math.pow(1 + selicAnual / 100, 1 / 12) - 1;
+  var taxaPoupancaAnual = selicAnual > 8.5 ? (Math.pow(1.005, 12) - 1) * 100 : selicAnual * 0.70;
+  var iPoup = Math.pow(1 + taxaPoupancaAnual / 100, 1 / 12) - 1;
+  function fvComAportes(i){ var f1 = inicial * Math.pow(1 + i, meses); var f2 = i > 0 ? mensal * ((Math.pow(1 + i, meses) - 1) / i) : mensal * meses; return f1 + f2; }
+  var fvPoup = fvComAportes(iPoup);
+  var fvSelicBruto = fvComAportes(iSelic);
+  var investido = inicial + mensal * meses;
+  var prazoDias = meses * 30;
+  var aliquota = prazoDias <= 180 ? 0.225 : prazoDias <= 360 ? 0.20 : prazoDias <= 720 ? 0.175 : 0.15;
+  var fvSelicLiquido = investido + (fvSelicBruto - investido) * (1 - aliquota);
+  document.getElementById('pxs-poupanca').textContent = fBRL(fvPoup);
+  document.getElementById('pxs-selic-liquido').textContent = fBRL(fvSelicLiquido);
+  document.getElementById('pxs-diferenca').textContent = fBRL(fvSelicLiquido - fvPoup);
+  document.getElementById('pxs-resultado').classList.add('ativo');
+});
+
+/* 7) Marcação a Mercado */
+document.getElementById('mm-calcular').addEventListener('click', function(){
+  var dataAplicacao = new Date(document.getElementById('mm-data-aplicacao').value);
+  var dataVencimento = new Date(document.getElementById('mm-data-vencimento').value);
+  var hoje = new Date();
+  var valorInvestido = parseFloat(document.getElementById('mm-valor-investido').value) || 0;
+  var valorAtual = parseFloat(document.getElementById('mm-valor-atual').value) || 0;
+  var taxaContratada = parseFloat(document.getElementById('mm-taxa-contratada').value) || 0;
+  var isento = document.getElementById('mm-isento').value === 'sim';
+  var oportunidade = parseFloat(document.getElementById('mm-oportunidade').value);
+  var MS_DIA = 86400000;
+  var prazoTotalAnos = Math.max((dataVencimento - dataAplicacao) / MS_DIA, 1) / 365;
+  var prazoRestanteAnos = Math.max((dataVencimento - hoje) / MS_DIA, 1) / 365;
+  var diasCorridos = Math.max((hoje - dataAplicacao) / MS_DIA, 1);
+  var vfMantido = valorInvestido * Math.pow(1 + taxaContratada / 100, prazoTotalAnos);
+  var vfMantidoLiquido = isento ? vfMantido : vfMantido - (vfMantido - valorInvestido) * 0.15;
+  var aliquotaHoje = diasCorridos <= 180 ? 0.225 : diasCorridos <= 360 ? 0.20 : diasCorridos <= 720 ? 0.175 : 0.15;
+  var valorVendaLiquido = isento ? valorAtual : valorAtual - (valorAtual - valorInvestido) * aliquotaHoje;
+  var tir = prazoRestanteAnos > 0 && valorVendaLiquido > 0 ? (Math.pow(vfMantidoLiquido / valorVendaLiquido, 1 / prazoRestanteAnos) - 1) * 100 : 0;
+  document.getElementById('mm-venda-liquida').textContent = fBRL(valorVendaLiquido);
+  document.getElementById('mm-tir').textContent = fPct(tir) + ' a.a.';
+  var elComp = document.getElementById('mm-comparacao');
+  if (isNaN(oportunidade)) { elComp.textContent = 'Informe uma taxa para comparar'; }
+  else if (oportunidade >= tir) { elComp.textContent = 'Compensa migrar (' + fPct(oportunidade) + ' ≥ ' + fPct(tir) + ')'; elComp.className = 'calc-stat-valor destaque'; }
+  else { elComp.textContent = 'Não compensa migrar (' + fPct(oportunidade) + ' < ' + fPct(tir) + ')'; elComp.className = 'calc-stat-valor alerta'; }
+  document.getElementById('mm-resultado').classList.add('ativo');
+});
+
+/* 8) Aposentadoria */
+document.getElementById('ap-calcular').addEventListener('click', function(){
+  var idadeAtual = parseFloat(document.getElementById('ap-idade-atual').value) || 0;
+  var idadeAlvo = parseFloat(document.getElementById('ap-idade-alvo').value) || 0;
+  var patrimonioAtual = parseFloat(document.getElementById('ap-patrimonio').value) || 0;
+  var aporteMensal = parseFloat(document.getElementById('ap-aporte').value) || 0;
+  var taxaAnual = parseFloat(document.getElementById('ap-rentabilidade').value) || 0;
+  var gastoMensal = parseFloat(document.getElementById('ap-gasto').value) || 0;
+  var taxaRetirada = parseFloat(document.getElementById('ap-retirada').value) || 0.01;
+  var n = Math.max(0, Math.round((idadeAlvo - idadeAtual) * 12));
+  var i = Math.pow(1 + taxaAnual / 100, 1 / 12) - 1;
+  var projetado = i > 0 ? patrimonioAtual * Math.pow(1 + i, n) + aporteMensal * ((Math.pow(1 + i, n) - 1) / i) : patrimonioAtual + aporteMensal * n;
+  var necessario = (gastoMensal * 12) / (taxaRetirada / 100);
+  var elSituacao = document.getElementById('ap-situacao');
+  if (projetado >= necessario) { elSituacao.textContent = 'Meta atingida'; elSituacao.className = 'calc-stat-valor destaque'; }
+  else { elSituacao.textContent = 'Faltam ' + fBRL(necessario - projetado); elSituacao.className = 'calc-stat-valor alerta'; }
+  document.getElementById('ap-necessario').textContent = fBRL(necessario);
+  document.getElementById('ap-projetado').textContent = fBRL(projetado);
+  document.getElementById('ap-resultado').classList.add('ativo');
+});
+
+/* 9) Calculadora de Renda (Vivendo de Renda) */
+document.getElementById('cr-calcular').addEventListener('click', function(){
+  var inicial = parseFloat(document.getElementById('cr-inicial').value) || 0;
+  var retirada = parseFloat(document.getElementById('cr-retirada').value) || 0;
+  var taxaAnual = parseFloat(document.getElementById('cr-taxa').value) || 0;
+  var meses = Math.round((parseFloat(document.getElementById('cr-tempo').value) || 0) * 12);
+  var i = Math.pow(1 + taxaAnual / 100, 1 / 12) - 1;
+  var saldo = inicial, totalRetirado = 0, esgotouNoMes = null;
+  for (var m = 1; m <= meses; m++) {
+    saldo = saldo * (1 + i);
+    if (saldo <= 0) { esgotouNoMes = m; saldo = 0; break; }
+    saldo -= retirada;
+    totalRetirado += retirada;
+    if (saldo < 0) { esgotouNoMes = m; saldo = 0; }
+  }
+  document.getElementById('cr-total-retirado').textContent = fBRL(totalRetirado);
+  document.getElementById('cr-saldo-final').textContent = fBRL(Math.max(saldo, 0));
+  var elSit = document.getElementById('cr-situacao');
+  if (esgotouNoMes) { elSit.textContent = 'Patrimônio esgotado no mês ' + esgotouNoMes; elSit.className = 'calc-stat-valor alerta'; }
+  else { elSit.textContent = 'Patrimônio preservado no período'; elSit.className = 'calc-stat-valor destaque'; }
+  document.getElementById('cr-resultado').classList.add('ativo');
+});
+
+/* 10) Reserva de Emergência */
+document.getElementById('re-calcular').addEventListener('click', function(){
+  var MULT = { publico: 3, clt: 6, mei: 12 };
+  var tipo = document.getElementById('re-emprego').value;
+  var custoFixo = parseFloat(document.getElementById('re-custo-fixo').value) || 0;
+  var salario = parseFloat(document.getElementById('re-salario').value) || 0;
+  var pct = parseFloat(document.getElementById('re-percentual').value) || 0;
+  var rentMensal = parseFloat(document.getElementById('re-rentabilidade').value) || 0;
+  var meta = custoFixo * MULT[tipo];
+  var aporteMensal = salario * (pct / 100);
+  var i = rentMensal / 100;
+  var saldo = 0, meses = 0, limite = 600;
+  while (saldo < meta && meses < limite && aporteMensal > 0) { saldo = saldo * (1 + i) + aporteMensal; meses++; }
+  document.getElementById('re-meta').textContent = fBRL(meta);
+  document.getElementById('re-aporte').textContent = fBRL(aporteMensal);
+  document.getElementById('re-tempo').textContent = aporteMensal > 0 ? fMeses(meses) : 'Informe um aporte mensal';
+  document.getElementById('re-resultado').classList.add('ativo');
+});
+
+/* 11) À Vista ou Parcelado */
+document.getElementById('vp-onde').addEventListener('change', function(){
+  document.getElementById('vp-campo-custom').hidden = this.value !== 'custom';
+});
+document.getElementById('vp-calcular').addEventListener('click', function(){
+  var valorCompra = parseFloat(document.getElementById('vp-valor').value) || 0;
+  var desconto = parseFloat(document.getElementById('vp-desconto').value) || 0;
+  var entrada = parseFloat(document.getElementById('vp-entrada').value) || 0;
+  var nParcelas = parseFloat(document.getElementById('vp-parcelas').value) || 1;
+  var ondeSel = document.getElementById('vp-onde').value;
+  var taxaMensal = ondeSel === 'custom' ? (parseFloat(document.getElementById('vp-taxa-custom').value) || 0) : parseFloat(ondeSel);
+  var valorVista = valorCompra * (1 - desconto / 100);
+  var parcela = (valorCompra - entrada) / nParcelas;
+  var i = taxaMensal / 100;
+  var vpParcelado = entrada + (i > 0 ? parcela * (1 - Math.pow(1 + i, -nParcelas)) / i : parcela * nParcelas);
+  document.getElementById('vp-vista').textContent = fBRL(valorVista);
+  document.getElementById('vp-parcela').textContent = fBRL(parcela);
+  document.getElementById('vp-presente').textContent = fBRL(vpParcelado);
+  var elMelhor = document.getElementById('vp-melhor');
+  if (vpParcelado < valorVista) { elMelhor.textContent = 'Parcelar (economia de ' + fBRL(valorVista - vpParcelado) + ')'; }
+  else { elMelhor.textContent = 'Pagar à vista (economia de ' + fBRL(vpParcelado - valorVista) + ')'; }
+  document.getElementById('vp-resultado').classList.add('ativo');
+});
+
+/* 12) Pix Parcelado */
+document.getElementById('pp-calcular').addEventListener('click', function(){
+  var valor = parseFloat(document.getElementById('pp-valor').value) || 0;
+  var nParcelas = Math.round(parseFloat(document.getElementById('pp-parcelas').value) || 1);
+  var taxaMensal = parseFloat(document.getElementById('pp-taxa').value) || 0;
+  var i = taxaMensal / 100;
+  var parcela = i > 0 ? valor * (i * Math.pow(1 + i, nParcelas)) / (Math.pow(1 + i, nParcelas) - 1) : valor / nParcelas;
+  var saldo = valor, totalJuros = 0, linhas = '';
+  for (var m = 1; m <= nParcelas; m++) {
+    var juros = saldo * i;
+    var amort = parcela - juros;
+    saldo -= amort;
+    if (saldo < 0.01) saldo = 0;
+    totalJuros += juros;
+    linhas += '<tr><td>' + m + '</td><td>' + fBRL(parcela) + '</td><td>' + fBRL(juros) + '</td><td>' + fBRL(amort) + '</td><td>' + fBRL(saldo) + '</td></tr>';
+  }
+  document.getElementById('pp-parcela').textContent = fBRL(parcela);
+  document.getElementById('pp-total').textContent = fBRL(parcela * nParcelas);
+  document.getElementById('pp-juros-total').textContent = fBRL(totalJuros);
+  document.getElementById('pp-corpo').innerHTML = linhas;
+  document.getElementById('pp-resultado').classList.add('ativo');
+});
+
+/* 13) Amortização SAC / Price */
+document.getElementById('am-calcular').addEventListener('click', function(){
+  var valor = parseFloat(document.getElementById('am-valor').value) || 0;
+  var sistema = document.getElementById('am-sistema').value;
+  var taxa = parseFloat(document.getElementById('am-taxa').value) || 0;
+  var taxaUnidade = document.getElementById('am-taxa-unidade').value;
+  var nParcelas = Math.round(parseFloat(document.getElementById('am-parcelas').value) || 1);
+  var i = taxaUnidade === 'anual' ? Math.pow(1 + taxa / 100, 1 / 12) - 1 : taxa / 100;
+  var primeira, ultima, totalPago, totalJuros;
+  if (sistema === 'price') {
+    var parcela = i > 0 ? valor * (i * Math.pow(1 + i, nParcelas)) / (Math.pow(1 + i, nParcelas) - 1) : valor / nParcelas;
+    var saldo = valor; totalJuros = 0;
+    for (var m = 1; m <= nParcelas; m++) { var juros = saldo * i; saldo -= (parcela - juros); totalJuros += juros; }
+    primeira = parcela; ultima = parcela; totalPago = parcela * nParcelas;
+  } else {
+    var amortConst = valor / nParcelas; var saldo2 = valor; totalJuros = 0; primeira = null; ultima = null;
+    for (var m2 = 1; m2 <= nParcelas; m2++) {
+      var juros2 = saldo2 * i;
+      var parcela2 = amortConst + juros2;
+      if (m2 === 1) primeira = parcela2;
+      ultima = parcela2;
+      saldo2 -= amortConst;
+      totalJuros += juros2;
+    }
+    totalPago = amortConst * nParcelas + totalJuros;
+  }
+  document.getElementById('am-primeira').textContent = fBRL(primeira);
+  document.getElementById('am-ultima').textContent = fBRL(ultima);
+  document.getElementById('am-total').textContent = fBRL(totalPago);
+  document.getElementById('am-juros-total').textContent = fBRL(totalJuros);
+  document.getElementById('am-resultado').classList.add('ativo');
+});
+
+/* 14) Aluguel x Financiamento */
+document.getElementById('af-calcular').addEventListener('click', function(){
+  var valorImovel = parseFloat(document.getElementById('af-valor-imovel').value) || 0;
+  var entrada = parseFloat(document.getElementById('af-entrada').value) || 0;
+  var custos = parseFloat(document.getElementById('af-custos').value) || 0;
+  var prazoAnos = parseFloat(document.getElementById('af-prazo').value) || 1;
+  var taxaAnual = parseFloat(document.getElementById('af-taxa').value) || 0;
+  var sistema = document.getElementById('af-sistema').value;
+  var aluguelMensal = parseFloat(document.getElementById('af-aluguel').value) || 0;
+  var rentAnual = parseFloat(document.getElementById('af-rentabilidade').value) || 0;
+  var n = Math.round(prazoAnos * 12);
+  var iFin = Math.pow(1 + taxaAnual / 100, 1 / 12) - 1;
+  var principal = valorImovel - entrada;
+  var parcelas = [];
+  if (sistema === 'price') {
+    var parcelaFixa = iFin > 0 ? principal * (iFin * Math.pow(1 + iFin, n)) / (Math.pow(1 + iFin, n) - 1) : principal / n;
+    for (var m = 0; m < n; m++) parcelas.push(parcelaFixa);
+  } else {
+    var amortConst = principal / n, saldo = principal;
+    for (var m2 = 0; m2 < n; m2++) { var juros = saldo * iFin; parcelas.push(amortConst + juros); saldo -= amortConst; }
+  }
+  var totalPagoFinanciando = entrada + custos + parcelas.reduce(function(a, b){ return a + b; }, 0);
+  var iInvest = Math.pow(1 + rentAnual / 100, 1 / 12) - 1;
+  var patrimonioAlugando = entrada + custos;
+  parcelas.forEach(function(p){ patrimonioAlugando = patrimonioAlugando * (1 + iInvest) + (p - aluguelMensal); });
+  document.getElementById('af-parcela').textContent = fBRL(parcelas[0]);
+  document.getElementById('af-total-financiar').textContent = fBRL(totalPagoFinanciando);
+  document.getElementById('af-patrimonio-alugar').textContent = fBRL(patrimonioAlugando);
+  var elConcl = document.getElementById('af-conclusao');
+  if (patrimonioAlugando > valorImovel) { elConcl.textContent = 'Alugar e investir tende a compensar mais'; }
+  else { elConcl.textContent = 'Financiar tende a compensar mais'; }
+  document.getElementById('af-resultado').classList.add('ativo');
+});
+
+/* Imóveis x Renda Fixa */
+document.getElementById('imv-calcular').addEventListener('click', function(){
+  var valorCompra = parseFloat(document.getElementById('imv-valor-compra').value) || 0;
+  var n = parseFloat(document.getElementById('imv-prazo').value) || 1;
+  var valorizacaoPct = parseFloat(document.getElementById('imv-valorizacao').value) || 0;
+  var aluguelPct = parseFloat(document.getElementById('imv-aluguel').value) || 0;
+  var corretagemPct = parseFloat(document.getElementById('imv-corretagem').value) || 0;
+  var impostoPct = parseFloat(document.getElementById('imv-imposto').value) || 0;
+  var ipcaAnual = parseFloat(document.getElementById('imv-ipca').value) || 0;
+  var rfTaxaAnual = parseFloat(document.getElementById('imv-rf-taxa').value) || 0;
+
+  var valorVenda = valorCompra * (1 + valorizacaoPct / 100);
+  var lucroBruto = valorVenda - valorCompra;
+  var corretagemValor = valorVenda * (corretagemPct / 100);
+  var baseImposto = Math.max(0, lucroBruto - corretagemValor);
+  var impostoValor = baseImposto * (impostoPct / 100);
+  var valorVendaLiquido = valorVenda - corretagemValor - impostoValor;
+  var totalAlugueis = valorCompra * (aluguelPct / 100) * 12 * n;
+  var finalImovel = valorVendaLiquido + totalAlugueis;
+  var retornoTotalNominalImovel = valorCompra > 0 ? (finalImovel / valorCompra) - 1 : 0;
+  var retornoAnualNominalImovel = Math.pow(1 + retornoTotalNominalImovel, 1 / n) - 1;
+  var retornoRealImovel = ((1 + retornoAnualNominalImovel) / (1 + ipcaAnual / 100)) - 1;
+
+  var finalRF = valorCompra * Math.pow(1 + rfTaxaAnual / 100, n);
+  var retornoRealRF = ((1 + rfTaxaAnual / 100) / (1 + ipcaAnual / 100)) - 1;
+
+  document.getElementById('imv-real-imovel').textContent = fPct(retornoRealImovel * 100);
+  document.getElementById('imv-real-rf').textContent = fPct(retornoRealRF * 100);
+  document.getElementById('imv-final-imovel').textContent = fBRL(finalImovel);
+  document.getElementById('imv-final-rf').textContent = fBRL(finalRF);
+  var elConclImv = document.getElementById('imv-conclusao');
+  if (retornoRealRF > retornoRealImovel) { elConclImv.textContent = 'Renda fixa venceu em termos reais'; }
+  else { elConclImv.textContent = 'Imóvel venceu em termos reais'; }
+  document.getElementById('imv-resultado').classList.add('ativo');
+});
+
+/* 17) Simulador de Dividendos */
+function divCalcularSerie(aporteInicial, aporteMensal, jurosMes, nMeses) {
+  var semReinvestir = [], comReinvestir = [];
+  var saldoSem = 0, saldoCom = 0, somaSem = 0, somaCom = 0;
+  for (var m = 1; m <= nMeses; m++) {
+    var aporte = m === 1 ? (aporteInicial + aporteMensal) : aporteMensal;
+    saldoSem = saldoSem + aporte;
+    var dividendoSem = jurosMes * saldoSem;
+    somaSem += dividendoSem;
+    semReinvestir.push({ mes: m, saldo: saldoSem, dividendo: dividendoSem });
+
+    var aporteEsaldo = m === 1 ? (aporteInicial + aporteMensal) : (saldoCom + aporteMensal);
+    var dividendoCom = jurosMes * aporteEsaldo;
+    saldoCom = aporteEsaldo + dividendoCom;
+    somaCom += dividendoCom;
+    comReinvestir.push({ mes: m, saldo: saldoCom, dividendo: dividendoCom });
+  }
+  return { semReinvestir: semReinvestir, comReinvestir: comReinvestir, somaSem: somaSem, somaCom: somaCom };
+}
+function divRenderizarTabela(containerId, periodos, semReinvestir, comReinvestir, chave) {
+  var thead = '<th>Período</th><th>Sem reinvestir</th><th>Reinvestindo</th>';
+  var corpo = periodos.map(function (p) {
+    var linhaSem = semReinvestir[p.meses - 1], linhaCom = comReinvestir[p.meses - 1];
+    return '<tr><td>' + p.rotulo + '</td><td>' + fBRL(linhaSem[chave]) + '</td><td>' + fBRL(linhaCom[chave]) + '</td></tr>';
+  }).join('');
+  document.getElementById(containerId).innerHTML = '<table class="calc-tabela"><thead><tr>' + thead + '</tr></thead><tbody>' + corpo + '</tbody></table>';
+}
+document.getElementById('div-calcular').addEventListener('click', function () {
+  var aporteInicial = parseFloat(document.getElementById('div-aporte-inicial').value) || 0;
+  var aporteMensal = parseFloat(document.getElementById('div-aporte-mensal').value) || 0;
+  var jurosMes = (parseFloat(document.getElementById('div-juros-mes').value) || 0) / 100;
+  var r = divCalcularSerie(aporteInicial, aporteMensal, jurosMes, 360);
+  document.getElementById('div-total-sem').textContent = fBRL(r.somaSem);
+  document.getElementById('div-total-com').textContent = fBRL(r.somaCom);
+  var periodos = [
+    { meses: 12, rotulo: '12 meses / 1 ano' },
+    { meses: 24, rotulo: '24 meses / 2 anos' },
+    { meses: 36, rotulo: '36 meses / 3 anos' },
+    { meses: 48, rotulo: '48 meses / 4 anos' },
+    { meses: 120, rotulo: '120 meses / 10 anos' },
+    { meses: 360, rotulo: '360 meses / 30 anos' }
+  ];
+  divRenderizarTabela('div-tabela-saldo', periodos, r.semReinvestir, r.comReinvestir, 'saldo');
+  divRenderizarTabela('div-tabela-dividendos', periodos, r.semReinvestir, r.comReinvestir, 'dividendo');
+  document.getElementById('div-resultado').classList.add('ativo');
+});
+</script>
+</body>
+</html>
