@@ -62,6 +62,34 @@ a{color:inherit;}
   .nav-busca-item:hover,.nav-busca-item.sel{background:var(--orange-light);}
   .nav-busca-vazio{font-size:13px;color:var(--ink-soft);padding:10px 12px;}
   body.conta-cliente #nav-busca{display:none !important;}
+  /* Fase 3 (proposta 1 aprovada): busca rapida Ctrl+K — clientes + ferramentas */
+  .crk-hint{display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:7px 8px 7px 14px;background:#fff;cursor:pointer;transition:color .18s,border-color .18s;margin-right:2px;vertical-align:middle;}
+  .crk-hint:hover{color:var(--ink);border-color:#C9C9C9;}
+  .crk-hint kbd{font-family:inherit;font-size:11px;font-weight:700;background:var(--bg-soft);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:var(--ink);white-space:nowrap;}
+  @media(max-width:1100px){.crk-hint{display:none;}}
+  .crk-overlay{position:fixed;inset:0;z-index:300;background:rgba(17,17,17,.45);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:12vh 18px 18px;}
+  .crk-overlay[hidden]{display:none !important;}
+  .crk-palette{width:100%;max-width:560px;background:#fff;border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden;animation:crPopIn .18s ease;font-family:'Poppins','Segoe UI',Arial,sans-serif;}
+  .crk-input-row{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line);}
+  .crk-input-row svg{flex-shrink:0;color:var(--ink-soft);}
+  .crk-input{flex:1;border:none;outline:none;font-family:inherit;font-size:16px;color:var(--ink);background:transparent;min-width:0;min-height:32px;}
+  .crk-input::placeholder{color:#9A9A9A;}
+  .crk-esc{font-family:inherit;font-size:11.5px;font-weight:700;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:var(--ink-soft);white-space:nowrap;}
+  .crk-resultados{max-height:min(52vh,460px);overflow:auto;}
+  .crk-grupo{padding:10px 10px 4px;}
+  .crk-grupo h4{margin:0;padding:6px 12px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
+  .crk-item{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:none;cursor:pointer;font-family:inherit;padding:11px 12px;border-radius:12px;font-size:14px;color:var(--ink);min-height:44px;}
+  .crk-item small{display:block;font-size:12px;color:var(--ink-soft);margin-top:1px;}
+  .crk-item .crk-avatar{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:var(--orange-light);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink);}
+  .crk-item .crk-tool-ic{flex-shrink:0;width:34px;height:34px;border-radius:10px;background:var(--bg-soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink-soft);}
+  .crk-item .crk-enter{margin-left:auto;font-size:11px;color:var(--ink-soft);opacity:0;white-space:nowrap;}
+  .crk-item.sel{background:var(--orange-light);}
+  .crk-item.sel .crk-enter{opacity:1;}
+  .crk-item mark{background:#F3E2C7;color:inherit;border-radius:3px;padding:0 1px;}
+  .crk-vazio{padding:22px;text-align:center;font-size:13.5px;color:var(--ink-soft);line-height:1.55;}
+  .crk-foot{display:flex;gap:18px;flex-wrap:wrap;padding:13px 20px;border-top:1px solid var(--line);background:var(--bg-soft);font-size:12px;color:var(--ink-soft);}
+  .crk-foot kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--ink);}
+  @media (prefers-reduced-motion:reduce){.crk-palette{animation:none;}}
   /* Garante que o atributo HTML 'hidden' sempre vença qualquer display definido em classes CSS */
   [hidden] { display: none !important; }
   .auth-logado{display:flex;align-items:center;gap:12px;position:relative;}
@@ -312,6 +340,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       </div>
     </nav>
     <div class="nav-busca" id="nav-busca">
+      <button type="button" class="crk-hint" id="crk-hint" aria-label="Busca rápida de cliente ou ferramenta (Ctrl+K)" aria-keyshortcuts="Control+K" title="Busca rápida de cliente ou ferramenta"><span>Buscar cliente ou ferramenta</span><kbd>Ctrl K</kbd></button>
       <button type="button" class="nav-busca-btn" id="nav-busca-btn" aria-label="Pesquisar no site" aria-expanded="false" title="Pesquisar no site">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
       </button>
@@ -339,6 +368,23 @@ h2{font-size:32px;letter-spacing:-.02em;}
     </div>
   </div>
 </header>
+
+<!-- Fase 3 (proposta 1 aprovada): busca rapida Ctrl+K — clientes + ferramentas -->
+<div class="crk-overlay" id="crk-overlay" hidden>
+  <div class="crk-palette" role="dialog" aria-modal="true" aria-label="Busca rápida de cliente ou ferramenta">
+    <div class="crk-input-row">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" class="crk-input" id="crk-input" placeholder="Buscar cliente, ferramenta…" autocomplete="off" aria-label="Buscar cliente ou ferramenta" role="combobox" aria-expanded="true" aria-controls="crk-resultados">
+      <span class="crk-esc" aria-hidden="true">Esc</span>
+    </div>
+    <div class="crk-resultados" id="crk-resultados" role="listbox" aria-label="Resultados da busca rápida"></div>
+    <div class="crk-foot" aria-hidden="true">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span>
+      <span><kbd>Enter</kbd> abrir</span>
+      <span><kbd>Esc</kbd> fechar</span>
+    </div>
+  </div>
+</div>
 
 <main>
 
@@ -1155,7 +1201,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     try {
       var agora = Date.now(), carimbos = {};
       try { carimbos = JSON.parse(localStorage.getItem('cr_cache_carimbos') || '{}') || {}; } catch (e) {}
-      var sensivel = /^(cons_(tesouro|cupons|sucessao|pendentes|ultimo_cliente)|cr_opcoes_(carteira|perfis|carteiras_salvas|acoes)|fi_whatsapp_envios)/;
+      var sensivel = /^(cons_(tesouro|cupons|sucessao|pendentes|ultimo_cliente)|cr_opcoes_(carteira|perfis|carteiras_salvas|acoes)|cr_ctrlk_recentes|fi_whatsapp_envios)/;
       var mudou = false;
       var chaves = [];
       for (var i = 0; i < localStorage.length; i++) chaves.push(localStorage.key(i));
@@ -19629,9 +19675,15 @@ function gerarResumoDe(id, nome) {
   });
 }
 function retomarUltimoCliente() {
-  if (!ehMaster || LOTE) return;
-  var id = '';
-  try { id = localStorage.getItem('cons_ultimo_cliente') || ''; } catch (e) {}
+  if (LOTE) return;
+  // Fase 3 (Ctrl+K): abertura explicita de um cliente pela busca rapida vale
+  // tambem para usuario comum (o cliente precisa estar na lista dele, ja
+  // filtrada por RLS). O sinal e de uso unico: consumido aqui.
+  var idExplicito = '';
+  try { idExplicito = localStorage.getItem('cr_abrir_cliente') || ''; if (idExplicito) localStorage.removeItem('cr_abrir_cliente'); } catch (e) {}
+  if (!ehMaster && !idExplicito) return;
+  var id = idExplicito;
+  if (!id) { try { id = localStorage.getItem('cons_ultimo_cliente') || ''; } catch (e) {} }
   var c = CLIENTES.filter(function (x) { return x.id === id; })[0];
   if (!c || CLI.id || D) return;
   CLI = { id: c.id, nome: c.nome };
@@ -33428,6 +33480,8 @@ if (btnExportarExcelPesquisa) {
       });
       return itens;
     }
+    // Fase 3: a busca rapida Ctrl+K reaproveita este mesmo indice de ferramentas.
+    window.__crIndiceFerramentas = indice;
     var atual = [], sel = 0;
     function desenhar() {
       var q = norm(campo.value).trim();
@@ -33462,6 +33516,252 @@ if (btnExportarExcelPesquisa) {
     lista.addEventListener('click', function(ev) { var b = ev.target.closest ? ev.target.closest('.nav-busca-item') : null; if (b) ir(Number(b.getAttribute('data-k'))); });
     caixa.addEventListener('click', function(ev) { ev.stopPropagation(); });
     document.addEventListener('click', function() { if (!caixa.hidden) fechar(); });
+  })();
+
+
+  // Fase 3 (proposta 1 aprovada pelo Brunno): busca rapida Ctrl+K com
+  // clientes + ferramentas, no visual da previa aprovada. Clientes vem da
+  // sessao atual (RLS: so os do proprio usuario; conta de cliente nao abre
+  // a busca, como ja acontece com a lupa). Ferramentas reaproveitam o indice
+  // da lupa e acionam os mesmos botoes do menu — nenhuma logica duplicada.
+  // Nenhum dominio novo: so o Supabase ja usado pelo site.
+  (function() {
+    var overlay = document.getElementById('crk-overlay');
+    var campo = document.getElementById('crk-input');
+    var caixa = document.getElementById('crk-resultados');
+    var hint = document.getElementById('crk-hint');
+    if (!overlay || !campo || !caixa) return;
+
+    var LIMITE_CLIENTES = 8, LIMITE_FERRAMENTAS = 6, LIMITE_RECENTES = 5;
+    var itens = [], sel = 0, focoAnterior = null, timer = null;
+    var cacheClientes = { uid: null, quando: 0, lista: null, carregando: false, erro: false };
+
+    function norm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    // O cadastro guarda a conta no proprio nome, no formato "conta | Nome".
+    function separarConta(nome) {
+      var partes = String(nome || '').split('|');
+      if (partes.length < 2) return { conta: '', nome: String(nome || '').trim() };
+      return { conta: partes[0].trim(), nome: partes.slice(1).join('|').trim() };
+    }
+    function iniciais(nome) {
+      var p = String(nome || '').replace(/[0-9]/g, '').trim().split(/\s+/).filter(Boolean);
+      return (((p[0] || '')[0] || '') + ((p[1] || '')[0] || '')).toUpperCase() || '?';
+    }
+    // Destaque do termo sem acento/caixa, escapando o HTML antes.
+    function destacar(texto, termo) {
+      var t = String(texto || ''), q = norm(termo).trim();
+      if (!q) return crEscHtml(t);
+      var mapa = [], normT = '';
+      for (var i = 0; i < t.length; i++) {
+        var c = norm(t[i]);
+        for (var j = 0; j < c.length; j++) { normT += c[j]; mapa.push(i); }
+      }
+      var pos = normT.indexOf(q.split(/\s+/)[0]);
+      if (pos === -1) return crEscHtml(t);
+      var ini = mapa[pos], fim = mapa[pos + q.split(/\s+/)[0].length - 1] + 1;
+      return crEscHtml(t.slice(0, ini)) + '<mark>' + crEscHtml(t.slice(ini, fim)) + '</mark>' + crEscHtml(t.slice(fim));
+    }
+    function ehContaCliente() { return document.body.classList.contains('conta-cliente'); }
+
+    function carregarClientes() {
+      if (!supabaseClient || !sessaoAtual) return Promise.resolve([]);
+      var uid = sessaoAtual.user.id;
+      if (cacheClientes.uid === uid && cacheClientes.lista && Date.now() - cacheClientes.quando < 60000) {
+        return Promise.resolve(cacheClientes.lista);
+      }
+      if (cacheClientes.carregando) return Promise.resolve(cacheClientes.lista || []);
+      cacheClientes.carregando = true; cacheClientes.erro = false;
+      return supabaseClient.from('clientes').select('id,nome,curva_relacionamento')
+        .eq('user_id', uid).order('nome', { ascending: true }).limit(1000)
+        .then(function(r) {
+          cacheClientes.carregando = false;
+          if (r.error) { cacheClientes.erro = true; return cacheClientes.lista || []; }
+          cacheClientes = { uid: uid, quando: Date.now(), lista: r.data || [], carregando: false, erro: false };
+          return cacheClientes.lista;
+        })
+        .catch(function() { cacheClientes.carregando = false; cacheClientes.erro = true; return cacheClientes.lista || []; });
+    }
+
+    function ferramentas() {
+      var lista = (typeof window.__crIndiceFerramentas === 'function') ? window.__crIndiceFerramentas().slice() : [];
+      if (sessaoAtual && !ehContaCliente()) {
+        var mc = document.getElementById('dd-meus-clientes');
+        if (mc) lista.unshift({ t: 'Meus Clientes', g: 'Área do assessor', n: norm('Meus Clientes clientes cadastro'), el: mc });
+        var gu = document.getElementById('dd-gerenciar-usuarios');
+        if (isMasterAtual && gu && !gu.hidden) lista.push({ t: 'Gerenciar usuários', g: 'Área do assessor', n: norm('Gerenciar usuários master'), el: gu });
+      }
+      return lista;
+    }
+    function lerRecentes() {
+      try {
+        var r = JSON.parse(localStorage.getItem('cr_ctrlk_recentes') || '[]');
+        return Array.isArray(r) ? r.filter(function(x) { return x && x.id && x.nome; }).slice(0, LIMITE_RECENTES) : [];
+      } catch (e) { return []; }
+    }
+    function gravarRecente(cliente) {
+      try {
+        var r = lerRecentes().filter(function(x) { return x.id !== cliente.id; });
+        r.unshift({ id: cliente.id, nome: cliente.nome });
+        localStorage.setItem('cr_ctrlk_recentes', JSON.stringify(r.slice(0, LIMITE_RECENTES)));
+      } catch (e) {}
+    }
+
+    function itemClienteHtml(c, termo, k) {
+      var sep = separarConta(c.nome);
+      var detalhe = (sep.conta ? 'Conta ' + sep.conta : 'Cliente') +
+        (c.curva_relacionamento ? ' · Curva ' + c.curva_relacionamento : '');
+      return '<button type="button" class="crk-item' + (k === sel ? ' sel' : '') + '" id="crk-item-' + k +
+        '" data-k="' + k + '" role="option" aria-selected="' + (k === sel) + '">' +
+        '<span class="crk-avatar" aria-hidden="true">' + crEscHtml(iniciais(sep.nome)) + '</span>' +
+        '<span>' + destacar(sep.nome, termo) + '<small>' + destacar(detalhe, termo) + '</small></span>' +
+        '<span class="crk-enter" aria-hidden="true">Enter ↵</span></button>';
+    }
+    function itemFerramentaHtml(f, termo, k) {
+      return '<button type="button" class="crk-item' + (k === sel ? ' sel' : '') + '" id="crk-item-' + k +
+        '" data-k="' + k + '" role="option" aria-selected="' + (k === sel) + '">' +
+        '<span class="crk-tool-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>' +
+        '<span>' + destacar(f.t, termo) + '<small>' + crEscHtml(f.g) + '</small></span>' +
+        '<span class="crk-enter" aria-hidden="true">Enter ↵</span></button>';
+    }
+
+    function desenhar() {
+      var termo = campo.value.trim(), q = norm(termo);
+      var partes = q ? q.split(/\s+/) : [];
+      itens = [];
+      var html = '';
+
+      if (!q) {
+        if (sessaoAtual) {
+          var recentes = lerRecentes();
+          var conhecidos = cacheClientes.lista;
+          if (conhecidos) {
+            var ids = {};
+            conhecidos.forEach(function(c) { ids[c.id] = c; });
+            recentes = recentes.filter(function(r) { return ids[r.id]; })
+              .map(function(r) { return ids[r.id]; });
+          }
+          if (recentes.length) {
+            html += '<div class="crk-grupo"><h4>Clientes recentes</h4>' + recentes.map(function(c) {
+              var k = itens.length; itens.push({ tipo: 'cliente', cliente: c });
+              return itemClienteHtml(c, '', k);
+            }).join('') + '</div>';
+          }
+        }
+        var ferr = ferramentas().slice(0, LIMITE_FERRAMENTAS);
+        if (ferr.length) {
+          html += '<div class="crk-grupo"><h4>Ferramentas</h4>' + ferr.map(function(f) {
+            var k = itens.length; itens.push({ tipo: 'ferramenta', ferramenta: f });
+            return itemFerramentaHtml(f, '', k);
+          }).join('') + '</div>';
+        }
+        if (!sessaoAtual) html += '<div class="crk-vazio">Entre com a sua conta para buscar também os seus clientes.</div>';
+      } else {
+        if (sessaoAtual) {
+          var clientes = (cacheClientes.lista || []).filter(function(c) {
+            var alvo = norm(c.nome);
+            return partes.every(function(p) { return alvo.indexOf(p) !== -1; });
+          }).sort(function(a, b) {
+            var na = norm(separarConta(a.nome).nome), nb = norm(separarConta(b.nome).nome);
+            return (na.indexOf(partes[0]) === 0 ? 0 : 1) - (nb.indexOf(partes[0]) === 0 ? 0 : 1);
+          }).slice(0, LIMITE_CLIENTES);
+          if (clientes.length) {
+            html += '<div class="crk-grupo"><h4>Clientes</h4>' + clientes.map(function(c) {
+              var k = itens.length; itens.push({ tipo: 'cliente', cliente: c });
+              return itemClienteHtml(c, termo, k);
+            }).join('') + '</div>';
+          } else if (cacheClientes.carregando) {
+            html += '<div class="crk-vazio">Buscando clientes…</div>';
+          } else if (cacheClientes.erro) {
+            html += '<div class="crk-vazio">Não foi possível carregar os clientes agora. As ferramentas abaixo continuam disponíveis.</div>';
+          }
+        }
+        var ferr2 = ferramentas().filter(function(f) {
+          return partes.every(function(p) { return f.n.indexOf(p) !== -1; });
+        }).slice(0, LIMITE_FERRAMENTAS);
+        if (ferr2.length) {
+          html += '<div class="crk-grupo"><h4>Ferramentas</h4>' + ferr2.map(function(f) {
+            var k = itens.length; itens.push({ tipo: 'ferramenta', ferramenta: f });
+            return itemFerramentaHtml(f, termo, k);
+          }).join('') + '</div>';
+        }
+        if (!itens.length && !cacheClientes.carregando) {
+          html += '<div class="crk-vazio">Nada encontrado para “' + crEscHtml(termo) + '”.<br>Tente outro nome, o número da conta ou uma ferramenta.' +
+            (sessaoAtual ? '' : '<br>Entre com a sua conta para buscar também os seus clientes.') + '</div>';
+        }
+      }
+      if (sel >= itens.length) sel = Math.max(0, itens.length - 1);
+      caixa.innerHTML = html;
+      marcar();
+    }
+    function marcar() {
+      caixa.querySelectorAll('.crk-item').forEach(function(b, k) {
+        b.classList.toggle('sel', k === sel);
+        b.setAttribute('aria-selected', k === sel ? 'true' : 'false');
+        if (k === sel) b.scrollIntoView({ block: 'nearest' });
+      });
+      campo.setAttribute('aria-activedescendant', itens.length ? 'crk-item-' + sel : '');
+    }
+    function escolher(k) {
+      var item = itens[k];
+      if (!item) return;
+      fechar(false);
+      if (item.tipo === 'cliente') {
+        gravarRecente(item.cliente);
+        try {
+          localStorage.setItem('cons_ultimo_cliente', item.cliente.id);
+          localStorage.setItem('cr_abrir_cliente', item.cliente.id);
+        } catch (e) {}
+        abrirConsolidacaoCarteira();
+      } else if (item.ferramenta.el.tagName === 'SECTION') {
+        item.ferramenta.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        item.ferramenta.el.click();
+      }
+    }
+    function abrir() {
+      if (ehContaCliente()) return;
+      focoAnterior = document.activeElement;
+      overlay.hidden = false;
+      campo.value = '';
+      sel = 0;
+      desenhar();
+      carregarClientes().then(function() { if (!overlay.hidden) desenhar(); });
+      setTimeout(function() { campo.focus(); }, 30);
+    }
+    function fechar(restaurarFoco) {
+      overlay.hidden = true;
+      if (restaurarFoco !== false && focoAnterior && focoAnterior.focus) focoAnterior.focus();
+    }
+
+    document.addEventListener('keydown', function(ev) {
+      if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'k' || ev.key === 'K')) {
+        if (ehContaCliente()) return;
+        ev.preventDefault();
+        if (overlay.hidden) abrir(); else fechar();
+      } else if (ev.key === 'Escape' && !overlay.hidden) {
+        ev.preventDefault();
+        fechar();
+      }
+    });
+    campo.addEventListener('input', function() {
+      clearTimeout(timer);
+      timer = setTimeout(function() { sel = 0; desenhar(); }, 120);
+    });
+    campo.addEventListener('keydown', function(ev) {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); if (itens.length) { sel = (sel + 1) % itens.length; marcar(); } }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (itens.length) { sel = (sel - 1 + itens.length) % itens.length; marcar(); } }
+      else if (ev.key === 'Enter') { ev.preventDefault(); escolher(sel); }
+    });
+    caixa.addEventListener('click', function(ev) {
+      var b = ev.target.closest ? ev.target.closest('.crk-item') : null;
+      if (b) escolher(Number(b.getAttribute('data-k')));
+    });
+    caixa.addEventListener('mousemove', function(ev) {
+      var b = ev.target.closest ? ev.target.closest('.crk-item') : null;
+      if (b) { var k = Number(b.getAttribute('data-k')); if (k !== sel) { sel = k; marcar(); } }
+    });
+    overlay.addEventListener('click', function(ev) { if (ev.target === overlay) fechar(); });
+    if (hint) hint.addEventListener('click', abrir);
   })();
 
   document.getElementById('btn-conta-fechar').addEventListener('click', fecharPainelConta);
