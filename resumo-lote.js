@@ -19,16 +19,11 @@ var ResumoLote = (function () {
     var quadro = document.createElement('iframe');
     quadro.setAttribute('aria-hidden', 'true');
     quadro.style.cssText = 'position:fixed;left:-20000px;top:0;width:1300px;height:900px;border:0;';
-    quadro.src = 'index.html?lote=1';
+    quadro.setAttribute('data-lote', '1');
+    quadro.src = 'ferramentas/consolidacao.html?lote=1';
     document.body.appendChild(quadro);
-    motor = esperar(function () { var w = quadro.contentWindow; return w.document.readyState === 'complete' && typeof w.abrirConsolidacaoCarteira === 'function' && w; }, 60).then(function (w) {
-      var interno = w.document.createElement('iframe');
-      interno.setAttribute('data-lote', '1');
-      interno.style.cssText = 'width:1200px;height:800px;';
-      w.document.body.appendChild(interno);
-      w.abrirConsolidacaoCarteira(interno.contentWindow);
-      return esperar(function () { return interno.contentWindow.LOTE_PRONTO && interno.contentWindow; }, 90);
-    }).catch(function (e) { motor = null; quadro.remove(); throw e; });
+    motor = esperar(function () { return quadro.contentWindow.LOTE_PRONTO && quadro.contentWindow; }, 90)
+      .catch(function (e) { motor = null; quadro.remove(); throw e; });
     return motor;
   }
   // op: clientes, nomeDe(c), aviso(i, total, nome), parar()
