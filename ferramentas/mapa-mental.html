@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
 <link rel="stylesheet" href="../assets/comum.css">
 <script src="../assets/comum.js"></script>
+<script src="../assets/cr-rel.js"></script>
 <title>Mapa Mental — Faragacci Investimentos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -271,7 +272,7 @@ function salvarPdf() {
   if (!RAIZ) return;
   encerrar(true, true);
   var rel = null;
-  try { rel = window.opener && window.opener.CR_REL; } catch (e) {}
+  try { rel = window.CR_REL || (window.opener && window.CR_REL || (window.opener && window.opener.CR_REL)); } catch (e) {}
   if (!rel) { status('Mantenha a página principal do site aberta e abra o Mapa Mental novamente para gerar o PDF.', true); return; }
   var janela = window.open('', '_blank');
   if (!janela) { status('Permita pop-ups para este site e tente novamente.', true); return; }

@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Carteira Recomendada — Faragacci Investimentos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script><script>(function(){if(!window.XLSX)return;var o=XLSX.utils.sheet_to_json,S=String.fromCharCode;function t(v){return typeof v===typeof S()?v.split(S(60)).join(S(8249)).split(S(34)).join(S(8221)):v}function c(r){if(Array.isArray(r))return r.map(c);if(r&&Object.getPrototypeOf(r)===Object.prototype){var n={};Object.keys(r).forEach(function(k){n[t(k)]=c(r[k])});return n}return t(r)}XLSX.utils.sheet_to_json=function(){return c(o.apply(this,arguments))}})();</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--soft:#F4F4F4;--ink:#111111;--ink2:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--green:#16A34A;--red:#DC2626;--blue:#2563EB;--purple:#7C3AED;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--soft);color:var(--ink);font-size:14px;line-height:1.5;}
+.hd{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:10;}
+.hd-brand{font-weight:700;font-size:13px;color:var(--ink2);text-decoration:none;}
+.hd-title{font-size:14px;font-weight:700;}
+.master-area{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.master-badge{background:#7C3AED22;color:#7C3AED;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;border:1px solid #7C3AED44;}
+.btn{padding:8px 18px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s;}
+.btn:hover{opacity:.85;}
+.btn-primary{background:var(--orange);color:#fff;}
+.btn-master{background:#7C3AED;color:#fff;}
+.btn-outline{background:#fff;border:1.5px solid var(--line);color:var(--ink2);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.abas-wrap{background:#fff;border-bottom:1px solid var(--line);padding:0 24px;display:flex;overflow-x:auto;}
+.aba-btn{padding:14px 22px;border:none;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent;transition:all .15s;white-space:nowrap;}
+.aba-btn.ativa{color:var(--orange);border-bottom-color:var(--orange);}
+.tipos-wrap{display:none;background:var(--soft);border-bottom:1px solid var(--line);padding:10px 24px;align-items:center;gap:10px;flex-wrap:wrap;}
+.tipos-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);}
+.tipos-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.tipo-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-family:inherit;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;}
+.tipo-chip.ativo{border-color:var(--orange);color:var(--orange);background:#f5f5f5;}
+.tipo-chip-excluir{border:none;background:none;color:var(--ink2);font-size:12px;line-height:1;cursor:pointer;padding:0;margin-left:2px;}
+.tipo-chip-excluir:hover{color:var(--red);}
+.aba-btn:hover:not(.ativa){color:var(--ink);background:#f9fafb;}
+.resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:20px 24px;}
+.res-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);transition:transform .18s;}
+.res-card:hover{transform:translateY(-3px);}
+.res-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-bottom:5px;}
+.res-val{font-size:20px;font-weight:700;}
+.tbl-area{padding:0 24px 40px;}
+.tbl-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.tbl-title{font-size:16px;font-weight:700;}
+.tbl-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:visible;}
+table{width:100%;border-collapse:collapse;}
+thead th{background:#1a1a2e;color:#fff;padding:12px 14px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;text-align:left;white-space:nowrap;position:sticky;top:var(--sticky-top,0px);z-index:5;}
+.th-filter{display:block;margin-top:5px;font-size:10px;font-weight:600;text-transform:none;letter-spacing:0;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:3px 4px;width:100%;max-width:160px;}
+.th-filter option{color:#111827;}
+tbody td{padding:13px 14px;border-bottom:1px solid #f3f4f6;font-size:13px;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#f9fafb;}
+tfoot td{padding:12px 14px;background:#f8fafc;font-size:13px;font-weight:700;border-top:2px solid var(--line);}
+.logo-wrap{position:relative;width:36px;height:36px;flex-shrink:0;}
+.logo-ini{width:36px;height:36px;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--ink2);}
+.logo-img{position:absolute;inset:0;width:36px;height:36px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid var(--line);display:none;}
+.ativo-cell{display:flex;align-items:center;gap:10px;}
+.ticker-bold{font-weight:700;font-size:14px;}
+.ativo-nome{font-size:12px;color:var(--ink2);}
+.status-comprar{background:#dcfce7;color:#15803d;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;}
+.status-aguardar{background:#fef9c3;color:#854d0e;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;}
+.status-acima{background:#fee2e2;color:#b91c1c;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;}
+.peso-bar{display:flex;align-items:center;gap:8px;}
+.peso-fill-wrap{flex:1;height:8px;background:#f1f5f9;border-radius:4px;min-width:60px;}
+.peso-fill{height:100%;border-radius:4px;background:var(--orange);}
+.pos{color:var(--green);font-weight:600;}
+.neg{color:var(--red);font-weight:600;}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:#fff;border-radius:14px;padding:28px;width:520px;max-height:90vh;overflow-y:auto;position:relative;}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:20px;}
+.modal-close{position:absolute;top:16px;right:18px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink2);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);}
+.form-inp{padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;color:var(--ink);}
+.form-inp:focus{outline:none;border-color:var(--orange);}
+.form-inp-full{grid-column:1/-1;}
+textarea.form-inp{resize:vertical;min-height:80px;}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);}
+.vazio{padding:60px 24px;text-align:center;color:var(--ink2);}
+.login-box{max-width:360px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:32px;text-align:center;}
+.login-box h2{font-size:18px;margin-bottom:6px;}
+.login-box p{font-size:13px;color:var(--ink2);margin-bottom:24px;}
+.login-inp{width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;margin-bottom:12px;}
+.login-inp:focus{outline:none;border-color:var(--purple);}
+.login-err{color:var(--red);font-size:12px;margin-top:8px;display:none;}
+@media(max-width:860px){.resumo{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<header class="hd">
+  <a href="javascript:window.close()" class="hd-brand">← Faragacci Investimentos</a>
+  <span style="color:var(--line);">|</span>
+  <h1 class="hd-title">Carteira Recomendada</h1>
+  <div class="master-area">
+    <span id="master-badge" class="master-badge" style="display:none;">⚡ Master</span>
+    <button class="btn btn-outline btn-sm" id="btn-entrar-master">Entrar como Master</button>
+    <button class="btn btn-outline btn-sm" id="btn-sair-master" style="display:none;">Sair</button>
+  </div>
+</header>
+
+<div class="abas-wrap">
+  <button class="aba-btn ativa" data-classe="Ações">📈 Ações</button>
+  <button class="aba-btn" data-classe="Preço Alvo XP">📊 Preço Alvo XP</button>
+  <button class="aba-btn" data-classe="FIIs">🏢 FIIs</button>
+  <button class="aba-btn" data-classe="Contratos FII">📄 Contratos FII</button>
+  <button class="aba-btn" data-classe="Renda Fixa">💰 Renda Fixa</button>
+  <button class="aba-btn" data-classe="Ações Internacionais">🌎 Ações Internacionais</button>
+</div>
+
+<div class="tipos-wrap" id="tipos-wrap">
+  <span class="tipos-label">Tipo de carteira:</span>
+  <div class="tipos-chips" id="tipos-chips"></div>
+  <button class="btn btn-master btn-sm" id="btn-novo-tipo" style="display:none;">+ Novo tipo</button>
+</div>
+
+<div id="secao-normal">
+<div class="resumo">
+  <div class="res-card"><div class="res-label">Total de ativos</div><div class="res-val" id="res-total">—</div></div>
+  <div class="res-card"><div class="res-label">Soma dos pesos</div><div class="res-val" id="res-pesos">—</div></div>
+  <div class="res-card"><div class="res-label">Oportunidades</div><div class="res-val" id="res-oport" style="color:var(--green);">—</div></div>
+  <div class="res-card"><div class="res-label">Acima do preço</div><div class="res-val" id="res-acima" style="color:var(--red);">—</div></div>
+</div>
+
+<div class="tbl-area">
+  <div class="tbl-hd">
+    <span class="tbl-title" id="tbl-titulo">Ativos recomendados</span>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-master" id="btn-add" style="display:none;">+ Adicionar ativo</button>
+      <button class="btn btn-outline" id="btn-exportar-excel-cr">⬇ Exportar Excel</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ativo</th>
+          <th>Setor / Tipo</th>
+          <th id="th-preco">Preço atual</th>
+          <th>Preço teto</th>
+          <th id="th-alvo">Preço alvo XP</th>
+          <th id="th-upside">Upside</th>
+          <th>Peso alvo</th>
+          <th style="text-align:center;">Status</th>
+          <th id="th-acoes" style="display:none;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="cr-corpo"></tbody>
+      <tfoot id="cr-tfoot" style="display:none;">
+        <tr><td colspan="6">Total dos pesos</td><td id="tfoot-soma">—</td><td></td><td id="tfoot-acao"></td></tr>
+      </tfoot>
+    </table>
+    <div class="vazio" id="cr-vazio">Consultando dados da Faragacci Investimentos...</div>
+  </div>
+</div>
+</div>
+
+<div id="secao-xp" style="display:none;">
+<div class="resumo">
+  <div class="res-card"><div class="res-label">Ações cobertas (XP)</div><div class="res-val" id="xp-res-total">—</div></div>
+  <div class="res-card"><div class="res-label">Última atualização</div><div class="res-val" id="xp-res-data" style="font-size:14px;">—</div></div>
+</div>
+
+<div class="tbl-area">
+  <div class="tbl-hd">
+    <span class="tbl-title">Preço Alvo XP · Cobertura completa</span>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span id="importar-alvo-status" style="display:none;font-size:12px;color:var(--ink2);"></span>
+      <input type="file" id="input-planilha-alvo" accept=".xlsx" style="display:none;">
+      <button class="btn btn-outline btn-sm" id="btn-importar-alvo" style="display:none;">↑ Importar preços-alvo (XP)</button>
+    </div>
+  </div>
+  <p style="font-size:11px;color:var(--ink2);margin:4px 0 10px;">Fonte: <a href="https://conteudos.xpi.com.br/acoes/relatorios/tabela-de-multiplos-xp/" target="_blank" rel="noopener noreferrer" style="color:var(--og);">relatório de múltiplos da XP ↗</a></p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Empresa</th>
+          <th>Ticker</th>
+          <th>Setor<select id="xp-filtro-setor" class="th-filter"><option value="">Todos</option></select></th>
+          <th>Recomendação<select id="xp-filtro-rec" class="th-filter"><option value="">Todas</option></select></th>
+          <th>Preço atual</th>
+          <th>Preço alvo</th>
+          <th>Upside</th>
+        </tr>
+      </thead>
+      <tbody id="xp-corpo"></tbody>
+    </table>
+    <div class="vazio" id="xp-vazio" style="display:none;">Nenhum dado importado ainda. Utilize o botão "Importar preços-alvo (XP)" acima para carregar a planilha da XP.</div>
+  </div>
+</div>
+</div>
+
+<div id="secao-contratos" style="display:none;">
+<div class="tbl-area">
+  <div class="tbl-hd">
+    <span class="tbl-title">Contratos típicos e atípicos dos FIIs</span>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Valor típico</th>
+          <th>% típico</th>
+          <th>Valor atípico</th>
+          <th>% atípico</th>
+          <th>Meta de rentabilidade</th>
+          <th>Atualizado em</th>
+          <th id="th-contratos-acoes" style="display:none;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="contratos-corpo"></tbody>
+    </table>
+    <div class="vazio" id="contratos-vazio" style="display:none;">Nenhum FII cadastrado ainda.</div>
+  </div>
+</div>
+<div class="tbl-area" id="contratos-form-area" style="display:none;padding-top:0;">
+  <div class="tbl-hd"><span class="tbl-title">Adicionar / atualizar FII</span></div>
+  <div style="background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end;">
+    <div class="form-group"><label class="form-label">Ticker</label><input class="form-inp" id="ct-ticker" placeholder="Ex.: HGLG11" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label">Valor típico (R$)</label><input class="form-inp" type="number" step="0.01" id="ct-valor-tipico" placeholder="0,00"></div>
+    <div class="form-group"><label class="form-label">% típico</label><input class="form-inp" type="number" step="0.01" id="ct-pct-tipico" placeholder="Ex.: 62,50"></div>
+    <div class="form-group"><label class="form-label">Valor atípico (R$)</label><input class="form-inp" type="number" step="0.01" id="ct-valor-atipico" placeholder="0,00"></div>
+    <div class="form-group"><label class="form-label">% atípico</label><input class="form-inp" type="number" step="0.01" id="ct-pct-atipico" placeholder="Ex.: 37,50"></div>
+    <div class="form-group"><label class="form-label">Meta de rentabilidade</label><input class="form-inp" id="ct-meta-rentabilidade" placeholder="Ex.: IPCA+10%" autocomplete="off"></div>
+  </div>
+  <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
+    <button class="btn btn-master btn-sm" id="btn-salvar-contrato">Salvar</button>
+    <span id="contratos-status" style="font-size:12px;color:var(--ink2);"></span>
+  </div>
+</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="modal-close" id="modal-close">✕</button>
+    <h3 id="modal-titulo">Adicionar ativo</h3>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Classe</label>
+        <select class="form-inp" id="f-classe">
+          <option value="Ações">Ações</option>
+          <option value="FIIs">FIIs</option>
+          <option value="Renda Fixa">Renda Fixa</option>
+          <option value="Ações Internacionais">Ações Internacionais</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">Tipo de carteira</label>
+        <select class="form-inp" id="f-tipo"></select></div>
+      <div class="form-group" id="fg-ticker"><label class="form-label">Ticker / Código</label><input class="form-inp" id="f-ticker" placeholder="ex: PETR4" autocomplete="off"><div id="f-auto-status" style="font-size:12px;color:var(--ink2);margin-top:4px;min-height:14px;"></div></div>
+      <div class="form-group"><label class="form-label">Nome</label><input class="form-inp" id="f-nome" placeholder="ex: Petrobras"></div>
+      <div class="form-group"><label class="form-label">Setor / Tipo</label><input class="form-inp" id="f-setor" placeholder="ex: Energia | CDB CDI+"></div>
+      <div class="form-group"><label class="form-label">Peso alvo (%)</label><input class="form-inp" type="number" id="f-peso" min="0" max="100" step="0.01" placeholder="5,00"></div>
+      <div class="form-group" id="fg-teto"><label class="form-label">Preço teto (R$)</label><input class="form-inp" type="number" id="f-teto" min="0" step="0.01" placeholder="40,00"></div>
+      <div class="form-group" id="fg-taxa" style="display:none;"><label class="form-label">Taxa contratada</label><input class="form-inp" id="f-taxa" placeholder="ex: CDI+2%, IPCA+6%, 12,5% a.a." autocomplete="off"></div>
+      <div class="form-group"><label class="form-label">Ordem</label><input class="form-inp" type="number" id="f-ordem" min="0" step="1" placeholder="1"></div>
+      <div class="form-group"><label class="form-label">Ativo</label><select class="form-inp" id="f-ativo"><option value="true">Sim</option><option value="false">Não</option></select></div>
+      <div class="form-group form-inp-full"><label class="form-label">Tese de investimento</label><textarea class="form-inp" id="f-just" placeholder="Justificativa..."></textarea></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" id="btn-cancelar-modal">Cancelar</button>
+      <button class="btn btn-primary" id="btn-salvar-modal">Salvar ativo</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-login">
+  <div class="login-box">
+    <div style="font-size:32px;margin-bottom:12px;">⚡</div>
+    <h2>Acesso Master</h2>
+    <p>Apenas administradores podem editar a carteira recomendada.</p>
+    <input class="login-inp" type="email" id="login-email" placeholder="E-mail master">
+    <input class="login-inp" type="password" id="login-senha" placeholder="Senha" style="margin-bottom:16px;">
+    <button class="btn btn-master" id="btn-confirmar-login" style="width:100%;">Entrar</button>
+    <div class="login-err" id="login-err">E-mail ou senha incorretos.</div>
+    <button class="btn btn-outline" id="btn-cancelar-login" style="width:100%;margin-top:10px;">Cancelar</button>
+  </div>
+</div>
+
+<script>
+var sb=supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
+var SESSAO_INICIAL=null; // Fase 2B: sessao via getSession, sem token embutido
+var BRAPI_PROXY='https://segeufywrjmstfmfscdi.supabase.co/functions/v1/brapi-proxy';
+(function(){
+  function ajustarStickyTop(){
+    var hd=document.querySelector('.hd');
+    if(hd)document.documentElement.style.setProperty('--sticky-top',hd.offsetHeight+'px');
+  }
+  ajustarStickyTop();
+  window.addEventListener('resize',ajustarStickyTop);
+})();
+var isMaster=false,carteira=[],precosMap={},editandoId=null,classeAtiva='Ações';
+var CLASSES_COM_TIPO=['Ações','FIIs','Renda Fixa','Ações Internacionais'];
+var tiposPorClasse={},tipoAtivoId=null,tiposCarregados=false;
+var CLASSES_COM_COTACAO=['Ações','FIIs','Ações Internacionais'];
+var TITULOS={'Ações':'Ações recomendadas','FIIs':'FIIs recomendados','Renda Fixa':'Renda Fixa recomendada','Ações Internacionais':'Ações Internacionais recomendadas'};
+function fBRL(v){return (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2});}
+function fPct(v){return (+(v||0)).toFixed(2).replace('.',',')+ '%';}
+function sincronizarSessaoDoOpener(){
+  try{
+    return sb.auth.getSession().then(function(r){SESSAO_INICIAL=(r&&r.data&&r.data.session)||null;return r;});
+  }catch(e){}
+  return Promise.resolve(null);
+}
+function atualizarPapel(sessaoObj){
+  if(!sessaoObj){isMaster=false;atualizarUI();return Promise.resolve();}
+  return sb.from('profiles').select('role').eq('id',sessaoObj.user.id).single().then(function(r){
+    isMaster=!!(r.data&&r.data.role==='master');
+    atualizarUI();
+  });
+}
+sb.auth.onAuthStateChange(function(_e,s){atualizarPapel(s);});
+sincronizarSessaoDoOpener().then(function(){return sb.auth.getSession();}).then(function(r){var ses=(r.data&&r.data.session)||null;atualizarPapel(ses).then(function(){carregarTipos().then(function(){renderizarChipsTipos();carregarCarteira();});});});
+function atualizarBotaoImportar(){
+  var btn=document.getElementById('btn-importar-alvo');
+  if(btn)btn.style.display=(isMaster&&classeAtiva==='Preço Alvo XP')?'inline-block':'none';
+}
+function atualizarUI(){
+  document.getElementById('master-badge').style.display=isMaster?'inline-block':'none';
+  document.getElementById('btn-entrar-master').style.display=isMaster?'none':'inline-block';
+  document.getElementById('btn-sair-master').style.display=isMaster?'inline-block':'none';
+  document.getElementById('btn-add').style.display=isMaster?'inline-block':'none';
+  atualizarBotaoImportar();
+  atualizarFormContratos();
+  document.getElementById('th-acoes').style.display=isMaster?'':'none';
+  renderizarChipsTipos();
+  renderizar();
+}
+document.getElementById('btn-entrar-master').onclick=function(){document.getElementById('overlay-login').classList.add('open');};
+document.getElementById('btn-cancelar-login').onclick=function(){document.getElementById('overlay-login').classList.remove('open');document.getElementById('login-err').style.display='none';};
+document.getElementById('btn-confirmar-login').onclick=function(){
+  var email=document.getElementById('login-email').value.trim();
+  var senha=document.getElementById('login-senha').value;
+  var errEl=document.getElementById('login-err');errEl.style.display='none';
+  this.textContent='Entrando...';this.disabled=true;var self=this;
+  sb.auth.signInWithPassword({email:email,password:senha}).then(function(r){
+    if(r.error){errEl.textContent=r.error.message||'Credenciais incorretas.';errEl.style.display='block';}
+    else{document.getElementById('overlay-login').classList.remove('open');}
+  }).finally(function(){self.textContent='Entrar';self.disabled=false;});
+};
+document.getElementById('btn-sair-master').onclick=function(){sb.auth.signOut();};
+document.querySelectorAll('.aba-btn').forEach(function(btn){
+  btn.onclick=function(){
+    classeAtiva=btn.dataset.classe;
+    tipoAtivoId=null;
+    renderizarChipsTipos();
+    document.querySelectorAll('.aba-btn').forEach(function(b){b.classList.remove('ativa');});
+    btn.classList.add('ativa');
+    if(classeAtiva==='Preço Alvo XP'){
+      document.getElementById('secao-normal').style.display='none';
+      document.getElementById('secao-xp').style.display='';
+      document.getElementById('secao-contratos').style.display='none';
+      if(!xpCarregado)carregarXP();
+      atualizarBotaoImportar();
+      return;
+    }
+    if(classeAtiva==='Contratos FII'){
+      document.getElementById('secao-normal').style.display='none';
+      document.getElementById('secao-xp').style.display='none';
+      document.getElementById('secao-contratos').style.display='';
+      if(!contratosCarregados)carregarContratos();
+      atualizarBotaoImportar();
+      atualizarFormContratos();
+      return;
+    }
+    document.getElementById('secao-normal').style.display='';
+    document.getElementById('secao-xp').style.display='none';
+    document.getElementById('secao-contratos').style.display='none';
+    atualizarBotaoImportar();
+    var fc=document.getElementById('f-classe');if(fc){fc.value=classeAtiva;atualizarCamposModal();}
+    atualizarColunas();renderizar();
+  };
+});
+function atualizarColunas(){
+  var temCot=CLASSES_COM_COTACAO.indexOf(classeAtiva)!==-1;
+  var thP=document.getElementById('th-preco');if(thP)thP.style.display=temCot?'':'none';
+  var thU=document.getElementById('th-upside');if(thU){thU.style.display=temCot?'':'none';thU.textContent=classeAtiva==='Ações'?'Upside XP / Teto':'Upside';}
+  var thX=document.getElementById('th-alvo');if(thX)thX.style.display=classeAtiva==='Ações'?'':'none';
+  var tt=document.getElementById('tbl-titulo');if(tt)tt.textContent=TITULOS[classeAtiva]||'Ativos recomendados';
+}
+var xpCarregado=false,xpDados=[],xpAlvoMap={},logoMap={};
+function fmtDataXP(iso){
+  if(!iso)return '—';
+  var d=new Date(iso);
+  if(isNaN(d.getTime()))return '—';
+  return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+var xpFiltroSetor='',xpFiltroRec='';
+function popularFiltrosXP(){
+  var selSetor=document.getElementById('xp-filtro-setor'),selRec=document.getElementById('xp-filtro-rec');
+  if(!selSetor||!selRec)return;
+  var setores=[],recs=[];
+  xpDados.forEach(function(a){
+    if(a.setor&&setores.indexOf(a.setor)===-1)setores.push(a.setor);
+    if(a.recomendacao&&recs.indexOf(a.recomendacao)===-1)recs.push(a.recomendacao);
+  });
+  setores.sort();recs.sort();
+  var valSetorAtual=selSetor.value,valRecAtual=selRec.value;
+  selSetor.innerHTML='<option value="">Todos</option>';
+  setores.forEach(function(s){var o=document.createElement('option');o.value=s;o.textContent=s;selSetor.appendChild(o);});
+  if(setores.indexOf(valSetorAtual)!==-1)selSetor.value=valSetorAtual;else xpFiltroSetor='';
+  selRec.innerHTML='<option value="">Todas</option>';
+  recs.forEach(function(r){var o=document.createElement('option');o.value=r;o.textContent=r;selRec.appendChild(o);});
+  if(recs.indexOf(valRecAtual)!==-1)selRec.value=valRecAtual;else xpFiltroRec='';
+}
+function carregarXP(){
+  sb.from('xp_precos_alvo').select('*').order('empresa',{ascending:true}).then(function(r){
+    xpCarregado=true;
+    if(r.error){console.error(r.error);return;}
+    xpDados=(r.data||[]).filter(function(a){return a.preco_alvo!==null&&a.preco_alvo!==undefined;});var dMax=maisRecenteXP(),diaMax=dMax?new Date(dMax).toDateString():"";xpDados=xpDados.filter(function(a){return !!a.atualizado_em&&new Date(a.atualizado_em).toDateString()===diaMax;});
+    xpAlvoMap={};xpDados.forEach(function(a){if(a.ticker)xpAlvoMap[String(a.ticker).toUpperCase()]=+a.preco_alvo;});
+    if(carteira.length)renderizar();
+    popularFiltrosXP();
+    renderizarXP();
+  });
+}
+function renderizarXP(){
+  var corpo=document.getElementById('xp-corpo');if(!corpo)return;
+  corpo.innerHTML='';
+  var vazio=document.getElementById('xp-vazio');
+  var listaFiltrada=xpDados.filter(function(a){
+    return (!xpFiltroSetor||a.setor===xpFiltroSetor)&&(!xpFiltroRec||a.recomendacao===xpFiltroRec);
+  });
+  if(!listaFiltrada.length){
+    vazio.style.display='block';
+    vazio.textContent=xpDados.length?'Nenhuma ação encontrada para os filtros selecionados.':'Nenhum dado importado ainda. Utilize o botão "Importar preços-alvo (XP)" acima para carregar a planilha da XP.';
+    document.getElementById('xp-res-total').textContent='0';
+    document.getElementById('xp-res-data').textContent=fmtDataXP(maisRecenteXP());
+    return;
+  }
+  vazio.style.display='none';
+  listaFiltrada.forEach(function(a){
+    var tr=document.createElement('tr');
+    var tdE=document.createElement('td');tdE.textContent=a.empresa||'—';tr.appendChild(tdE);
+    var tdT=document.createElement('td');tdT.className='ticker-bold';tdT.textContent=a.ticker||'—';tr.appendChild(tdT);
+    var tdS=document.createElement('td');tdS.textContent=a.setor||'—';tr.appendChild(tdS);
+    var tdR=document.createElement('td');
+    var rec=(a.recomendacao||'').toLowerCase();
+    var badge='<span class="status-aguardar">'+(a.recomendacao||'—')+'</span>';
+    if(rec.indexOf('compra')!==-1)badge='<span class="status-comprar">'+a.recomendacao+'</span>';
+    else if(rec.indexOf('venda')!==-1)badge='<span class="status-acima">'+a.recomendacao+'</span>';
+    tdR.innerHTML=badge;tr.appendChild(tdR);
+    var tdA=document.createElement('td');tdA.textContent=(a.preco_atual!==null&&a.preco_atual!==undefined)?fBRL(a.preco_atual):'—';tr.appendChild(tdA);
+    var tdAl=document.createElement('td');tdAl.textContent=fBRL(a.preco_alvo);tr.appendChild(tdAl);
+    var tdU=document.createElement('td');
+    if(a.upside!==null&&a.upside!==undefined){tdU.className=a.upside>=0?'pos':'neg';tdU.textContent=(a.upside>=0?'+':'')+fPct(a.upside);}
+    else tdU.textContent='—';
+    tr.appendChild(tdU);
+    corpo.appendChild(tr);
+  });
+  document.getElementById('xp-res-total').textContent=listaFiltrada.length;
+  document.getElementById('xp-res-data').textContent=fmtDataXP(maisRecenteXP());
+}
+function maisRecenteXP(){
+  var maisRecente=null;
+  xpDados.forEach(function(a){if(!maisRecente||(a.atualizado_em&&a.atualizado_em>maisRecente))maisRecente=a.atualizado_em;});
+  return maisRecente;
+}
+document.getElementById('xp-filtro-setor').onchange=function(){xpFiltroSetor=this.value;renderizarXP();};
+document.getElementById('xp-filtro-rec').onchange=function(){xpFiltroRec=this.value;renderizarXP();};
+var ultFoco=0;window.addEventListener("focus",function(){var ag=Date.now();if(ag-ultFoco<20000||document.querySelector(".overlay.open"))return;ultFoco=ag;carregarCarteira();if(xpCarregado)carregarXP();});
+function carregarTipos(){
+  return sb.from('carteira_recomendada_tipos').select('*').order('ordem',{ascending:true}).then(function(r){
+    tiposCarregados=true;
+    if(r.error){console.error(r.error);return;}
+    tiposPorClasse={};
+    (r.data||[]).forEach(function(t){
+      if(!tiposPorClasse[t.classe])tiposPorClasse[t.classe]=[];
+      tiposPorClasse[t.classe].push(t);
+    });
+  });
+}
+function tiposDaClasse(classe){
+  return tiposPorClasse[classe]||[];
+}
+function renderizarChipsTipos(){
+  var wrap=document.getElementById('tipos-wrap');
+  var chipsEl=document.getElementById('tipos-chips');
+  var btnNovo=document.getElementById('btn-novo-tipo');
+  if(!wrap||!chipsEl)return;
+  if(CLASSES_COM_TIPO.indexOf(classeAtiva)===-1){wrap.style.display='none';return;}
+  wrap.style.display='flex';
+  if(btnNovo)btnNovo.style.display=isMaster?'inline-block':'none';
+  var tipos=tiposDaClasse(classeAtiva);
+  if(!tipos.some(function(t){return t.id===tipoAtivoId;}))tipoAtivoId=tipos.length?tipos[0].id:null;
+  chipsEl.innerHTML='';
+  if(!tipos.length){
+    var vazio=document.createElement('span');
+    vazio.style.cssText='font-size:12px;color:var(--ink2);';
+    vazio.textContent=isMaster?'Nenhum tipo cadastrado ainda — use "+ Novo tipo".':'Nenhum tipo cadastrado ainda.';
+    chipsEl.appendChild(vazio);
+  }
+  tipos.forEach(function(t){
+    var chip=document.createElement('button');
+    chip.type='button';
+    chip.className='tipo-chip'+(t.id===tipoAtivoId?' ativo':'');
+    var span=document.createElement('span');span.textContent=t.nome;chip.appendChild(span);
+    if(isMaster){
+      var x=document.createElement('span');x.className='tipo-chip-excluir';x.textContent='✕';
+      x.title='Excluir este tipo de carteira';
+      x.onclick=function(ev){ev.stopPropagation();excluirTipo(t);};
+      chip.appendChild(x);
+    }
+    chip.onclick=function(){tipoAtivoId=t.id;renderizarChipsTipos();atualizarColunas();renderizar();};
+    chipsEl.appendChild(chip);
+  });
+}
+function excluirTipo(t){
+  var temAtivo=carteira.some(function(a){return a.tipo_id===t.id;});
+  if(temAtivo){alert('Este tipo tem ativos cadastrados. Remova ou mova os ativos antes de excluir o tipo "'+t.nome+'".');return;}
+  if(!confirm('Excluir o tipo de carteira "'+t.nome+'"?'))return;
+  sb.from('carteira_recomendada_tipos').delete().eq('id',t.id).then(function(r){
+    if(r.error){crToast('erro', 'Erro: '+r.error.message);return;}
+    tipoAtivoId=null;
+    carregarTipos().then(function(){renderizarChipsTipos();atualizarColunas();renderizar();});
+  });
+}
+function criarTipo(classe,nome){
+  return sb.from('carteira_recomendada_tipos').insert({classe:classe,nome:nome}).select('id').then(function(r){
+    if(r.error){crToast('erro', 'Erro: '+r.error.message);return null;}
+    return r.data&&r.data[0]&&r.data[0].id;
+  });
+}
+function carregarCarteira(){
+  sb.from('carteira_recomendada').select('*').eq('ativo',true).order('ordem',{ascending:true}).then(function(r){
+    if(r.error){console.error(r.error);return;}
+    carteira=r.data||[];
+    if(!xpCarregado)carregarXP();
+    buscarPrecos();
+  });
+}
+function buscarPrecos(){
+  var tks=carteira.filter(function(a){return CLASSES_COM_COTACAO.indexOf(a.classe)!==-1&&a.ticker;}).map(function(a){return a.ticker;});
+  if(!tks.length){renderizar();return;}
+  var fila=tks.slice(),ativos=0,feitos=0;
+  function um(tk,tent){
+    return fetch(BRAPI_PROXY+'/quote/'+encodeURIComponent(tk)).then(function(r){
+      if(r.status===429&&tent<4)return new Promise(function(ok){setTimeout(ok,700*(tent+1));}).then(function(){return um(tk,tent+1);});
+      return r.json().then(function(d){(d.results||[]).forEach(function(q){if(q.symbol&&q.regularMarketPrice)precosMap[q.symbol]=q.regularMarketPrice;if(q.symbol&&q.logourl)logoMap[q.symbol]=q.logourl;});});
+    }).catch(function(){});
+  }
+  function proximo(){
+    if(!fila.length){if(!ativos)renderizar();return;}
+    var tk=fila.shift();ativos++;
+    um(tk,0).then(function(){ativos--;feitos++;if(feitos%3===0)renderizar();proximo();});
+  }
+  proximo();proximo();
+}
+function renderizar(){
+  var corpo=document.getElementById('cr-corpo');if(!corpo)return;
+  corpo.innerHTML='';
+  var filtraPorTipo=CLASSES_COM_TIPO.indexOf(classeAtiva)!==-1;
+  var ativos=carteira.filter(function(a){return a.classe===classeAtiva&&(!filtraPorTipo||a.tipo_id===tipoAtivoId);});
+  var temCot=CLASSES_COM_COTACAO.indexOf(classeAtiva)!==-1;
+  if(!ativos.length){
+    document.getElementById('cr-vazio').textContent='Nenhum ativo cadastrado nesta categoria.';
+    document.getElementById('cr-vazio').style.display='block';
+    document.getElementById('cr-tfoot').style.display='none';
+    atualizarCards(0,0,0,0);return;
+  }
+  document.getElementById('cr-vazio').style.display='none';
+  document.getElementById('cr-tfoot').style.display='';
+  var soma=0,oport=0,acima=0;
+  var maxP=Math.max.apply(null,ativos.map(function(a){return +(a.peso_alvo||0);}))||1;
+  ativos.forEach(function(a){
+    var peso=+(a.peso_alvo||0),teto=a.preco_teto?+a.preco_teto:null;
+    var preco=temCot?(precosMap[a.ticker]||null):null;
+    var upside=(preco&&teto)?((teto/preco)-1)*100:null;
+    soma+=peso;
+    var stHtml;
+    if(!temCot||!teto)stHtml='<span class="status-aguardar">— Analisar</span>';
+    else if(!preco)stHtml='<span class="status-aguardar">Sem cotação</span>';
+    else if(upside>0){stHtml='<span class="status-comprar">▲ Comprar</span>';oport++;}
+    else if(upside>=-5)stHtml='<span class="status-aguardar">⊙ Aguardar</span>';
+    else{stHtml='<span class="status-acima">▼ Acima do teto</span>';acima++;}
+    var tr=document.createElement('tr');
+    if(a.justificativa){tr.title=a.justificativa;tr.style.cursor='help';}
+    // Ativo
+    var tdA=document.createElement('td');
+    var ac=document.createElement('div');ac.className='ativo-cell';
+    var lw=document.createElement('div');lw.className='logo-wrap';
+    var li=document.createElement('div');li.className='logo-ini';li.textContent=(a.ticker||''). slice(0,2);lw.appendChild(li);
+    if(temCot&&a.ticker){
+      var img=document.createElement('img');img.className='logo-img';img.alt='';
+      img.onload=function(){img.style.display='block';};img.onerror=function(){img.style.display='none';};
+      if(logoMap[a.ticker])img.src=logoMap[a.ticker];
+      lw.appendChild(img);
+    }
+    var ld=document.createElement('div');
+    var tk=document.createElement('div');tk.className='ticker-bold';tk.textContent=a.ticker||'—';
+    var nm=document.createElement('div');nm.className='ativo-nome';nm.textContent=a.nome||'';
+    ld.appendChild(tk);ld.appendChild(nm);ac.appendChild(lw);ac.appendChild(ld);tdA.appendChild(ac);tr.appendChild(tdA);
+    // Setor
+    var tdSt=document.createElement('td');tdSt.textContent=a.setor||'—';tr.appendChild(tdSt);
+    // Preço atual
+    var tdP=document.createElement('td');tdP.textContent=temCot?(preco?fBRL(preco):'—'):'—';
+    if(!temCot)tdP.style.display='none';tr.appendChild(tdP);
+    // Preço teto
+    var tdT=document.createElement('td');tdT.textContent=teto?fBRL(teto):'—';tr.appendChild(tdT);
+    // Preço alvo XP
+    if(classeAtiva==='Ações'){
+      var tdX=document.createElement('td'),alvoXP=xpAlvoMap[(a.ticker||'').toUpperCase()];
+      tdX.textContent=alvoXP?fBRL(alvoXP):'—';
+      tr.appendChild(tdX);
+    }
+    // Upside
+    var tdU=document.createElement('td');
+    if(classeAtiva==='Ações'){
+      var upXP=(preco&&xpAlvoMap[(a.ticker||'').toUpperCase()])?(xpAlvoMap[(a.ticker||'').toUpperCase()]/preco-1)*100:null;
+      [['XP',upXP],['Teto',upside]].forEach(function(par){
+        var ln=document.createElement('div'),vl=document.createElement('span');
+        ln.style.cssText='white-space:nowrap;';ln.appendChild(document.createTextNode(par[0]+': '));
+        if(par[1]!==null){vl.className=par[1]>=0?'pos':'neg';vl.textContent=(par[1]>=0?'+':'')+fPct(par[1]);}else vl.textContent='—';
+        ln.appendChild(vl);tdU.appendChild(ln);
+      });
+    }else if(upside!==null){tdU.className=upside>=0?'pos':'neg';tdU.textContent=(upside>=0?'+':'')+fPct(upside);}else tdU.textContent='—';
+    if(!temCot)tdU.style.display='none';tr.appendChild(tdU);
+    // Peso
+    var tdPe=document.createElement('td');
+    var pd=document.createElement('div');pd.className='peso-bar';
+    var fw=document.createElement('div');fw.className='peso-fill-wrap';
+    var fl=document.createElement('div');fl.className='peso-fill';fl.style.width=((peso/maxP)*100)+'%';
+    fw.appendChild(fl);pd.appendChild(fw);
+    var pn=document.createElement('span');pn.style.cssText='font-size:12px;font-weight:700;min-width:40px;';pn.textContent=fPct(peso);
+    pd.appendChild(pn);tdPe.appendChild(pd);tr.appendChild(tdPe);
+    // Status
+    var tdStat=document.createElement('td');tdStat.innerHTML=stHtml;tr.appendChild(tdStat);
+    // Ações master
+    if(isMaster){
+      var tdAc=document.createElement('td');
+      var be=document.createElement('button');be.className='btn btn-outline btn-sm';be.textContent='✎ Editar';
+      be.onclick=(function(x){return function(){abrirModal(x);};})(a);
+      var bd=document.createElement('button');bd.className='btn btn-danger btn-sm';bd.textContent='✕';bd.style.marginLeft='6px';
+      bd.onclick=(function(id){return function(){excluir(id);};})(a.id);
+      tdAc.appendChild(be);tdAc.appendChild(bd);tr.appendChild(tdAc);
+    }
+    corpo.appendChild(tr);
+  });
+  var somaEl=document.getElementById('tfoot-soma');
+  if(somaEl){somaEl.textContent=fPct(soma);somaEl.style.color=Math.abs(soma-100)<0.1?'var(--green)':' var(--red)';}
+  if(isMaster){var tf=document.getElementById('tfoot-acao');if(tf)tf.innerHTML='<span style="font-size:11px;color:var(--ink2);">Soma deve ser 100%</span>';}
+  atualizarCards(ativos.length,soma,oport,acima);
+}
+function atualizarCards(tot,soma,op,ac){
+  document.getElementById('res-total').textContent=tot;
+  document.getElementById('res-oport').textContent=op;
+  document.getElementById('res-acima').textContent=ac;
+  var el=document.getElementById('res-pesos');el.textContent=fPct(soma);
+  el.style.color=Math.abs(soma-100)<0.1?'var(--green)':'var(--red)';
+}
+function popularSelectTipo(classeSel,preferirId){
+  var sel=document.getElementById('f-tipo');
+  if(!sel)return;
+  var tipos=tiposDaClasse(classeSel);
+  var atual=sel.value;
+  sel.innerHTML='';
+  tipos.forEach(function(t){
+    var o=document.createElement('option');o.value=t.id;o.textContent=t.nome;sel.appendChild(o);
+  });
+  var alvo=preferirId||atual;
+  if(tipos.some(function(t){return t.id===alvo;}))sel.value=alvo;
+  else if(tipos.length)sel.value=tipos[0].id;
+}
+function atualizarCamposModal(preferirTipoId){
+  var classeSel=document.getElementById('f-classe').value;
+  var ehRF=classeSel==='Renda Fixa';
+  var ehFII=classeSel==='FIIs';
+  document.getElementById('fg-ticker').style.display=ehRF?'none':'';
+  document.getElementById('fg-teto').style.display=(ehRF||ehFII)?'none':'';
+  document.getElementById('fg-taxa').style.display=ehRF?'':'none';
+  popularSelectTipo(classeSel,preferirTipoId);
+}
+document.getElementById('f-classe').addEventListener('change',function(){atualizarCamposModal();});
+var _autoTk=null,_autoNome="",_autoSetor="",_autoTimer=null;
+var SETOR_AUTO={"Financial Services":"Financeiro","Finance":"Financeiro","Energy":"Petróleo, Gás e Biocombustíveis","Energia":"Petróleo, Gás e Biocombustíveis","Basic Materials":"Mineração & Siderurgia","Consumer Cyclical":"Consumo Cíclico","Consumer Defensive":"Consumo Não Cíclico","Utilities":"Utilidade Pública","Industrials":"Bens Industriais","Healthcare":"Saúde","Technology":"Tecnologia","Communication Services":"Comunicações","Real Estate":"Imobiliário"};
+function nomeBonito(t){
+  var pal=String(t||"").toLowerCase().split(" "),peq=" de da do das dos e ",r=[],i,w;
+  for(i=0;i<pal.length;i++){
+    w=pal[i];if(!w)continue;
+    if(" s.a. s.a sa s/a pfd on pn nm n1 n2 ed ".indexOf(" "+w+" ")!==-1)continue;
+    if(i>0&&peq.indexOf(" "+w+" ")!==-1)r.push(w);
+    else r.push(w.charAt(0).toUpperCase()+w.slice(1));
+  }
+  return r.join(" ");
+}
+function preencherPorTicker(){
+  if(document.getElementById("f-classe").value==="Renda Fixa")return;
+  var tk=document.getElementById("f-ticker").value.trim().toUpperCase(),st=document.getElementById("f-auto-status");
+  if(tk.length<4||tk===_autoTk)return;
+  _autoTk=tk;st.textContent="Consultando "+tk+"...";
+  fetch(BRAPI_PROXY+"/quote/"+encodeURIComponent(tk)+"?modules=summaryProfile").then(function(r){return r.json();}).then(function(d){
+    if(_autoTk!==tk)return;
+    var q=d&&d.results&&d.results[0];
+    if(!q){st.textContent="Ticker não localizado.";return;}
+    var fn=document.getElementById("f-nome"),fs=document.getElementById("f-setor");
+    var nome=nomeBonito(q.longName||q.shortName||""),perf=q.summaryProfile||{},setor=perf.sector?(SETOR_AUTO[perf.sector]||perf.sector):"";
+    if(nome&&(!fn.value||fn.value===_autoNome)){fn.value=nome;_autoNome=nome;}
+    if(setor&&(!fs.value||fs.value===_autoSetor)){fs.value=setor;_autoSetor=setor;}
+    var pr=q.regularMarketPrice;
+    if(pr){precosMap[tk]=pr;st.textContent="Preço atual: "+fBRL(pr);renderizar();}else st.textContent="Dados carregados; cotação indisponível.";
+  }).catch(function(){if(_autoTk===tk){st.textContent="Não foi possível consultar o ticker.";_autoTk=null;}});
+}
+document.getElementById("f-ticker").addEventListener("input",function(){clearTimeout(_autoTimer);_autoTimer=setTimeout(preencherPorTicker,600);});
+document.getElementById("f-ticker").addEventListener("blur",preencherPorTicker);
+function abrirModal(a){
+  editandoId=a?a.id:null;
+  document.getElementById('modal-titulo').textContent=a?'Editar ativo':'Adicionar ativo';
+  document.getElementById('f-classe').value=a?(a.classe||classeAtiva):classeAtiva;
+  document.getElementById('f-ticker').value=a?(a.ticker||''): '';_autoTk=null;_autoNome='';_autoSetor='';document.getElementById('f-auto-status').textContent='';
+  document.getElementById('f-nome').value=a?(a.nome||''): '';
+  document.getElementById('f-setor').value=a?(a.setor||''): '';
+  document.getElementById('f-peso').value=a?(a.peso_alvo||''): '';
+  document.getElementById('f-teto').value=a?(a.preco_teto||''): '';
+  document.getElementById('f-just').value=a?(a.justificativa||''): '';
+  document.getElementById('f-ordem').value=a?(a.ordem||''): '';
+  document.getElementById('f-ativo').value=a?String(a.ativo!==false):'true';
+  document.getElementById('f-taxa').value=a?(a.taxa_contratada||''): '';
+  atualizarCamposModal(a?a.tipo_id:tipoAtivoId);
+  document.getElementById('overlay').classList.add('open');
+}
+document.getElementById('btn-add').onclick=function(){abrirModal(null);};
+document.getElementById('btn-novo-tipo').onclick=function(){
+  var nome=(prompt('Nome do novo tipo de carteira para '+classeAtiva+' (ex.: Dividendos, Crescimento, Small Caps):')||'').trim();
+  if(!nome)return;
+  criarTipo(classeAtiva,nome).then(function(novoId){
+    if(!novoId)return;
+    carregarTipos().then(function(){
+      tipoAtivoId=novoId;
+      renderizarChipsTipos();atualizarColunas();renderizar();
+    });
+  });
+};
+document.getElementById('btn-importar-alvo').onclick=function(){document.getElementById('input-planilha-alvo').click();};
+document.getElementById('input-planilha-alvo').onchange=function(ev){
+  var arquivo=ev.target.files&&ev.target.files[0];
+  if(!arquivo)return;
+  var statusEl=document.getElementById('importar-alvo-status');
+  var leitor=new FileReader();
+  leitor.onload=function(evt){
+    try{
+      var pasta=XLSX.read(evt.target.result,{type:'array'});
+      var planilha=pasta.Sheets['Multiplos'];
+      if(!planilha){alert('A aba "Multiplos" não foi encontrada nesta planilha.');return;}
+      var linhas=XLSX.utils.sheet_to_json(planilha,{header:1,raw:true});
+      var atualizacoes=[];
+      var todasAcoesXP=[];
+      var agora=new Date().toISOString();
+      for(var i=7;i<linhas.length;i++){
+        var linha=linhas[i]||[];
+        var ticker=(linha[2]||'').toString().trim().toUpperCase();
+        if(!ticker)continue;
+        var alvoBruto=linha[6];
+        var alvoNum=(typeof alvoBruto==='number'&&!isNaN(alvoBruto))?alvoBruto:null;
+        if(alvoNum!==null)atualizacoes.push({ticker:ticker,alvo:alvoNum});
+        var atualBruto=linha[7];
+        var atualNum=(typeof atualBruto==='number'&&!isNaN(atualBruto))?atualBruto:null;
+        var upsideBruto=linha[8];
+        var upsideNum=(typeof upsideBruto==='number'&&!isNaN(upsideBruto))?upsideBruto*100:null;
+        todasAcoesXP.push({
+          ticker:ticker,
+          empresa:(linha[1]||'').toString().trim(),
+          setor:(linha[3]||'').toString().trim(),
+          analista:(linha[4]||'').toString().trim(),
+          recomendacao:(linha[5]||'').toString().trim(),
+          preco_alvo:alvoNum,
+          preco_atual:atualNum,
+          upside:upsideNum,
+          atualizado_em:agora
+        });
+      }
+      processarImportacaoAlvo(atualizacoes,todasAcoesXP,statusEl);
+    }catch(erro){
+      crToast('erro', 'Erro ao ler a planilha: '+erro.message);
+    }
+  };
+  leitor.readAsArrayBuffer(arquivo);
+  ev.target.value='';
+};
+function importarXPCompleto(todasAcoesXP){
+  if(!todasAcoesXP||!todasAcoesXP.length)return Promise.resolve();
+  var LOTE=50,i=0;
+  function proximo(){
+    if(i>=todasAcoesXP.length)return Promise.resolve();
+    var lote=todasAcoesXP.slice(i,i+LOTE);
+    i+=LOTE;
+    return sb.from('xp_precos_alvo').upsert(lote,{onConflict:'ticker'}).then(function(r){
+      if(r.error)console.error(r.error);
+      return proximo();
+    });
+  }
+  return proximo();
+}
+function processarImportacaoAlvo(atualizacoes,todasAcoesXP,statusEl){
+  if(!atualizacoes.length&&!(todasAcoesXP&&todasAcoesXP.length)){crToast('info', 'Nenhuma ação com ticker válido foi encontrada na planilha.');return;}
+  if(statusEl){statusEl.style.display='inline';statusEl.textContent='Importando 0/'+atualizacoes.length+'...';}
+  var atualizados=0,naoEncontrados=[],processados=0,LOTE=15;
+  function proximoLote(i){
+    if(i>=atualizacoes.length){
+      importarXPCompleto(todasAcoesXP).then(function(){
+        if(statusEl)statusEl.textContent=atualizados+' preço(s)-alvo atualizado(s) de '+atualizacoes.length+'. '+naoEncontrados.length+' ticker(s) da planilha não estão cadastrados na carteira recomendada. '+(todasAcoesXP?todasAcoesXP.length:0)+' ação(ões) sincronizada(s) na aba Preço Alvo XP.';
+        carregarCarteira();
+        xpCarregado=false;
+        if(classeAtiva==='Preço Alvo XP')carregarXP();
+      });
+      return;
+    }
+    var lote=atualizacoes.slice(i,i+LOTE);
+    Promise.all(lote.map(function(item){
+      return sb.from('carteira_recomendada').update({preco_teto:item.alvo}).eq('ticker',item.ticker).select('id').then(function(r){
+        processados++;
+        if(!r.error&&r.data&&r.data.length)atualizados++;
+        else if(!r.error)naoEncontrados.push(item.ticker);
+        if(statusEl)statusEl.textContent='Importando '+processados+'/'+atualizacoes.length+'...';
+      });
+    })).then(function(){proximoLote(i+LOTE);});
+  }
+  proximoLote(0);
+}
+document.getElementById('modal-close').onclick=fecharModal;
+document.getElementById('btn-cancelar-modal').onclick=fecharModal;
+function fecharModal(){document.getElementById('overlay').classList.remove('open');}
+document.getElementById('btn-salvar-modal').onclick=function(){
+  var classeSalvar=document.getElementById('f-classe').value;
+  var ehRFSalvar=classeSalvar==='Renda Fixa';
+  var nomeSalvar=(document.getElementById('f-nome').value||'').trim();
+  // Renda Fixa não tem ticker de bolsa — o campo fica oculto no formulário
+  // (ver atualizarCamposModal) e o identificador (coluna ticker, não-nula)
+  // é derivado do Nome, já que não existe um código público equivalente.
+  var tickerSalvar=ehRFSalvar
+    ?nomeSalvar.toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)
+    :(document.getElementById('f-ticker').value||'').trim().toUpperCase();
+  var payload={
+    classe:classeSalvar,
+    ticker:tickerSalvar,
+    nome:nomeSalvar,
+    setor:(document.getElementById('f-setor').value||'').trim(),
+    peso_alvo:parseFloat(document.getElementById('f-peso').value)||0,
+    preco_teto:parseFloat(document.getElementById('f-teto').value)||null,
+    taxa_contratada:ehRFSalvar?((document.getElementById('f-taxa').value||'').trim()||null):null,
+    tipo_id:document.getElementById('f-tipo').value||null,
+    justificativa:(document.getElementById('f-just').value||'').trim(),
+    ordem:parseInt(document.getElementById('f-ordem').value)||0,
+    ativo:document.getElementById('f-ativo').value==='true'
+  };
+  if(!payload.tipo_id){alert('Crie um tipo de carteira para esta classe antes de adicionar ativos (botão "+ Novo tipo").');return;}
+  if(!payload.ticker){alert(ehRFSalvar?'Informe o nome do ativo de renda fixa.':'Informe o ticker ou código.');return;}
+  var self=document.getElementById('btn-salvar-modal');self.textContent='Salvando...';self.disabled=true;
+  var prom=editandoId
+    ?sb.from('carteira_recomendada').update(payload).eq('id',editandoId)
+    :sb.from('carteira_recomendada').insert(payload);
+  prom.then(function(r){if(r.error){crToast('erro', 'Erro: '+r.error.message);return;}fecharModal();carregarCarteira();})
+    .finally(function(){self.textContent='Salvar ativo';self.disabled=false;});
+};
+function excluir(id){
+  if(!confirm('Remover este ativo?'))return;
+  sb.from('carteira_recomendada').delete().eq('id',id).then(function(r){
+    if(r.error){crToast('erro', 'Erro: '+r.error.message);return;}carregarCarteira();
+  });
+}
+var contratosCarregados=false,contratosDados=[];
+function atualizarFormContratos(){
+  var area=document.getElementById('contratos-form-area');
+  if(area)area.style.display=(isMaster&&classeAtiva==='Contratos FII')?'block':'none';
+  var th=document.getElementById('th-contratos-acoes');
+  if(th)th.style.display=isMaster?'':'none';
+}
+function carregarContratos(){
+  sb.from('fii_contratos_tipicos').select('*').order('ticker',{ascending:true}).then(function(r){
+    contratosCarregados=true;
+    if(r.error){console.error(r.error);return;}
+    contratosDados=r.data||[];
+    renderizarContratos();
+  });
+}
+function renderizarContratos(){
+  var corpo=document.getElementById('contratos-corpo');if(!corpo)return;
+  corpo.innerHTML='';
+  var vazio=document.getElementById('contratos-vazio');
+  if(!contratosDados.length){vazio.style.display='block';return;}
+  vazio.style.display='none';
+  contratosDados.forEach(function(c){
+    var tr=document.createElement('tr');
+    var tdTk=document.createElement('td');tdTk.className='ticker-bold';tdTk.textContent=c.ticker||'—';tr.appendChild(tdTk);
+    var tdVT=document.createElement('td');tdVT.textContent=(c.valor_tipico!==null&&c.valor_tipico!==undefined)?fBRL(c.valor_tipico):'—';tr.appendChild(tdVT);
+    var tdPT=document.createElement('td');tdPT.textContent=(c.pct_tipico!==null&&c.pct_tipico!==undefined)?fPct(c.pct_tipico):'—';tr.appendChild(tdPT);
+    var tdVA=document.createElement('td');tdVA.textContent=(c.valor_atipico!==null&&c.valor_atipico!==undefined)?fBRL(c.valor_atipico):'—';tr.appendChild(tdVA);
+    var tdPA=document.createElement('td');tdPA.textContent=(c.pct_atipico!==null&&c.pct_atipico!==undefined)?fPct(c.pct_atipico):'—';tr.appendChild(tdPA);
+    var tdMeta=document.createElement('td');tdMeta.textContent=c.meta_rentabilidade||'—';tr.appendChild(tdMeta);
+    var tdAt=document.createElement('td');tdAt.textContent=fmtDataXP(c.atualizado_em);tr.appendChild(tdAt);
+    if(isMaster){
+      var tdAc=document.createElement('td');
+      var bd=document.createElement('button');bd.className='btn btn-danger btn-sm';bd.textContent='✕';
+      bd.onclick=(function(tk){return function(){excluirContrato(tk);};})(c.ticker);
+      tdAc.appendChild(bd);tr.appendChild(tdAc);
+    }
+    corpo.appendChild(tr);
+  });
+}
+function excluirContrato(ticker){
+  if(!confirm('Remover o cadastro de '+ticker+'?'))return;
+  sb.from('fii_contratos_tipicos').delete().eq('ticker',ticker).then(function(r){
+    if(r.error){crToast('erro', 'Erro: '+r.error.message);return;}
+    carregarContratos();
+  });
+}
+var btnSalvarContrato=document.getElementById('btn-salvar-contrato');
+if(btnSalvarContrato)btnSalvarContrato.onclick=function(){
+  var ticker=(document.getElementById('ct-ticker').value||'').trim().toUpperCase();
+  if(!ticker){crToast('info', 'Informe o ticker.');return;}
+  var payload={
+    ticker:ticker,
+    valor_tipico:parseFloat(document.getElementById('ct-valor-tipico').value)||null,
+    pct_tipico:parseFloat(document.getElementById('ct-pct-tipico').value)||null,
+    valor_atipico:parseFloat(document.getElementById('ct-valor-atipico').value)||null,
+    pct_atipico:parseFloat(document.getElementById('ct-pct-atipico').value)||null,
+    meta_rentabilidade:(document.getElementById('ct-meta-rentabilidade').value||'').trim()||null,
+    atualizado_em:new Date().toISOString()
+  };
+  var statusEl=document.getElementById('contratos-status');
+  var self=btnSalvarContrato;self.textContent='Salvando...';self.disabled=true;
+  sb.from('fii_contratos_tipicos').upsert(payload,{onConflict:'ticker'}).then(function(r){
+    if(r.error){if(statusEl)statusEl.textContent='Erro: '+r.error.message;return;}
+    if(statusEl)statusEl.textContent=ticker+' salvo com sucesso.';
+    document.getElementById('ct-ticker').value='';
+    document.getElementById('ct-valor-tipico').value='';
+    document.getElementById('ct-pct-tipico').value='';
+    document.getElementById('ct-valor-atipico').value='';
+    document.getElementById('ct-pct-atipico').value='';
+    document.getElementById('ct-meta-rentabilidade').value='';
+    contratosCarregados=false;
+    carregarContratos();
+  }).finally(function(){self.textContent='Salvar';self.disabled=false;});
+};
+atualizarColunas();
+document.getElementById('btn-exportar-excel-cr').addEventListener('click', function(){
+  if (typeof XLSX === 'undefined') { crToast('erro', 'N\u00e3o foi poss\u00edvel carregar o gerador de Excel. Tente novamente em instantes.'); return; }
+  var NOMES_TABELAS=['Ativos recomendados','M\u00faltiplos XP','Contratos FIIs'];
+  var tabelas=Array.prototype.slice.call(document.querySelectorAll('table'));
+  var livro=XLSX.utils.book_new();
+  var nomesUsados={};
+  tabelas.forEach(function(tabela,i){
+    var clone=tabela.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll('button, input'), function(el){ el.remove(); });
+    var nomeBase=(NOMES_TABELAS[i]||('Tabela '+(i+1))).substring(0,31);
+    var nome=nomeBase, contador=1;
+    while(nomesUsados[nome]){ contador++; nome=(nomeBase.substring(0,28)+' '+contador).substring(0,31); }
+    nomesUsados[nome]=true;
+    var planilha=XLSX.utils.table_to_sheet(clone);
+    XLSX.utils.book_append_sheet(livro,planilha,nome);
+  });
+  if(!livro.SheetNames.length){ crToast('info', 'Nenhuma tabela dispon\u00edvel para exportar.'); return; }
+  var agora=new Date();
+  var carimbo=agora.getFullYear()+String(agora.getMonth()+1).padStart(2,'0')+String(agora.getDate()).padStart(2,'0');
+  XLSX.writeFile(livro,'carteira_recomendada_'+carimbo+'.xlsx');
+});
+</script>
+</body>
+</html>

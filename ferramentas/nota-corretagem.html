@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
 <link rel="stylesheet" href="../assets/comum.css">
 <script src="../assets/comum.js"></script>
+<script src="../assets/cr-rel.js"></script>
 <title>Nota de Corretagem — Faragacci Investimentos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -811,7 +812,7 @@ function txtNota(e) {
 // Relatório em PDF: páginas A4 no padrão dos relatórios do site (módulo CR_REL do site principal)
 document.getElementById('nota-exportar-pdf').addEventListener('click', function () {
   if (!notasCarregadas.length) return;
-  var K = window.opener && window.opener.CR_REL;
+  var K = window.CR_REL || (window.opener && window.CR_REL || (window.opener && window.opener.CR_REL));
   if (!K) { crToast('erro', 'Não foi possível gerar o relatório. Abra esta ferramenta a partir do site e tente novamente.'); return; }
   var w = window.open('', '_blank');
   if (!w) { crToast('erro', 'O navegador bloqueou a abertura de nova guia. Permita pop-ups e tente novamente.'); return; }
