@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Boletim Focus — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--green:#16A34A;--red:#DC2626;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.container{max-width:900px;margin:0 auto;padding:32px 20px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;color:var(--og);margin-bottom:14px;}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--orange);display:inline-block;}
+h1{font-size:26px;font-weight:700;margin-bottom:8px;}
+.focus-sub{font-size:13.5px;color:var(--ink-soft);margin-bottom:24px;line-height:1.5;max-width:640px;}
+.focus-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);box-shadow:var(--shadow);}
+.focus-table{width:100%;border-collapse:collapse;min-width:520px;}
+.focus-table thead th{background:var(--orange);color:#fff;text-align:left;padding:13px 16px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;position:relative;}
+.marcado-manual{background:#FEE2E2 !important;color:#B91C1C !important;font-weight:700 !important;}.cel-editavel-input{width:100%;min-width:60px;border:1px solid var(--orange);border-radius:4px;padding:2px 6px;font:inherit;color:inherit;background:#fff;}@media print{label:has(input[type="checkbox"]){display:none !important;}input[type="checkbox"]{display:none !important;}}
+.btn-excluir-linha{background:none;border:none;cursor:pointer;font-size:15px;color:var(--ink-soft);padding:4px 8px;border-radius:6px;transition:background .15s,color .15s;}
+.btn-excluir-linha:hover{background:#fdeaea;color:#c0392b;}
+.col-redimensionar{position:absolute;top:0;right:0;width:8px;height:100%;cursor:col-resize;user-select:none;z-index:4;}
+.col-redimensionar:hover{background:rgba(255,255,255,.25);}
+.col-arrastando{opacity:.4;}
+.col-alvo-drop{box-shadow:inset 3px 0 0 0 #fff;}
+.focus-table tbody td{padding:14px 16px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap;}
+.focus-table tbody tr:last-child td{border-bottom:none;}
+.focus-table tbody tr:hover td{background:var(--bg-soft);}
+.focus-indicador{font-weight:700;color:var(--ink);}
+.focus-mediana{font-weight:600;}
+.focus-vazio{padding:20px;font-size:13px;color:var(--ink-soft);text-align:center;}
+.focus-nota{margin-top:16px;font-size:12.5px;color:var(--ink-soft);line-height:1.5;max-width:640px;}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+</header>
+
+<div class="container">
+  <span class="eyebrow">Expectativas de mercado</span>
+  <h1>Boletim Focus</h1>
+  <p class="focus-sub">Mediana das projeções de mais de cem instituições financeiras para os principais indicadores da economia, coletada diretamente do Banco Central do Brasil.</p>
+  <div class="focus-table-wrap">
+    <table class="focus-table">
+      <thead><tr id="focus-cabecalho"><th>Indicador</th></tr></thead>
+      <tbody id="focus-corpo"><tr><td class="focus-vazio">Carregando dados do Boletim Focus...</td></tr></tbody>
+    </table>
+  </div>
+  <p class="focus-nota" id="focus-nota">Fonte: Banco Central do Brasil — Sistema de Expectativas de Mercado (mesma base do Boletim Focus, divulgado toda segunda-feira).</p>
+</div>
+
+<script>
+var FOCUS_URL = 'https://segeufywrjmstfmfscdi.supabase.co/functions/v1/focus-boletim';
+
+// Ordenação (clique no cabeçalho) — genérica, reaproveitada em várias tabelas
+// do site. Cada popup é um documento separado, então esta função é
+// duplicada localmente em vez de compartilhada.
+function _tabOrdChave(t) {
+  t = String(t || '').trim();
+  if (!t || t === '—') return null;
+  var l = t.replace(/R\$\s?/gi, '').replace(/\s?[%x]$/i, '').trim();
+  var s = l.replace(/\./g, '').replace(',', '.');
+  if (/^-?\d+(\.\d+)?$/.test(s)) return { t: 'n', v: parseFloat(s) };
+  var m;
+  if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t))) return { t: 'd', v: m[1] + m[2] + m[3] };
+  if ((m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t))) return { t: 'd', v: m[3] + m[2] + m[1] };
+  if ((m = /^(\d{2})\/(\d{4})$/.exec(t))) return { t: 'd', v: m[2] + m[1] };
+  return { t: 's', v: t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() };
+}
+function _tabOrdNorm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function _tabOrdCmp(txtA, txtB, dir) {
+  var A = _tabOrdChave(txtA), B = _tabOrdChave(txtB);
+  if (A === null && B === null) return 0;
+  if (A === null) return 1;
+  if (B === null) return -1;
+  if (A.t === B.t) { if (A.v < B.v) return -1 * dir; if (A.v > B.v) return 1 * dir; return 0; }
+  return _tabOrdNorm(txtA).localeCompare(_tabOrdNorm(txtB)) * dir;
+}
+function tornarTabelaOrdenavel(tabela, filtroInput) {
+  if (!tabela) return;
+  var tbody = tabela.querySelector('tbody');
+  if (!tbody) return;
+  var ths = tabela.querySelectorAll('thead > tr > th');
+  var dirCol = {}, idxFiltro = -1;
+  Array.prototype.forEach.call(ths, function(th, idx) {
+    var rotulo = th.textContent.trim();
+    if (!rotulo) return;
+    if (idxFiltro === -1) idxFiltro = idx;
+    th.style.cursor = 'pointer';
+    th.title = 'Clique para ordenar por ' + rotulo;
+    var seta = document.createElement('span');
+    seta.style.cssText = 'margin-left:5px;opacity:.7;font-size:10px;';
+    th.appendChild(seta);
+    th.addEventListener('click', function() {
+      // Índice calculado na hora do clique (não capturado no fechamento):
+      // se a tabela permitir reordenar colunas, a posição de "th" pode ter
+      // mudado desde que o listener foi criado.
+      var idx = Array.prototype.indexOf.call(th.parentNode.children, th);
+      var dir = dirCol[idx] === 1 ? -1 : 1;
+      dirCol = {}; dirCol[idx] = dir;
+      Array.prototype.forEach.call(ths, function(o) {
+        var s = o.querySelector('span');
+        if (s) s.textContent = o === th ? (dir === 1 ? '▲' : '▼') : '';
+      });
+      var linhas = Array.prototype.slice.call(tbody.children);
+      linhas.sort(function(a, b) {
+        var ta = a.children[idx], tb = b.children[idx];
+        return _tabOrdCmp(ta ? ta.textContent : '', tb ? tb.textContent : '', dir);
+      });
+      linhas.forEach(function(tr) { tbody.appendChild(tr); });
+    });
+  });
+  if (filtroInput && idxFiltro !== -1) {
+    filtroInput.addEventListener('input', function() {
+      var termo = _tabOrdNorm(filtroInput.value).trim();
+      Array.prototype.forEach.call(tbody.children, function(tr) {
+        var td = tr.children[idxFiltro];
+        var bate = !termo || _tabOrdNorm(td ? td.textContent : '').indexOf(termo) !== -1;
+        tr.style.display = bate ? '' : 'none';
+      });
+    });
+  }
+}
+
+// Colunas ajustáveis: arrastar a borda direita de um cabeçalho redimensiona a
+// coluna; arrastar o próprio cabeçalho para outra posição reordena a coluna
+// inteira (cabeçalho + todas as linhas).
+// Marcação em vermelho (botão direito), edição por clique e exclusão de
+// linha (lixeira) — via delegação de evento no <tbody>, já que as linhas
+// desta tabela são geradas por string (innerHTML) em vez de elementos
+// criados individualmente.
+function tornarLinhasMarcaveisExcluiveis(tbody) {
+  if (!tbody || tbody.dataset.marcavelWired) return;
+  tbody.dataset.marcavelWired = '1';
+  tbody.addEventListener('contextmenu', function(ev) {
+    var td = ev.target.closest ? ev.target.closest('td') : null;
+    if (!td || td.querySelector('button')) return;
+    ev.preventDefault();
+    td.classList.toggle('marcado-manual');
+  });
+  tbody.addEventListener('click', function(ev) {
+    var btn = ev.target.closest ? ev.target.closest('.btn-excluir-linha') : null;
+    if (btn) {
+      var tr = btn.closest('tr');
+      if (tr && tr.parentNode) tr.parentNode.removeChild(tr);
+      return;
+    }
+    var td = ev.target.closest ? ev.target.closest('td') : null;
+    if (!td || td.querySelector('button') || td.querySelector('input')) return;
+    var valorAtual = td.textContent;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cel-editavel-input';
+    input.value = valorAtual === '—' ? '' : valorAtual;
+    td.textContent = '';
+    td.appendChild(input);
+    input.focus();
+    input.select();
+    var confirmado = false;
+    function confirmar() {
+      if (confirmado) return;
+      confirmado = true;
+      var novo = input.value.trim();
+      td.textContent = novo === '' ? '—' : novo;
+    }
+    input.addEventListener('blur', confirmar);
+    input.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { input.blur(); }
+      else if (e.key === 'Escape') { input.value = valorAtual; input.blur(); }
+    });
+  });
+}
+
+function tornarColunasAjustaveis(tabela) {
+  if (!tabela) return;
+  var thead = tabela.querySelector('thead');
+  var tbodyAj = tabela.querySelector('tbody');
+  var linhaCab = thead && thead.querySelector('tr');
+  if (!linhaCab || !tbodyAj) return;
+  Array.prototype.forEach.call(linhaCab.children, function(th) {
+    var alca = document.createElement('div');
+    alca.className = 'col-redimensionar';
+    alca.title = 'Arraste para redimensionar';
+    th.appendChild(alca);
+    alca.addEventListener('mousedown', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var larguraInicial = th.offsetWidth;
+      var xInicial = ev.clientX;
+      function mover(e2) {
+        var novaLargura = Math.max(60, larguraInicial + (e2.clientX - xInicial));
+        th.style.width = novaLargura + 'px';
+        th.style.minWidth = novaLargura + 'px';
+      }
+      function soltar() {
+        document.removeEventListener('mousemove', mover);
+        document.removeEventListener('mouseup', soltar);
+      }
+      document.addEventListener('mousemove', mover);
+      document.addEventListener('mouseup', soltar);
+    });
+  });
+  var thArrastado = null;
+  function moverColuna(de, para) {
+    function reordenarLinha(linha) {
+      var celulas = Array.prototype.slice.call(linha.children);
+      if (de >= celulas.length || para >= celulas.length) return;
+      var el = celulas.splice(de, 1)[0];
+      celulas.splice(para, 0, el);
+      celulas.forEach(function(c) { linha.appendChild(c); });
+    }
+    reordenarLinha(linhaCab);
+    Array.prototype.forEach.call(tbodyAj.children, reordenarLinha);
+  }
+  Array.prototype.forEach.call(linhaCab.children, function(th) {
+    th.draggable = true;
+    th.title = (th.title ? th.title + ' · ' : '') + 'Arraste o cabeçalho para reordenar';
+    th.addEventListener('dragstart', function(ev) {
+      thArrastado = th;
+      th.classList.add('col-arrastando');
+      ev.dataTransfer.effectAllowed = 'move';
+      try { ev.dataTransfer.setData('text/plain', ''); } catch (e) {}
+    });
+    th.addEventListener('dragend', function() {
+      th.classList.remove('col-arrastando');
+      Array.prototype.forEach.call(linhaCab.children, function(t) { t.classList.remove('col-alvo-drop'); });
+    });
+    th.addEventListener('dragover', function(ev) {
+      if (!thArrastado || thArrastado === th) return;
+      ev.preventDefault();
+      th.classList.add('col-alvo-drop');
+    });
+    th.addEventListener('dragleave', function() { th.classList.remove('col-alvo-drop'); });
+    th.addEventListener('drop', function(ev) {
+      ev.preventDefault();
+      th.classList.remove('col-alvo-drop');
+      if (!thArrastado || thArrastado === th) return;
+      var de = Array.prototype.indexOf.call(linhaCab.children, thArrastado);
+      var para = Array.prototype.indexOf.call(linhaCab.children, th);
+      moverColuna(de, para);
+      thArrastado = null;
+    });
+  });
+}
+
+(function carregarFocus() {
+  var corpo = document.getElementById('focus-corpo');
+  var cabecalho = document.getElementById('focus-cabecalho');
+  var nota = document.getElementById('focus-nota');
+  if (!corpo) return;
+
+  function fmt(valor, unidade) {
+    if (typeof valor !== 'number' || isNaN(valor)) return '—';
+    var n = valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return unidade === 'R$' ? 'R$ ' + n : n + '%';
+  }
+  function fmtDataBR(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso;
+  }
+
+  fetch(FOCUS_URL)
+    .then(function(r) { return r.json(); })
+    .then(function(dados) {
+      var lista = (dados && Array.isArray(dados.indicadores)) ? dados.indicadores : [];
+      if (!lista.length || !lista[0].leituras || !lista[0].leituras.length) {
+        corpo.innerHTML = '<tr><td class="focus-vazio">Não foi possível carregar os dados do Boletim Focus no momento.</td></tr>';
+        return;
+      }
+      var anos = lista[0].leituras.map(function(l) { return l.ano; });
+      cabecalho.innerHTML = '<th>Indicador</th>' + anos.map(function(a) { return '<th>' + a + '</th>'; }).join('') + '<th></th>';
+      corpo.innerHTML = lista.map(function(ind) {
+        var celulas = ind.leituras.map(function(l) {
+          return '<td class="focus-mediana">' + fmt(l.mediana, ind.unidade) + '</td>';
+        }).join('');
+        return '<tr><td class="focus-indicador">' + crEscHtml(ind.nome) + '</td>' + celulas +
+          '<td style="text-align:center;"><button type="button" class="btn-excluir-linha" title="Remover este indicador da lista">🗑️</button></td></tr>';
+      }).join('');
+      if (nota && dados.dataColeta) {
+        nota.textContent = 'Fonte: Banco Central do Brasil — Sistema de Expectativas de Mercado. Última coleta considerada: ' + fmtDataBR(dados.dataColeta) + '.';
+      }
+      tornarTabelaOrdenavel(document.querySelector('.focus-table'));
+      tornarColunasAjustaveis(document.querySelector('.focus-table'));
+      tornarLinhasMarcaveisExcluiveis(corpo);
+    })
+    .catch(function() {
+      corpo.innerHTML = '<tr><td class="focus-vazio">Não foi possível carregar os dados do Boletim Focus no momento.</td></tr>';
+    });
+})();
+</script>
+</body>
+</html>
