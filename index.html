@@ -94,7 +94,7 @@ a{color:inherit;}
   [hidden] { display: none !important; }
   .auth-logado{display:flex;align-items:center;gap:12px;position:relative;}
   body.conta-cliente .nav-links > *:not(#btn-nav-consolidacao){display:none !important;}
-  body.conta-cliente #dd-meus-clientes{display:none !important;}
+  body.conta-cliente #dd-meus-clientes,body.conta-cliente #dd-lixeira{display:none !important;}
   .auth-email{font-size:13px;font-weight:600;color:var(--ink);}
   .user-menu-btn{display:flex;align-items:center;gap:6px;background:var(--bg-soft);border:1px solid var(--line);cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:8px 14px;border-radius:999px;transition:border-color .18s,box-shadow .18s;}
   .user-menu-btn:hover{border-color:var(--orange);box-shadow:0 4px 14px rgba(0,0,0,.15);}
@@ -360,6 +360,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
         <div class="user-dropdown" id="user-dropdown" hidden>
           <button type="button" class="user-dropdown-item" id="dd-minha-conta">Minha Conta</button>
           <button type="button" class="user-dropdown-item" id="dd-meus-clientes">Meus Clientes ↗</button>
+          <button type="button" class="user-dropdown-item" id="dd-lixeira">Lixeira ↗</button>
           <button type="button" class="user-dropdown-item" id="dd-gerenciar-usuarios" hidden>Gerenciar usuários ↗</button>
           <hr class="user-dropdown-sep">
           <button type="button" class="user-dropdown-item" id="btn-auth-sair">Sair</button>
@@ -4922,7 +4923,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     }
     select.addEventListener('change', atualizarVisibilidadeInputNovo);
 
-    supabaseClient.from('clientes').select('id,nome').eq('user_id', sessaoAtual.user.id).order('nome', { ascending: true }).then(function(r) {
+    supabaseClient.from('clientes').select('id,nome').eq('user_id', sessaoAtual.user.id).is('excluido_em', null).order('nome', { ascending: true }).then(function(r) {
       select.innerHTML = '';
       (r.data || []).forEach(function(c) {
         var opt = D.createElement('option');
@@ -5034,10 +5035,10 @@ h2{font-size:32px;letter-spacing:-.02em;}
     function carregarListaAnalises() {
       btnConfirmar.disabled = true;
       btnExcluirAnalise.disabled = true;
-      return supabaseClient.from('analises_salvas').select('id,tipo,atualizado_em,clientes(nome)')
+      return supabaseClient.from('analises_salvas').select('id,tipo,atualizado_em,clientes(nome,excluido_em)')
         .eq('user_id', sessaoAtual.user.id).order('atualizado_em', { ascending: false }).then(function(r) {
           select.innerHTML = '';
-          var linhas = r.data || [];
+          var linhas = (r.data || []).filter(function(l) { return !l.clientes || !l.clientes.excluido_em; });
           if (!linhas.length) {
             var optVazio = D.createElement('option');
             optVazio.textContent = 'Nenhuma análise salva ainda';
@@ -10877,7 +10878,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     var uid = sessaoAtual.user.id;
     Promise.all([
       supabaseClient.rpc('minha_consolidacao'),
-      supabaseClient.from('clientes').select('id', { count: 'exact', head: true })
+      supabaseClient.from('clientes').select('id', { count: 'exact', head: true }).is('excluido_em', null)
     ]).then(function(rs) {
       if (!sessaoAtual || sessaoAtual.user.id !== uid) return;
       var tem = rs[0] && !rs[0].error && Array.isArray(rs[0].data) && rs[0].data.length > 0;
@@ -10895,9 +10896,10 @@ h2{font-size:32px;letter-spacing:-.02em;}
   // cada ativo cujo preço de mercado já alcançou o alvo.
   function verificarPrecosAlvoAtingidos() {
     if (!supabaseClient || !sessaoAtual) return;
-    supabaseClient.from('precos_alvo').select('id,ticker,preco_alvo,clientes(nome)').then(function(r) {
+    supabaseClient.from('precos_alvo').select('id,ticker,preco_alvo,clientes(nome,excluido_em)').then(function(r) {
       if (r.error || !r.data || !r.data.length) { esconderId('alertas-precos'); return; }
-      var alvos = r.data;
+      var alvos = r.data.filter(function(a) { return !a.clientes || !a.clientes.excluido_em; });
+      if (!alvos.length) { esconderId('alertas-precos'); return; }
       var tickersUnicos = alvos.map(function(a) { return a.ticker; }).filter(function(t, i, arr) { return arr.indexOf(t) === i; });
       Promise.all(tickersUnicos.map(function(ticker) {
         return buscarCotacaoMercado(ticker)
@@ -11192,6 +11194,17 @@ tbody tr:hover td{background:var(--bg-soft);}
 .sel-acesso.fraco{border-color:var(--line);color:var(--ink-soft);font-weight:600;}
 .email-cel{color:var(--ink-soft);font-size:13px;word-break:break-all;}
 .vazio{padding:32px;text-align:center;color:var(--ink-soft);font-size:13px;}
+.lixeira-lista{background:#fff;overflow:hidden;}
+.lixeira-item{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.lixeira-item:last-child{border-bottom:none;}
+.lixeira-avatar{flex-shrink:0;width:36px;height:36px;border-radius:50%;background:#F0F0F0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+.lixeira-info{flex:1;min-width:180px;}
+.lixeira-nome{font-size:14px;font-weight:600;}
+.lixeira-detalhe{font-size:12.5px;color:var(--ink-soft);}
+.lixeira-prazo{font-size:12px;font-weight:600;color:var(--ink-soft);background:var(--bg-soft);border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap;}
+.lixeira-prazo.urgente{color:var(--red);background:#FEF2F2;border-color:#FECACA;}
+.lixeira-acoes{display:flex;gap:8px;flex-wrap:wrap;}
+@media(max-width:620px){.lixeira-acoes{width:100%;}.lixeira-acoes .btn{flex:1;}}
 </style>
 </head>
 <body>
@@ -11205,10 +11218,18 @@ tbody tr:hover td{background:var(--bg-soft);}
   <h1>Meus Clientes</h1>
   <p class="sub">Cadastre os clientes que você acompanha. Clique no nome de um cliente para editar os dados dele; os preços-alvo de venda ficam no botão "Preços-alvo". Cada cliente cadastrado é visível apenas para você. Ao informar o e-mail do cliente, ele passa a visualizar a própria carteira, somente para leitura, em "Consolidação de Carteira", depois que você criar a conta de acesso dele no painel do Supabase e clicar em "Liberar acesso".</p>
 
-  <p style="margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn" id="btn-novo">+ Novo cliente</button><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="whatsapp.html" target="_blank">Disparo no WhatsApp</a><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="email.html" target="_blank">E-mail aos clientes</a></p>
+  <p style="margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn" id="btn-novo">+ Novo cliente</button><button type="button" class="btn btn-outline" id="btn-lixeira" aria-expanded="false">🗑 Lixeira</button><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="whatsapp.html" target="_blank">Disparo no WhatsApp</a><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="email.html" target="_blank">E-mail aos clientes</a></p>
 
   <div class="card" style="padding:0;overflow:hidden;">
     <div id="lista-conteudo"><p class="vazio">Carregando...</p></div>
+  </div>
+
+  <div class="card" id="area-lixeira" hidden style="padding:0;overflow:hidden;">
+    <div style="padding:20px 22px 6px;">
+      <h2 style="font-size:17px;margin-bottom:4px;">Lixeira</h2>
+      <p style="font-size:13px;color:var(--ink-soft);">Clientes excluídos ficam aqui por 30 dias, com todos os dados e arquivos. Restaure quando quiser; a exclusão definitiva apaga tudo e não pode ser desfeita. Nada é apagado automaticamente.</p>
+    </div>
+    <div id="lixeira-conteudo"><p class="vazio">Carregando...</p></div>
   </div>
 </div>
 
@@ -11403,11 +11424,16 @@ function renderizarLista() {
     btn.addEventListener('click', function() {
       var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
       if (!c) return;
-      if (!confirm('Remover "' + c.nome + '" e os dados cadastrados para ele?')) return;
-      sb.from('clientes').delete().eq('id', c.id).then(function(r) {
-        if (r.error) { crToast('erro', 'Erro ao excluir: ' + r.error.message); return; }
+      if (!confirm('Mover "' + c.nome + '" para a lixeira?\n\nEle sai das listas e buscas, mas fica guardado por 30 dias com todos os dados e arquivos. Você pode restaurar na Lixeira a qualquer momento.')) return;
+      sb.from('clientes').update({ excluido_em: new Date().toISOString() }).eq('id', c.id).is('excluido_em', null).select('id').then(function(r) {
+        if (r.error || !r.data || !r.data.length) { crToast('erro', 'Erro ao excluir: ' + (r.error ? r.error.message : 'cliente não encontrado.')); return; }
         if (String(editandoId) === String(c.id)) editarCliente(null);
         carregarClientes();
+        if (!document.getElementById('area-lixeira').hidden) carregarLixeira();
+        crToast('ok', 'Cliente movido para a lixeira', c.nome + ' · guardado por 30 dias', {
+          acaoRotulo: 'Desfazer',
+          aoAgir: function() { restaurarCliente(c.id, c.nome); }
+        });
       });
     });
   });
@@ -11415,7 +11441,7 @@ function renderizarLista() {
 
 function carregarClientes() {
   var cont = document.getElementById('lista-conteudo');
-  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento,estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').order('nome', { ascending: true }).then(function(r) {
+  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento,estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').is('excluido_em', null).order('nome', { ascending: true }).then(function(r) {
     if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar clientes: ' + r.error.message + '</p>'; return; }
     clientesCache = r.data || [];
     renderizarLista();
@@ -11427,6 +11453,90 @@ function carregarClientes() {
     });
   });
 }
+
+// ── Lixeira (Fase 3, exclusão segura): soft delete com 30 dias ──
+function diasRestantesLixeira(excluidoEm) {
+  var fim = new Date(excluidoEm).getTime() + 30 * 24 * 60 * 60 * 1000;
+  return Math.ceil((fim - Date.now()) / (24 * 60 * 60 * 1000));
+}
+function iniciaisLixeira(nome) {
+  var partes = String(nome || '').split('|').pop().trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return '?';
+  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+}
+function restaurarCliente(id, nome) {
+  return sb.from('clientes').update({ excluido_em: null }).eq('id', id).not('excluido_em', 'is', null).select('id').then(function(r) {
+    if (r.error || !r.data || !r.data.length) { crToast('erro', 'Não foi possível restaurar: ' + (r.error ? r.error.message : 'cliente não encontrado na lixeira.')); return; }
+    carregarClientes();
+    if (!document.getElementById('area-lixeira').hidden) carregarLixeira();
+    crToast('ok', 'Cliente restaurado', nome || '');
+  });
+}
+function removerArquivosClienteDefinitivo(id) {
+  return sb.auth.getUser().then(function(res) {
+    var u = res && res.data && res.data.user;
+    if (!u) return null;
+    var pasta = u.id + '/' + id;
+    return sb.storage.from('consolidacao-arquivos').list(pasta, { limit: 1000 }).then(function(r) {
+      if (r.error || !r.data || !r.data.length) return null;
+      return sb.storage.from('consolidacao-arquivos').remove(r.data.map(function(f) { return pasta + '/' + f.name; })).then(function(x) {
+        if (x.error) crToast('erro', 'O cliente foi excluído, mas não foi possível apagar os arquivos armazenados dele: ' + x.error.message);
+      });
+    });
+  }).catch(function() {});
+}
+function excluirClienteDefinitivo(c) {
+  var resposta = prompt('Excluir DEFINITIVAMENTE "' + c.nome + '"?\n\nSerão apagados o cadastro e todos os dados dele no site: consolidação, carteiras salvas, histórico, perfis, preços-alvo, ativos de interesse, análises e arquivos armazenados.\n\nEsta ação não pode ser desfeita. Para confirmar, digite EXCLUIR.');
+  if (resposta === null) return;
+  if (resposta.trim().toUpperCase() !== 'EXCLUIR') { crToast('info', 'Cliente não excluído', 'A palavra de confirmação não foi digitada.'); return; }
+  sb.from('clientes').delete().eq('id', c.id).not('excluido_em', 'is', null).select('id').then(function(r) {
+    if (r.error || !r.data || !r.data.length) { crToast('erro', 'Não foi possível excluir definitivamente: ' + (r.error ? r.error.message : 'cliente não encontrado na lixeira.')); return; }
+    carregarLixeira();
+    crToast('ok', 'Cliente excluído definitivamente', c.nome);
+    removerArquivosClienteDefinitivo(c.id);
+  });
+}
+function carregarLixeira() {
+  var cont = document.getElementById('lixeira-conteudo');
+  return sb.from('clientes').select('id,nome,email,excluido_em').not('excluido_em', 'is', null).order('excluido_em', { ascending: false }).then(function(r) {
+    if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar a lixeira: ' + escHtml(r.error.message) + '</p>'; return; }
+    var lista = r.data || [];
+    if (!lista.length) { cont.innerHTML = '<p class="vazio">A lixeira está vazia.</p>'; return; }
+    cont.innerHTML = '<div class="lixeira-lista">' + lista.map(function(c) {
+      var dias = diasRestantesLixeira(c.excluido_em);
+      var prazo = dias > 1 ? dias + ' dias restantes' : (dias === 1 ? '1 dia restante' : 'Prazo de 30 dias vencido');
+      return '<div class="lixeira-item">' +
+        '<span class="lixeira-avatar" aria-hidden="true">' + escHtml(iniciaisLixeira(c.nome)) + '</span>' +
+        '<span class="lixeira-info"><span class="lixeira-nome">' + escHtml(c.nome) + '</span><br>' +
+        '<span class="lixeira-detalhe">Excluído em ' + new Date(c.excluido_em).toLocaleDateString('pt-BR') + (c.email ? ' · ' + escHtml(c.email) : '') + '</span></span>' +
+        '<span class="lixeira-prazo' + (dias <= 3 ? ' urgente' : '') + '">' + prazo + '</span>' +
+        '<span class="lixeira-acoes">' +
+        '<button type="button" class="btn btn-sm" data-lixeira-restaurar="' + c.id + '">Restaurar</button>' +
+        '<button type="button" class="btn btn-excluir btn-sm" data-lixeira-excluir="' + c.id + '">Excluir definitivamente</button>' +
+        '</span></div>';
+    }).join('') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('[data-lixeira-restaurar]'), function(btn) {
+      btn.addEventListener('click', function() {
+        var c = lista.find(function(x) { return String(x.id) === btn.getAttribute('data-lixeira-restaurar'); });
+        if (c) restaurarCliente(c.id, c.nome);
+      });
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('[data-lixeira-excluir]'), function(btn) {
+      btn.addEventListener('click', function() {
+        var c = lista.find(function(x) { return String(x.id) === btn.getAttribute('data-lixeira-excluir'); });
+        if (c) excluirClienteDefinitivo(c);
+      });
+    });
+  });
+}
+function alternarLixeira(abrir) {
+  var area = document.getElementById('area-lixeira');
+  var mostrar = typeof abrir === 'boolean' ? abrir : area.hidden;
+  area.hidden = !mostrar;
+  document.getElementById('btn-lixeira').setAttribute('aria-expanded', mostrar ? 'true' : 'false');
+  if (mostrar) { carregarLixeira(); area.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+document.getElementById('btn-lixeira').addEventListener('click', function() { alternarLixeira(); });
 
 document.getElementById('btn-adicionar').addEventListener('click', function() {
   var elErro = document.getElementById('erro-form');
@@ -11475,7 +11585,13 @@ CAMPOS.forEach(function(id) {
   });
 });
 
-sincronizarSessaoDoOpener().then(function() { carregarClientes(); });
+sincronizarSessaoDoOpener().then(function() {
+  carregarClientes();
+  try {
+    var abrirEm = Number(localStorage.getItem('cr_abrir_lixeira') || 0);
+    if (abrirEm && Date.now() - abrirEm < 60000) { localStorage.removeItem('cr_abrir_lixeira'); alternarLixeira(true); }
+  } catch (e) {}
+});
 <\/script>
 </body>
 </html>`);
@@ -11598,7 +11714,7 @@ function formatarNumero(v, casas) {
 }
 
 function carregarCliente() {
-  sb.from('clientes').select('nome').eq('id', CLIENTE_ID).single().then(function(r) {
+  sb.from('clientes').select('nome').eq('id', CLIENTE_ID).is('excluido_em', null).single().then(function(r) {
     if (r.error || !r.data) {
       document.getElementById('titulo-cliente').textContent = 'Cliente não encontrado';
       document.getElementById('div-nota').textContent = 'Não foi possível carregar este cliente (ele pode ter sido excluído, ou você não tem acesso a ele).';
@@ -16466,7 +16582,7 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
       <div class="campo"><label for="sel-cliente">Cliente cadastrado</label><select id="sel-cliente" disabled><option value="">— sem cliente cadastrado —</option></select></div>
       <div class="campo"><label for="in-cliente">Nome do cliente (opcional, aparece no painel)</label><input type="text" id="in-cliente" placeholder="Ex.: Maria da Silva" autocomplete="off"></div>
       <div class="campo" style="align-self:flex-end;"><button type="button" class="btn" id="btn-renomear-cliente" title="Altera o nome do cliente selecionado">✎ Renomear cliente</button></div>
-      <div class="campo" style="align-self:flex-end;"><button type="button" class="btn" id="btn-excluir-cliente" title="Exclui o cliente selecionado e todos os dados dele">🗑 Excluir cliente</button></div>
+      <div class="campo" style="align-self:flex-end;"><button type="button" class="btn" id="btn-excluir-cliente" title="Move o cliente selecionado para a lixeira (30 dias para restaurar)">🗑 Excluir cliente</button></div>
     </div>
     <div class="barra-acoes">
       <label for="arq-carteira" id="lbl-carregar" class="btn btn-primary" style="cursor:pointer;">⬆ Carregar arquivos (um ou vários)</label>
@@ -17506,12 +17622,12 @@ function renderSelCliente() {
 }
 function carregarClientes() {
   if (!sb || !logado) return Promise.resolve();
-  return sb.from('clientes').select('id,nome').order('nome', { ascending: true }).then(function (r) { CLIENTES = r.error ? [] : (r.data || []); renderSelCliente(); retomarUltimoCliente(); });
+  return sb.from('clientes').select('id,nome').is('excluido_em', null).order('nome', { ascending: true }).then(function (r) { CLIENTES = r.error ? [] : (r.data || []); renderSelCliente(); retomarUltimoCliente(); });
 }
 function carregarSalvas() {
   if (!sb || !logado) return Promise.resolve();
-  return sb.from('consolidacao_carteiras').select('id,cliente_id,cliente_nome,conta,data_ref,patrimonio,patrimonio_outras,rent_ano,rent_12m,criado_em').order('data_ref', { ascending: false }).then(function (r) {
-    SALVAS = r.error ? [] : (r.data || []);
+  return sb.from('consolidacao_carteiras').select('id,cliente_id,cliente_nome,conta,data_ref,patrimonio,patrimonio_outras,rent_ano,rent_12m,criado_em,clientes(excluido_em)').order('data_ref', { ascending: false }).then(function (r) {
+    SALVAS = r.error ? [] : (r.data || []).filter(function (x) { return !x.clientes || !x.clientes.excluido_em; });
     renderSalvas();
     if (D && R && ST.aba === 'hist') render();
   });
@@ -21475,7 +21591,7 @@ function massaAplicar(cli, item) {
   });
 }
 function massaCarregarContas() {
-  return Promise.all([sb.from('clientes').select('id,nome').order('nome', { ascending: true }), sb.from('consolidacao_atual').select('cliente_id,conta:dados->D->cab->>conta')]).then(function (r) {
+  return Promise.all([sb.from('clientes').select('id,nome').is('excluido_em', null).order('nome', { ascending: true }), sb.from('consolidacao_atual').select('cliente_id,conta:dados->D->cab->>conta')]).then(function (r) {
     if (r[0].error) throw r[0].error;
     var clientes = r[0].data || [], mapa = {};
     ((r[1] && r[1].data) || []).forEach(function (x) { var c = clientes.filter(function (y) { return y.id === x.cliente_id; })[0]; if (c && x.conta) mapa[x.conta] = c; });
@@ -22535,7 +22651,7 @@ function famCarregar() {
   famBuscar(id);
 }
 function famBuscar(id) {
-  sb.from('clientes').select('estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').eq('id', id).maybeSingle().then(function (r) {
+  sb.from('clientes').select('estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').eq('id', id).is('excluido_em', null).maybeSingle().then(function (r) {
     if (FAMILIA.id !== id || !r || r.error || !r.data) return;
     if (JSON.stringify(r.data) === JSON.stringify(FAMILIA.dados)) return;
     FAMILIA.dados = r.data;
@@ -23489,19 +23605,18 @@ function renomearCliente() {
   }).then(function () { botao.disabled = false; });
 }
 document.getElementById('btn-renomear-cliente').addEventListener('click', renomearCliente);
-// ── Exclusão de cliente: o banco apaga em cadeia todos os registros vinculados ──
+// ── Exclusão de cliente: move para a lixeira (soft delete, 30 dias).
+// A exclusão definitiva, que apaga em cadeia todos os registros vinculados
+// e os arquivos, fica na tela da Lixeira (Meus Clientes). ──
 function excluirCliente() {
   var c = CLIENTES.filter(function (x) { return x.id === CLI.id; })[0];
   if (!sb || !logado) { crToast('info', 'Entre no site com a sua conta para excluir clientes.'); return; }
   if (!c) { crToast('info', 'Selecione, no campo "Cliente cadastrado", o cliente que deseja excluir.'); return; }
-  var quebra = String.fromCharCode(10);
-  var resposta = prompt('Excluir o cliente "' + c.nome + '"?' + quebra + quebra + 'Serão apagados DEFINITIVAMENTE o cadastro e todos os dados dele no site: consolidação, carteiras salvas, histórico, perfis, preços-alvo, ativos de interesse, análises e arquivos antes armazenados.' + quebra + quebra + 'Esta ação não pode ser desfeita. Para confirmar, digite EXCLUIR.');
-  if (resposta === null) return;
-  if (resposta.trim().toUpperCase() !== 'EXCLUIR') { alert('Cliente não excluído: a palavra de confirmação não foi digitada.'); return; }
+  if (!confirm('Mover o cliente "' + c.nome + '" para a lixeira?\n\nEle sai das listas e buscas, mas fica guardado por 30 dias com todos os dados e arquivos. Você pode restaurar na Lixeira (Meus Clientes) a qualquer momento.')) return;
   clearTimeout(tGravar); tGravar = null;
   var botao = document.getElementById('btn-excluir-cliente');
   botao.disabled = true;
-  sb.from('clientes').delete().eq('id', c.id).select('id').then(function (r) {
+  sb.from('clientes').update({ excluido_em: new Date().toISOString() }).eq('id', c.id).is('excluido_em', null).select('id').then(function (r) {
     if (r.error || !r.data || !r.data.length) throw new Error(r.error ? r.error.message : 'o registro não foi encontrado ou não pertence à sua conta.');
     CLIENTES = CLIENTES.filter(function (x) { return x.id !== c.id; });
     limparCarteira();
@@ -23511,25 +23626,22 @@ function excluirCliente() {
     renderSelCliente();
     carregarSalvas();
     var st = document.getElementById('status');
-    st.style.color = 'var(--green)'; st.textContent = 'Cliente "' + c.nome + '" excluído.';
-    removerArquivosCliente(c.id);
+    st.style.color = 'var(--green)';
+    st.textContent = 'Cliente "' + c.nome + '" movido para a lixeira.';
+    crToast('ok', 'Cliente movido para a lixeira', c.nome + ' · guardado por 30 dias', {
+      acaoRotulo: 'Desfazer',
+      aoAgir: function () {
+        sb.from('clientes').update({ excluido_em: null }).eq('id', c.id).not('excluido_em', 'is', null).select('id').then(function (r2) {
+          if (r2.error || !r2.data || !r2.data.length) { crToast('erro', 'Não foi possível desfazer: ' + (r2.error ? r2.error.message : 'cliente não encontrado na lixeira.')); return; }
+          carregarClientes();
+          carregarSalvas();
+          crToast('ok', 'Cliente restaurado', c.nome);
+        });
+      }
+    });
   }).catch(function (e) {
     crToast('erro', 'Não foi possível excluir o cliente: ' + (e && e.message ? e.message : e));
   }).then(function () { botao.disabled = false; });
-}
-// arquivos guardados antes de o site deixar de armazená-los (não são apagados em cadeia pelo banco)
-function removerArquivosCliente(id) {
-  sb.auth.getUser().then(function (res) {
-    var u = res && res.data && res.data.user;
-    if (!u) return null;
-    var pasta = u.id + '/' + id;
-    return sb.storage.from(BUCKET_ARQ).list(pasta, { limit: 1000 }).then(function (r) {
-      if (r.error || !r.data || !r.data.length) return null;
-      return sb.storage.from(BUCKET_ARQ).remove(r.data.map(function (f) { return pasta + '/' + f.name; })).then(function (x) {
-        if (x.error) alert('O cliente foi excluído, mas não foi possível apagar os arquivos armazenados dele: ' + x.error.message);
-      });
-    });
-  }).catch(function () {});
 }
 document.getElementById('btn-excluir-cliente').addEventListener('click', excluirCliente);
 document.getElementById('btn-fechar-salvas').addEventListener('click', function () { abrirSalvas(false); });
@@ -33521,6 +33633,11 @@ if (btnExportarExcelPesquisa) {
     esconderId('user-dropdown');
     abrirMeusClientes();
   });
+  document.getElementById('dd-lixeira').addEventListener('click', function() {
+    esconderId('user-dropdown');
+    try { localStorage.setItem('cr_abrir_lixeira', String(Date.now())); } catch (e) {}
+    abrirMeusClientes();
+  });
   document.getElementById('dd-gerenciar-usuarios').addEventListener('click', function() {
     esconderId('user-dropdown');
     abrirGerenciarUsuarios();
@@ -33701,7 +33818,7 @@ if (btnExportarExcelPesquisa) {
       if (cacheClientes.carregando) return Promise.resolve(cacheClientes.lista || []);
       cacheClientes.carregando = true; cacheClientes.erro = false;
       return supabaseClient.from('clientes').select('id,nome,curva_relacionamento')
-        .eq('user_id', uid).order('nome', { ascending: true }).limit(1000)
+        .eq('user_id', uid).is('excluido_em', null).order('nome', { ascending: true }).limit(1000)
         .then(function(r) {
           cacheClientes.carregando = false;
           if (r.error) { cacheClientes.erro = true; return cacheClientes.lista || []; }
@@ -33716,6 +33833,8 @@ if (btnExportarExcelPesquisa) {
       if (sessaoAtual && !ehContaCliente()) {
         var mc = document.getElementById('dd-meus-clientes');
         if (mc) lista.unshift({ t: 'Meus Clientes', g: 'Área do assessor', n: norm('Meus Clientes clientes cadastro'), el: mc });
+        var lx = document.getElementById('dd-lixeira');
+        if (lx) lista.push({ t: 'Lixeira', g: 'Área do assessor', n: norm('Lixeira clientes excluídos restaurar'), el: lx });
         var gu = document.getElementById('dd-gerenciar-usuarios');
         if (isMasterAtual && gu && !gu.hidden) lista.push({ t: 'Gerenciar usuários', g: 'Área do assessor', n: norm('Gerenciar usuários master'), el: gu });
       }

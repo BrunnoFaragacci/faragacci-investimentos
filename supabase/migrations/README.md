@@ -21,3 +21,13 @@ Na auditoria de 18/12/2026, `public.consolidacao_backup` estava com RLS
 ligado e **nenhuma policy**: ninguém acessa via API (`anon`/`authenticated`),
 o que é seguro, mas indica tabela provavelmente morta. Ela foi mantida como
 está na baseline, sem alteração, até o Brunno decidir manter ou remover.
+
+## Lixeira de clientes (18/12/2026)
+
+`20261218220000_lixeira_clientes.sql` adiciona `clientes.excluido_em`
+(soft delete): excluir move o cliente para a lixeira por 30 dias, com
+restaurar e exclusão definitiva manual a partir da tela da Lixeira.
+Também faz `clientes_do_usuario()`, `liberar_acesso_cliente()` e
+`situacao_acesso_clientes()` ignorarem clientes na lixeira. Aplicada no
+Supabase em 18/12/2026, exatamente como versionada aqui. Reversível com
+`alter table public.clientes drop column if exists excluido_em;`.

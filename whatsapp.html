@@ -430,7 +430,7 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
 (async function () {
   var sessao = (await sb.auth.getSession()).data.session;
   if (!sessao) { $('aviso-login').hidden = false; return; }
-  var res = await sb.from('clientes').select('id,nome,celular,curva_relacionamento').eq('user_id', sessao.user.id);
+  var res = await sb.from('clientes').select('id,nome,celular,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
   if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
   clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });
   ['A', 'B', 'C', 'D', ''].forEach(function (curva) {
