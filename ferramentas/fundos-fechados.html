@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Fundos Fechados — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--ol:#EAEAEA;--green:#16A34A;--red:#DC2626;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none!important;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.auth-area{display:flex;align-items:center;gap:10px;font-size:13px;margin-left:auto;}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;}
+.btn-primary{background:linear-gradient(135deg,var(--orange),var(--og));color:#fff;box-shadow:0 8px 18px rgba(0,0,0,.22);transition:transform .15s,box-shadow .15s;}.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 22px rgba(0,0,0,.28);}
+.btn-ghost{background:transparent;color:var(--og);border-color:var(--orange);transition:background .15s;}.btn-ghost:hover{background:var(--ol);}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.container{max-width:1280px;margin:0 auto;padding:32px 20px;}
+.page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:28px;}
+.page-title{font-size:24px;font-weight:600;}
+.fundos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px;}
+.fundo-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .18s;}
+.fundo-card:hover{transform:translateY(-3px);}
+.fundo-card-header{background:var(--orange);color:#fff;padding:14px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.fundo-card-nome{font-size:14px;font-weight:600;line-height:1.4;}
+.fundo-card-badge-ipca{font-size:10px;font-weight:700;background:#fff;color:var(--og);padding:3px 9px;border-radius:999px;letter-spacing:.02em;white-space:nowrap;}
+.legenda-ipca{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-soft);margin-bottom:16px;margin-left:18px;}
+.btn-favorito{background:none;border:none;cursor:pointer;font-size:19px;line-height:1;color:#fff;padding:0 2px;flex-shrink:0;}
+.btn-favorito.ativo{color:#FFD700;}
+.btn-favorito:disabled{cursor:default;opacity:.7;}
+.fundo-card-body{padding:14px 18px;flex:1;display:flex;flex-direction:column;gap:8px;}
+.fundo-campo{display:flex;flex-direction:column;gap:2px;}
+.fundo-campo-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);}
+.fundo-campo-valor{font-size:13px;color:var(--ink);line-height:1.4;}
+.fundo-campo-valor a{color:var(--og);font-weight:600;text-decoration:none;}
+.fundo-card-footer{padding:10px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.btn-editar{background:none;border:1px solid var(--orange);color:var(--og);}.btn-editar:hover{background:var(--ol);}
+.btn-excluir{background:none;border:1px solid #e0b0a8;color:var(--red);}.btn-excluir:hover{background:#fde8e4;}
+.overlay{position:fixed;inset:0;background:rgba(34,28,22,.45);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;}
+.form-card{background:#fff;border-radius:var(--radius);width:100%;max-width:680px;padding:28px;margin:auto;}
+.form-titulo{font-size:17px;font-weight:600;margin:0 0 22px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-grid .field.full{grid-column:1/-1;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);}
+.field input,.field textarea,.field select{padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--orange);}
+.filtros-fundos{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;}
+.filtro-select{padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;color:var(--ink);background:#fff;min-width:160px;}
+.filtro-select:focus{outline:none;border-color:var(--orange);}
+.field textarea{resize:vertical;min-height:72px;}
+.upload-label{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1.5px dashed var(--orange);border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--og);}
+.upload-nome{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+.form-actions{display:flex;gap:10px;margin-top:16px;}
+.field-erro{font-size:12.5px;color:var(--red);margin-top:8px;}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;margin-right:5px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Foco do Mês */
+.foco-hero{background:linear-gradient(135deg,#111111,#3A3A3A);color:#fff;border-radius:var(--radius);padding:26px 28px;margin-bottom:24px;position:relative;overflow:hidden;}
+.foco-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);padding:5px 14px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;}
+.foco-hero h2{font-size:21px;font-weight:700;margin-bottom:3px;}
+.foco-hero .foco-ticker{font-size:13px;opacity:.75;margin-bottom:18px;}
+.foco-stats{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.18);}
+.foco-stat-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.65;margin-bottom:3px;}
+.foco-stat-valor{font-size:17px;font-weight:700;}
+.foco-segmento-select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;}
+.foco-segmento-select option{color:#111;}
+.foco-comp-titulo{font-size:13px;font-weight:700;margin-bottom:10px;}
+.foco-comp-tabela{width:100%;border-collapse:collapse;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;}
+.foco-comp-tabela th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.7;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.18);}
+.foco-comp-tabela td{padding:10px 12px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.08);}
+.foco-comp-tabela tr:last-child td{border-bottom:none;}
+.foco-comp-vazio{font-size:12.5px;opacity:.75;}
+.foco-comp-nota{font-size:11px;opacity:.55;margin-top:10px;}
+.btn-foco{background:none;border:1px solid var(--orange);color:var(--og);}
+.btn-foco:hover{background:var(--ol);}
+.btn-foco.ativo{background:#111111;color:#fff;border-color:#111111;}
+/* Tabela de eventos */
+.ev-table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:12.5px;}
+.ev-table th{background:#1a1a2e;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;position:sticky;top:var(--sticky-top,0px);z-index:5;}
+.ev-table td{padding:7px 10px;border-bottom:1px solid #f1f5f9;}
+.ev-add-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:6px;}
+@media(max-width:600px){.fundos-grid{grid-template-columns:1fr;}.form-grid{grid-template-columns:1fr;}}
+</style>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script><script>(function(){if(!window.XLSX)return;var o=XLSX.utils.sheet_to_json,S=String.fromCharCode;function t(v){return typeof v===typeof S()?v.split(S(60)).join(S(8249)).split(S(34)).join(S(8221)):v}function c(r){if(Array.isArray(r))return r.map(c);if(r&&Object.getPrototypeOf(r)===Object.prototype){var n={};Object.keys(r).forEach(function(k){n[t(k)]=c(r[k])});return n}return t(r)}XLSX.utils.sheet_to_json=function(){return c(o.apply(this,arguments))}})();</script>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+  <div class="auth-area">
+    <div id="auth-deslogado">
+      <button type="button" class="btn btn-ghost" id="btn-abrir-login">Entrar</button>
+    </div>
+    <div id="auth-logado" hidden style="display:flex;align-items:center;gap:10px;">
+      <span id="auth-email" style="font-weight:600;font-size:13px;"></span>
+      <button type="button" class="btn btn-ghost" id="btn-sair">Sair</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Fundos Fechados</h1>
+      <p style="font-size:13px;color:var(--ink-soft);margin-top:4px;">Base de dados privada. Leitura aberta; edição exige autenticação.</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;"><button type="button" class="btn btn-ghost" id="btn-exportar-excel">⤓ Exportar Excel</button><button type="button" class="btn btn-ghost" id="btn-importar-excel" hidden>⤒ Importar Excel</button><input type="file" id="input-planilha-fundos" accept=".xlsx,.xls" hidden><button type="button" class="btn btn-ghost" id="btn-importar-proventos" hidden>⤒ Importar proventos</button><input type="file" id="input-proventos" accept=".xlsx,.xls" hidden><button type="button" class="btn btn-primary" id="btn-add" hidden>+ Adicionar fundo</button></div>
+  </div>
+  <p id="status-msg" style="font-size:13px;color:var(--ink-soft);margin-bottom:16px;min-height:18px;"></p>
+  <div id="foco-mes-section" hidden></div>
+  <div class="filtros-fundos">
+    <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);cursor:pointer;">
+      <input type="checkbox" id="chk-somente-favoritos"> Somente favoritos
+    </label>
+    <select class="filtro-select" id="filtro-gestora"><option value="">Gestora (todas)</option></select>
+    <select class="filtro-select" id="filtro-tipo"><option value="">Tipo (todos)</option></select>
+    <select class="filtro-select" id="filtro-rentabilidade">
+      <option value="">Rentabilidade alvo (todas)</option>
+      <option value="CDI">CDI</option>
+      <option value="PREFIXADO">Pré-fixado</option>
+      <option value="IPCA">IPCA+</option>
+    </select>
+  </div>
+  <div id="fundos-grid" class="fundos-grid"></div>
+</div>
+
+<!-- Login modal -->
+<div id="login-overlay" hidden>
+  <div class="overlay">
+    <div class="form-card" style="max-width:380px;">
+      <h2 class="form-titulo">Entrar</h2>
+      <div class="field"><label>E-mail</label><input type="email" id="login-email" autocomplete="username"></div>
+      <div class="field"><label>Senha</label><input type="password" id="login-senha" autocomplete="current-password"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="btn-entrar" style="flex:1;">Entrar</button>
+        <button type="button" class="btn btn-ghost" id="btn-fechar-login">Cancelar</button>
+      </div>
+      <p id="login-erro" class="field-erro"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Formulário de adição/edição -->
+<div id="form-overlay" hidden>
+  <div class="overlay">
+    <div class="form-card">
+      <h2 class="form-titulo" id="form-titulo">Adicionar fundo</h2>
+      <div class="form-grid">
+        <div class="field full" style="background:#f8f9fc;border:1px dashed var(--line);border-radius:10px;padding:14px 16px;margin-bottom:2px;">
+          <label>🪄 Preencher automaticamente pela lâmina (PDF)</label>
+          <p style="font-size:12px;color:var(--ink-soft);margin:2px 0 8px;">Selecione o PDF da lâmina/prospecto do fundo para preencher os campos abaixo automaticamente. Revise os dados antes de salvar — o arquivo também fica anexado ao fundo. Apenas as 50 primeiras páginas do PDF são analisadas.</p>
+          <label class="upload-label">📄 Selecionar PDF<input type="file" id="lamina-input" accept=".pdf" hidden></label>
+          <p class="upload-nome" id="lamina-nome"></p>
+          <p class="upload-nome" id="lamina-extracao-status" style="display:none;font-weight:600;"></p>
+        </div>
+        <div class="field full"><label>Nome do fundo</label><input type="text" id="f-nome" placeholder="Ex.: XP Logístico Prime Yield FII"></div>
+        <div class="field"><label>Gestora</label><input type="text" id="f-gestora" placeholder="Ex.: XP Asset Management"></div>
+        <div class="field"><label>Tipo</label><input type="text" id="f-tipo" placeholder="Ex.: Imobiliário, Agronegócio, Infraestrutura, Hedge Fund"></div>
+        <!-- Campo "Segmento (comparação Foco do Mês)" removido do formulário a
+             pedido do usuário: o segmento exibido no card preto de Foco do Mês
+             (rotuloSegmento) e a cesta usada na comparação (obterCestaComparacao)
+             já caem automaticamente para o campo "Tipo" quando não há um
+             foco_segmento gravado, então a informação continua aparecendo
+             normalmente ali sem precisar de um campo dedicado no cadastro. -->
+        <div class="field full"><label>Rentabilidade alvo</label><input type="text" id="f-rentabilidade" placeholder="Ex.: IPCA+10,20%  /  CDI+2%  /  Prefixado 15%"></div>
+        <div class="field"><label>Data de início</label><input type="date" id="f-data-inicio"></div>
+        <div class="field"><label>Taxa de administração (% a.a.)</label><input type="text" id="f-taxa-adm" placeholder="Ex.: 1,20"></div>
+        <div class="field full"><label>E-mail da gestora</label><input type="email" id="f-email-gestora" placeholder="Ex.: ri@gestora.com.br"></div>
+        <div class="field full"><label>Estratégia de alocação</label><textarea id="f-estrategia" placeholder="Descreva a estratégia do fundo..."></textarea></div>
+        <div class="field full"><label>Ativos do fundo</label><textarea id="f-ativos" placeholder="Liste os principais ativos dentro do fundo..."></textarea></div>
+        <div class="field"><label>Tamanho (R$ MM)</label><input type="text" id="f-tamanho" placeholder="Ex.: 250,5"></div>
+        <div class="field"><label>Dia útil de pagamento</label><input type="number" id="f-dia" placeholder="Ex.: 10" min="1" max="31"></div>
+        <!-- Últimos rendimentos pagos -->
+        <div class="field full" style="margin-top:6px;">
+          <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);display:block;margin-bottom:8px;">Últimos rendimentos pagos</label>
+          <table class="ev-table">
+            <thead><tr><th>Competência</th><th>Valor por cota (R$)</th><th style="width:40px;"></th></tr></thead>
+            <tbody id="eventos-corpo"><tr id="eventos-vazio"><td colspan="3" style="color:var(--ink-soft);font-style:italic;">Nenhum rendimento cadastrado.</td></tr></tbody>
+          </table>
+          <div class="ev-add-row">
+            <div><label style="font-size:11px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:3px;">Competência</label><input type="month" id="ev-data" style="padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;"></div>
+            <div><label style="font-size:11px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:3px;">Valor por cota (R$)</label><input type="text" id="ev-valor" placeholder="Ex.: 0,85" style="padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;width:130px;"></div>
+            <button type="button" id="btn-ev-add" class="btn btn-ghost" style="padding:7px 14px;font-size:12px;">+ Adicionar</button>
+          </div>
+        </div>
+      </div>
+      <p id="form-erro" class="field-erro"></p>
+      <div class="form-actions" style="margin-top:16px;">
+        <button type="button" class="btn btn-primary" id="btn-form-salvar">Salvar</button>
+        <button type="button" class="btn btn-ghost" id="btn-form-cancelar">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script>
+(function(){
+  function ajustarStickyTop(){
+    var hd=document.querySelector('.hd')||document.querySelector('.nav');
+    if(hd)document.documentElement.style.setProperty('--sticky-top',hd.offsetHeight+'px');
+  }
+  ajustarStickyTop();
+  window.addEventListener('resize',ajustarStickyTop);
+})();
+var SUPABASE_URL   = 'https://segeufywrjmstfmfscdi.supabase.co';
+var SUPABASE_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI';
+var TABELA         = 'fundos_cetipados';
+var BUCKET         = 'laminas';
+var sb             = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var SESSAO_INICIAL = null; // Fase 2B: sessão via auth.getSession() (mesma origem), sem token embutido no HTML gerado
+var sessao         = null;
+var isMaster       = false;
+var todosFundos    = [];
+var editandoId     = null;
+var novoArquivo    = null;
+var eventosAtuais  = [];
+
+// ── Foco do Mês: comparação com FIIs listados do mesmo segmento ────────────
+// Proxy server-side (Supabase Edge Function) que injeta o token da Brapi
+// no servidor, para que ele nunca apareça no código do site.
+var BRAPI_PROXY_FOCO = 'https://segeufywrjmstfmfscdi.supabase.co/functions/v1/brapi-proxy';
+// Cesta curada de tickers listados representativos por segmento (a classificação
+// de segmento das APIs públicas é pouco confiável — ver nota sobre "Multicategoria"
+// em outras páginas do site — por isso a cesta é mantida manualmente aqui).
+var CESTA_SEGMENTOS = {
+  'logistica': ['HGLG11','BRCO11','VILG11','GGRC11','XPLG11','BTLG11'],
+  'shopping': ['VISC11','HGBS11','XPML11','MALL11'],
+  'lajes corporativas': ['HGRE11','RCRB11','PVBI11','BRCR11'],
+  'escritorios': ['HGRE11','RCRB11','PVBI11','BRCR11'],
+  'papel': ['KNCR11','KNIP11','IRDM11','MXRF11','CPTS11','VGIP11'],
+  'cri': ['KNCR11','KNIP11','IRDM11','MXRF11','CPTS11','VGIP11'],
+  'titulos e valores mobiliarios': ['KNCR11','KNIP11','IRDM11','MXRF11','CPTS11','VGIP11'],
+  'renda urbana': ['HGRU11','RBRF11'],
+  'hibrido': ['HGRU11','RBRF11','KNRI11'],
+  'agencias bancarias': ['BBPO11','AGCX11'],
+  'agro': ['KNCA11','RZTR11','VGIA11'],
+  'agronegocio': ['KNCA11','RZTR11','VGIA11'],
+  'fof': ['KFOF11','RBRF11','HFOF11'],
+  'imobiliario': ['KNRI11','HGLG11','VISC11','XPML11','HGRE11'],
+  'infraestrutura': ['KDIF11','JURO11'],
+  'default': ['KNRI11','HGLG11','VISC11','MXRF11','XPML11']
+};
+// Rótulos legíveis para as chaves normalizadas do dropdown de segmento.
+var SEGMENTOS_LABEL = {
+  'logistica': 'Logística',
+  'shopping': 'Shopping',
+  'lajes corporativas': 'Lajes Corporativas / Escritórios',
+  'escritorios': 'Lajes Corporativas / Escritórios',
+  'papel': 'Papel / CRI',
+  'cri': 'Papel / CRI',
+  'titulos e valores mobiliarios': 'Papel / CRI',
+  'renda urbana': 'Renda Urbana / Híbrido',
+  'hibrido': 'Renda Urbana / Híbrido',
+  'agencias bancarias': 'Agências Bancárias',
+  'agro': 'Agronegócio',
+  'agronegocio': 'Agronegócio',
+  'fof': 'Fundo de Fundos (FoF)',
+  'imobiliario': 'Imobiliário Diversificado',
+  'infraestrutura': 'Infraestrutura'
+};
+function rotuloSegmento(fundoFoco){
+  if(fundoFoco.foco_segmento){
+    var chave=normalizarTxtFoco(fundoFoco.foco_segmento);
+    return SEGMENTOS_LABEL[chave]||fundoFoco.foco_segmento;
+  }
+  return fundoFoco.tipo||null;
+}
+function normalizarTxtFoco(s){
+  var semAcento = String(s||'').toLowerCase().normalize('NFD');
+  var limpo = '';
+  for (var _i = 0; _i < semAcento.length; _i++) {
+    var _cc = semAcento.charCodeAt(_i);
+    if (_cc < 0x0300 || _cc > 0x036f) limpo += semAcento[_i];
+  }
+  return limpo.trim();
+}
+function obterCestaComparacao(fundoFoco, chaveOverride){
+  var chave = chaveOverride || normalizarTxtFoco(fundoFoco.foco_segmento || fundoFoco.tipo || '');
+  if(CESTA_SEGMENTOS[chave]) return CESTA_SEGMENTOS[chave];
+  for(var k in CESTA_SEGMENTOS){
+    if(k==='default') continue;
+    if(chave && (chave.indexOf(k)!==-1 || k.indexOf(chave)!==-1)) return CESTA_SEGMENTOS[k];
+  }
+  return CESTA_SEGMENTOS['default'];
+}
+
+// Opções do dropdown de segmento exibido no card de Foco do Mês — permite ao
+// usuário escolher manualmente contra qual classe de FII a comparação
+// "FIIs listados em bolsa do mesmo segmento rendendo menos" é feita, em vez
+// de depender só do campo Tipo do fundo (usa as mesmas chaves de
+// CESTA_SEGMENTOS, exceto sinônimos e "default").
+var SEGMENTO_OPCOES = ['logistica','shopping','lajes corporativas','papel','renda urbana','agencias bancarias','agronegocio','fof','imobiliario','infraestrutura'];
+var SEGMENTO_SINONIMOS = { cri:'papel', 'titulos e valores mobiliarios':'papel', escritorios:'lajes corporativas', hibrido:'renda urbana', agro:'agronegocio' };
+function chaveSegmentoPadrao(fundoFoco){
+  var chave = normalizarTxtFoco(fundoFoco.foco_segmento || fundoFoco.tipo || '');
+  if(SEGMENTO_SINONIMOS[chave]) return SEGMENTO_SINONIMOS[chave];
+  if(SEGMENTO_OPCOES.indexOf(chave)!==-1) return chave;
+  for(var i=0;i<SEGMENTO_OPCOES.length;i++){
+    var k=SEGMENTO_OPCOES[i];
+    if(chave && (chave.indexOf(k)!==-1 || k.indexOf(chave)!==-1)) return k;
+  }
+  return SEGMENTO_OPCOES[0];
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  var chk=document.getElementById('chk-somente-favoritos');
+  if(chk)chk.addEventListener('change',renderizarFundos);
+  ['filtro-gestora','filtro-tipo','filtro-rentabilidade'].forEach(function(id){
+    var sel=document.getElementById(id);
+    if(sel)sel.addEventListener('change',renderizarFundos);
+  });
+});
+
+function status(msg){ document.getElementById('status-msg').textContent = msg; }
+
+// ── Auth ──────────────────────────────────────────────────────────────────
+function atualizarAuth(){
+  var logado=!!sessao;
+  document.getElementById('auth-deslogado').hidden=logado;
+  document.getElementById('auth-logado').hidden=!logado;
+  if(logado) document.getElementById('auth-email').textContent=sessao.user.email;
+  if(!logado){
+    isMaster=false;
+    document.getElementById('btn-add').hidden=true;
+    document.getElementById('btn-importar-excel').hidden=true;
+    document.getElementById('btn-importar-proventos').hidden=true;
+    renderizarFundos();
+    return;
+  }
+  sb.from('profiles').select('role').eq('id',sessao.user.id).single().then(function(r){
+    isMaster=!!(r.data&&r.data.role==='master');
+    document.getElementById('btn-add').hidden=!isMaster;
+    document.getElementById('btn-importar-excel').hidden=!isMaster;
+    document.getElementById('btn-importar-proventos').hidden=!isMaster;
+    renderizarFundos();
+  });
+}
+function sincronizarSessaoDoOpener(){
+  try{
+    return sb.auth.getSession().then(function (r) { SESSAO_INICIAL = (r && r.data && r.data.session) || null; return r; });
+  }catch(e){}
+  return Promise.resolve(null);
+}
+sincronizarSessaoDoOpener().then(function(){return sb.auth.getSession();}).then(function(r){sessao=r.data&&r.data.session?r.data.session:null;atualizarAuth();});
+sb.auth.onAuthStateChange(function(_,s){sessao=s;atualizarAuth();});
+document.getElementById('btn-abrir-login').addEventListener('click',function(){document.getElementById('login-overlay').hidden=false;document.getElementById('login-email').focus();});
+document.getElementById('btn-fechar-login').addEventListener('click',function(){document.getElementById('login-overlay').hidden=true;});
+document.getElementById('btn-sair').addEventListener('click',function(){sb.auth.signOut();});
+document.getElementById('btn-entrar').addEventListener('click',function(){
+  var email=document.getElementById('login-email').value.trim();
+  var senha=document.getElementById('login-senha').value;
+  var erro=document.getElementById('login-erro');
+  var botao=document.getElementById('btn-entrar');
+  erro.textContent='';
+  if(!email||!senha){erro.textContent='Preencha e-mail e senha.';return;}
+  botao.disabled=true;botao.innerHTML='<span class="spinner"></span>Entrando...';
+  sb.auth.signInWithPassword({email:email,password:senha})
+    .then(function(r){if(r.error)throw r.error;document.getElementById('login-overlay').hidden=true;document.getElementById('login-email').value='';document.getElementById('login-senha').value='';})
+    .catch(function(){erro.textContent='E-mail ou senha incorretos.';})
+    .finally(function(){botao.disabled=false;botao.textContent='Entrar';});
+});
+document.getElementById('login-senha').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('btn-entrar').click();});
+
+// ── Carregar e renderizar ──────────────────────────────────────────────────
+function parseDataBrParaISO(s){
+  if(!s)return null;
+  s=String(s).trim();
+  var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(!m)return null;
+  var dia=m[1].padStart(2,'0'),mes=m[2].padStart(2,'0'),ano=m[3];
+  return ano+'-'+mes+'-'+dia;
+}
+function parseDiaPagamento(s){
+  if(s===null||s===undefined||s==='')return null;
+  var m=String(s).match(/(\d+)/);
+  return m?parseInt(m[1],10):null;
+}
+function parseNumeroPlanilha(v){
+  if(v===null||v===undefined||v==='')return null;
+  if(typeof v==='number')return v;
+  var n=parseFloat(String(v).trim().replace(',','.'));
+  return isNaN(n)?null:n;
+}
+function importarExcel(arquivo){
+  var statusEl=document.getElementById('status-msg');
+  status('Lendo planilha...');
+  var leitor=new FileReader();
+  leitor.onload=function(evt){
+    try{
+      var pasta=XLSX.read(evt.target.result,{type:'array'});
+      var abaNome=pasta.SheetNames[0];
+      var aba=pasta.Sheets[abaNome];
+      var linhas=XLSX.utils.sheet_to_json(aba,{defval:''});
+      if(!linhas.length){crToast('erro', 'A planilha está vazia ou não foi possível lê-la.');status('');return;}
+      var registros=[],semNome=0;
+      linhas.forEach(function(l){
+        var nomeFundo=String(l['Nome do Fundo']||'').trim();
+        if(!nomeFundo){semNome++;return;}
+        var dados={
+          nome:nomeFundo,
+          gestora:String(l['Gestora']||'').trim()||null,
+          tipo:String(l['Tipo']||'').trim()||null,
+          rentabilidade_alvo:String(l['Rentabilidade Alvo']||'').trim()||null,
+          data_inicio:parseDataBrParaISO(l['Data de Início']),
+          taxa_administracao:parseNumeroPlanilha(l['Taxa de Administração (%)']),
+          dividend_yield_12m:parseNumeroPlanilha(l['Dividend Yield 12m (%)']),
+          email_gestora:String(l['E-mail da Gestora']||'').trim()||null,
+          estrategia:String(l['Estratégia']||'').trim()||null,
+          ativos:String(l['Ativos']||'').trim()||null,
+          tamanho_mm:parseNumeroPlanilha(l['Tamanho (R$ MM)']),
+          cota:parseNumeroPlanilha(l['Valor da Cota (R$)']),
+          dia_pagamento:parseDiaPagamento(l['Dia de Pagamento']),
+          lamina_url:String(l['Lâmina (URL)']||'').trim()||null
+        };
+        registros.push(dados);
+      });
+      if(!registros.length){alert('Nenhuma linha com Nome do Fundo preenchido foi encontrada. O Nome do Fundo é obrigatório para identificar o fundo.');status('');return;}
+      status('Enviando '+registros.length+' fundo(s)...');
+      var LOTE=40,i=0,enviados=0,erros=[];
+      function proximoLote(){
+        if(i>=registros.length){
+          var msg=enviados+' fundo(s) importado(s)/atualizado(s) com sucesso.';
+          if(semNome)msg+=' '+semNome+' linha(s) ignorada(s) por falta de Nome do Fundo.';
+          if(erros.length)msg+=' '+erros.length+' erro(s): '+erros.slice(0,3).join(' | ');
+          status(msg);
+          carregarFundos();
+          return;
+        }
+        var lote=registros.slice(i,i+LOTE);
+        i+=LOTE;
+        sb.from(TABELA).upsert(lote,{onConflict:'nome'}).then(function(r){
+          if(r.error)erros.push(r.error.message);
+          else enviados+=lote.length;
+          status('Enviando '+Math.min(i,registros.length)+'/'+registros.length+'...');
+          proximoLote();
+        });
+      }
+      proximoLote();
+    }catch(erro){
+      crToast('erro', 'Erro ao ler a planilha: '+erro.message);
+      status('');
+    }
+  };
+  leitor.readAsArrayBuffer(arquivo);
+}
+document.getElementById('btn-importar-excel').addEventListener('click',function(){
+  document.getElementById('input-planilha-fundos').click();
+});
+document.getElementById('input-planilha-fundos').addEventListener('change',function(ev){
+  var arquivo=ev.target.files&&ev.target.files[0];
+  ev.target.value='';
+  if(!arquivo)return;
+  if(!confirm('Importar "'+arquivo.name+'"? Os fundos com Nome do Fundo já cadastrado serão atualizados (os campos da planilha substituem os valores atuais); nomes novos serão criados. O histórico de rendimentos (aba "Últimos rendimentos pagos" do formulário) não é alterado por esta importação.')){
+    return;
+  }
+  importarExcel(arquivo);
+});
+
+// ── Importar proventos (somente master) ────────────────────────────────────
+// Planilha com as colunas "Fundo", "Data Último Provento" e "Proventos por
+// Cota (último recebido)". Só entram fundos JÁ cadastrados na plataforma: o
+// provento vira um evento do histórico (ultimos_eventos: mês + valor por
+// cota) — mesmo mês já existente é atualizado, mês novo é acrescentado. A
+// correspondência de nomes é exibida para conferência antes de gravar;
+// correspondências aproximadas vêm desmarcadas.
+var RUIDO_NOME_FUNDO = { fii:1, fidc:1, fiagro:1, fip:1, ie:1, fic:1, fi:1, rl:1, de:1, do:1, da:1, e:1, em:1, fundo:1, investimento:1, imobiliario:1, imobiliaria:1, responsabilidade:1, limitada:1 };
+function semAcentoProv(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
+function tokensFundoProv(nome){
+  var t=semAcentoProv(nome).replace(/^\s*[a-z]{4}\d{2}\s*[-–—]?\s*/,'');
+  var vistos={},lista=[];
+  t.split(/[^a-z0-9]+/).forEach(function(p){ if(p&&!RUIDO_NOME_FUNDO[p]&&!vistos[p]){vistos[p]=1;lista.push(p);} });
+  return lista;
+}
+function chaveFundoProv(nome){ return tokensFundoProv(nome).sort().join(' '); }
+function jaccardProv(a,b){
+  var sb2={},inter=0;
+  b.forEach(function(x){sb2[x]=1;});
+  a.forEach(function(x){if(sb2[x])inter++;});
+  var uniao=a.length+b.length-inter;
+  return uniao?inter/uniao:0;
+}
+function parseDataProv(v){
+  if(v instanceof Date&&!isNaN(v.getTime())){
+    var d2=new Date(v.getTime()+12*3600*1000);
+    return d2.getFullYear()+'-'+String(d2.getMonth()+1).padStart(2,'0')+'-'+String(d2.getDate()).padStart(2,'0');
+  }
+  if(typeof v==='number'&&v>20000){
+    return new Date(Math.round((v-25569)*86400*1000)).toISOString().slice(0,10);
+  }
+  var m=String(v||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):null;
+}
+function parseValorProv(v){
+  if(typeof v==='number')return v;
+  var t=String(v===undefined||v===null?'':v).replace('R$','').trim();
+  if(!t)return null;
+  var n=t.indexOf(',')!==-1?parseFloat(t.split('.').join('').replace(',','.')):parseFloat(t);
+  return isNaN(n)?null:n;
+}
+function lerEventosFundo(f){
+  try{var p=JSON.parse(f.ultimos_eventos||'[]');return Array.isArray(p)?p:[];}catch(e){return [];}
+}
+function fmtValorProv(v){ return 'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4}); }
+function escProv(t){ return String(t===undefined||t===null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtMesProv(m){ var p=m.split('-');return p[1]+'/'+p[0]; }
+
+function prepararImportacaoProventos(arquivo){
+  status('Lendo planilha de proventos...');
+  var leitor=new FileReader();
+  leitor.onload=function(evt){
+    try{
+      var pasta=XLSX.read(evt.target.result,{type:'array',cellDates:true});
+      var aba=pasta.Sheets[pasta.SheetNames[0]];
+      var linhas=XLSX.utils.sheet_to_json(aba,{defval:'',raw:true});
+      if(!linhas.length){crToast('erro', 'A planilha está vazia ou não foi possível lê-la.');status('');return;}
+      var chaves=Object.keys(linhas[0]);
+      var kNome=chaves.filter(function(k){return semAcentoProv(k).indexOf('fundo')!==-1;})[0];
+      var kData=chaves.filter(function(k){return semAcentoProv(k).indexOf('data')!==-1;})[0];
+      var kValor=chaves.filter(function(k){var n=semAcentoProv(k);return n.indexOf('provento')!==-1&&n.indexOf('data')===-1;})[0];
+      if(!kNome||!kData||!kValor){alert('Não foram encontradas as colunas "Fundo", "Data Último Provento" e "Proventos por Cota (último recebido)".');status('');return;}
+
+      var registros=[],semProvento=0;
+      linhas.forEach(function(l){
+        var nome=String(l[kNome]||'').trim();
+        if(!nome)return;
+        var iso=parseDataProv(l[kData]),valor=parseValorProv(l[kValor]);
+        if(!iso||valor===null){semProvento++;return;}
+        registros.push({nome:nome,mes:iso.slice(0,7),valor:valor});
+      });
+      status('');
+      if(!registros.length){crToast('info', 'Nenhuma linha com data e valor de provento foi encontrada.');return;}
+      abrirPreviaProventos(montarCorrespondenciasProventos(registros),semProvento);
+    }catch(erro){
+      crToast('erro', 'Erro ao ler a planilha: '+erro.message);
+      status('');
+    }
+  };
+  leitor.readAsArrayBuffer(arquivo);
+}
+
+function montarCorrespondenciasProventos(registros){
+  var porChave={},porTicker={};
+  todosFundos.forEach(function(f){
+    var k=chaveFundoProv(f.nome);
+    (porChave[k]=porChave[k]||[]).push(f);
+    if(f.ticker)porTicker[String(f.ticker).toUpperCase()]=f;
+  });
+  var reivindicados={};
+  var itens=registros.map(function(r){
+    var item={planilha:r.nome,mes:r.mes,valor:r.valor,fundo:null,tipo:null};
+    var mt=r.nome.match(/^\s*([A-Za-z]{4}\d{2})\b/);
+    var f=mt?porTicker[mt[1].toUpperCase()]:null;
+    if(!f){
+      var lista=porChave[chaveFundoProv(r.nome)]||[];
+      if(lista.length===1)f=lista[0];
+    }
+    if(f){item.fundo=f;item.tipo='exato';reivindicados[f.id]=true;}
+    return item;
+  });
+  // Correspondência aproximada: melhor candidato único ainda não utilizado
+  var propostas=[];
+  itens.forEach(function(it){
+    if(it.fundo)return;
+    var tk=tokensFundoProv(it.planilha),melhor=null,melhorJ=0,segundoJ=0;
+    todosFundos.forEach(function(f){
+      if(reivindicados[f.id])return;
+      var j=jaccardProv(tk,tokensFundoProv(f.nome));
+      if(j>melhorJ){segundoJ=melhorJ;melhorJ=j;melhor=f;}else if(j>segundoJ){segundoJ=j;}
+    });
+    if(melhor&&melhorJ>=0.5&&melhorJ>segundoJ)propostas.push({item:it,fundo:melhor,j:melhorJ});
+  });
+  propostas.sort(function(a,b){return b.j-a.j;});
+  var usados={};
+  propostas.forEach(function(p){
+    if(usados[p.fundo.id])return;
+    usados[p.fundo.id]=true;
+    p.item.fundo=p.fundo;p.item.tipo='possivel';
+  });
+  itens.forEach(function(it){
+    if(!it.fundo)return;
+    var evs=lerEventosFundo(it.fundo);
+    var atual=evs.filter(function(e){return e.data===it.mes;})[0];
+    if(!atual)it.situacao='Novo mês';
+    else if(Number(atual.valorCota)===it.valor)it.situacao='Sem alteração';
+    else it.situacao='Atualizar (valor atual '+fmtValorProv(atual.valorCota)+')';
+    it.selecionado=it.tipo==='exato'&&it.situacao!=='Sem alteração';
+  });
+  return itens;
+}
+
+function abrirPreviaProventos(itens,semProvento){
+  var anterior=document.getElementById('previa-proventos');
+  if(anterior)anterior.remove();
+  var casados=itens.filter(function(i){return i.fundo;});
+  var naoCadastrados=itens.filter(function(i){return !i.fundo;});
+  var overlay=document.createElement('div');
+  overlay.id='previa-proventos';
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;';
+  var caixa=document.createElement('div');
+  caixa.style.cssText='background:#fff;border-radius:14px;padding:24px;width:min(980px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25);';
+  var h='<h3 style="font-size:16px;font-weight:700;margin-bottom:6px;">Importar proventos</h3>'+
+    '<p style="font-size:12.5px;color:#5C5C5C;margin-bottom:14px;line-height:1.5;">'+casados.length+' fundo(s) cadastrado(s) identificado(s) na planilha; '+naoCadastrados.length+' fundo(s) não cadastrado(s) serão ignorados'+(semProvento?'; '+semProvento+' linha(s) sem provento informado foram desconsideradas':'')+'. Confira a correspondência e selecione o que deseja gravar. Correspondências aproximadas ("Verificar") vêm desmarcadas.</p>';
+  h+='<div style="overflow:auto;border:1px solid #E2E2E2;border-radius:10px;"><table style="width:100%;border-collapse:collapse;min-width:760px;font-size:12.5px;"><thead><tr style="background:#111;color:#fff;text-align:left;">'+
+    '<th style="padding:9px 10px;width:34px;"></th><th style="padding:9px 10px;">Fundo na planilha</th><th style="padding:9px 10px;">Fundo cadastrado</th><th style="padding:9px 10px;">Mês</th><th style="padding:9px 10px;">Provento por cota</th><th style="padding:9px 10px;">Situação</th></tr></thead><tbody>';
+  casados.forEach(function(it,i){
+    var bloqueado=it.situacao==='Sem alteração';
+    h+='<tr style="border-bottom:1px solid #E2E2E2;'+(bloqueado?'color:#8a8a8a;':'')+'">'+
+      '<td style="padding:8px 10px;"><input type="checkbox" class="chk-prov" data-i="'+i+'"'+(it.selecionado?' checked':'')+(bloqueado?' disabled':'')+'></td>'+
+      '<td style="padding:8px 10px;">'+escProv(it.planilha)+'</td>'+
+      '<td style="padding:8px 10px;">'+escProv(it.fundo.nome)+(it.tipo==='possivel'?' <b style="color:#B45309;">· Verificar</b>':'')+'</td>'+
+      '<td style="padding:8px 10px;">'+fmtMesProv(it.mes)+'</td>'+
+      '<td style="padding:8px 10px;">'+fmtValorProv(it.valor)+'</td>'+
+      '<td style="padding:8px 10px;">'+it.situacao+'</td></tr>';
+  });
+  if(!casados.length)h+='<tr><td colspan="6" style="padding:16px;text-align:center;color:#5C5C5C;">Nenhum fundo da planilha está cadastrado na plataforma.</td></tr>';
+  h+='</tbody></table></div>';
+  if(naoCadastrados.length){
+    h+='<details style="margin-top:12px;font-size:12.5px;color:#5C5C5C;"><summary style="cursor:pointer;">Fundos não cadastrados (ignorados): '+naoCadastrados.length+'</summary><div style="margin-top:8px;line-height:1.6;">'+naoCadastrados.map(function(i){return escProv(i.planilha);}).join('<br>')+'</div></details>';
+  }
+  h+='<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;"><button type="button" id="prov-cancelar" class="btn btn-ghost">Cancelar</button><button type="button" id="prov-aplicar" class="btn btn-primary">Gravar selecionados</button></div>';
+  caixa.innerHTML=h;
+  overlay.appendChild(caixa);
+  document.body.appendChild(overlay);
+  document.getElementById('prov-cancelar').onclick=function(){overlay.remove();};
+  document.getElementById('prov-aplicar').onclick=function(){
+    var marcados=Array.prototype.slice.call(caixa.querySelectorAll('.chk-prov:checked')).map(function(c){return casados[Number(c.getAttribute('data-i'))];});
+    if(!marcados.length){crToast('info', 'Nenhum fundo selecionado.');return;}
+    var botao=document.getElementById('prov-aplicar');
+    botao.disabled=true;
+    var feitos=0,erros=[],idx=0;
+    function proximo(){
+      if(idx>=marcados.length){
+        overlay.remove();
+        status(feitos+' fundo(s) atualizado(s) com proventos.'+(erros.length?' '+erros.length+' erro(s): '+erros.slice(0,3).join(' | '):''));
+        carregarFundos();
+        return;
+      }
+      var it=marcados[idx++];
+      botao.textContent='Gravando '+idx+'/'+marcados.length+'...';
+      var evs=lerEventosFundo(it.fundo).filter(function(e){return e.data!==it.mes;});
+      evs.push({data:it.mes,valorCota:it.valor});
+      evs.sort(function(a,b){return String(a.data).localeCompare(String(b.data));});
+      sb.from(TABELA).update({ultimos_eventos:JSON.stringify(evs)}).eq('id',it.fundo.id).select('id').then(function(r){
+        if(r.error)erros.push(it.fundo.nome+': '+r.error.message);
+        else if(!r.data||!r.data.length)erros.push(it.fundo.nome+': sem permissão para editar');
+        else feitos++;
+        proximo();
+      });
+    }
+    proximo();
+  };
+}
+document.getElementById('btn-importar-proventos').addEventListener('click',function(){
+  document.getElementById('input-proventos').click();
+});
+document.getElementById('input-proventos').addEventListener('change',function(ev){
+  var arquivo=ev.target.files&&ev.target.files[0];
+  ev.target.value='';
+  if(!arquivo)return;
+  prepararImportacaoProventos(arquivo);
+});
+
+function exportarExcel(){
+  if(!todosFundos.length){crToast('info', 'Nenhum fundo cadastrado para exportar.');return;}
+  var meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  function ultimoRendimento(f){
+    if(!f.ultimos_eventos)return '';
+    try{
+      var evs=JSON.parse(f.ultimos_eventos);
+      if(!Array.isArray(evs)||!evs.length)return '';
+      var ord=evs.slice().sort(function(a,b){return b.data.localeCompare(a.data);});
+      var ev=ord[0];
+      var partes=ev.data.split('-');
+      var dtFmt=partes.length===2?meses[parseInt(partes[1],10)-1]+'/'+partes[0]:ev.data;
+      return dtFmt+' - R$ '+Number(ev.valorCota).toFixed(4);
+    }catch(e){return '';}
+  }
+  var linhas=todosFundos.map(function(f){
+    return {
+      'Favorito':f.favorito?'Sim':'Não',
+      'Nome do Fundo':f.nome||'',
+      'Gestora':f.gestora||'',
+      'Tipo':f.tipo||'',
+      'Rentabilidade Alvo':f.rentabilidade_alvo||'',
+      'Data de Início':f.data_inicio?new Date(f.data_inicio+'T00:00:00').toLocaleDateString('pt-BR'):'',
+      'Taxa de Administração (%)':(f.taxa_administracao!==null&&f.taxa_administracao!==undefined)?Number(f.taxa_administracao):'',
+      'Dividend Yield 12m (%)':(f.dividend_yield_12m!==null&&f.dividend_yield_12m!==undefined)?Number(f.dividend_yield_12m):'',
+      'E-mail da Gestora':f.email_gestora||'',
+      'Estratégia':f.estrategia||'',
+      'Ativos':f.ativos||'',
+      'Tamanho (R$ MM)':(f.tamanho_mm!==null&&f.tamanho_mm!==undefined)?Number(f.tamanho_mm):'',
+      'Valor da Cota (R$)':(f.cota!==null&&f.cota!==undefined)?Number(f.cota):'',
+      'Dia de Pagamento':f.dia_pagamento?f.dia_pagamento+'º dia útil':'',
+      'Último Rendimento':ultimoRendimento(f),
+      'Lâmina (URL)':f.lamina_url||''
+    };
+  });
+  var planilha=XLSX.utils.json_to_sheet(linhas);
+  planilha['!cols']=[
+    {wch:9},{wch:42},{wch:12},{wch:26},{wch:14},{wch:20},{wch:14},{wch:12},{wch:12},
+    {wch:30},{wch:30},{wch:30},{wch:14},{wch:14},{wch:16},{wch:22},{wch:40}
+  ];
+  var livro=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(livro,planilha,'Fundos Fechados');
+  var agora=new Date();
+  var carimbo=agora.getFullYear()+String(agora.getMonth()+1).padStart(2,'0')+String(agora.getDate()).padStart(2,'0');
+  XLSX.writeFile(livro,'fundos_fechados_'+carimbo+'.xlsx');
+}
+document.getElementById('btn-exportar-excel').addEventListener('click',exportarExcel);
+
+function carregarFundos(){
+  status('Consultando dados da Faragacci Investimentos...');
+  sb.from(TABELA).select('*').order('favorito',{ascending:false}).order('nome').then(function(r){
+    if(r.error){status('Erro ao carregar dados: '+r.error.message);return;}
+    todosFundos=r.data||[];status('');popularFiltrosFundos();renderizarFundos();
+  });
+}
+
+// Classifica o texto livre de "Rentabilidade alvo" (ex.: "IPCA+10,20%",
+// "CDI+2%", "Prefixado 15%") num dos 3 grupos do filtro. Sem regex de
+// propósito: um literal de regex escrito aqui é escrito, via template
+// literal (backtick), dentro do script da página principal — as barras
+// invertidas de escape são consumidas nessa transcrição, gerando um regex
+// inválido e um SyntaxError fatal que derruba o script inteiro do popup
+// (mesmo motivo do indexOf('IPCA') já usado no selo do card, acima).
+function classificarRentabilidade(texto){
+  var t=(texto||'').toUpperCase();
+  if(t.indexOf('IPCA')!==-1) return 'IPCA';
+  if(t.indexOf('CDI')!==-1) return 'CDI';
+  if(t.indexOf('PREFIXADO')!==-1||t.indexOf('PRE-FIXADO')!==-1||t.indexOf('PRÉ-FIXADO')!==-1||t.indexOf('PRE FIXADO')!==-1||t.indexOf('PRÉ FIXADO')!==-1||t.indexOf('FIXADO')!==-1) return 'PREFIXADO';
+  return '';
+}
+
+// Preenche as opções de Gestora e Tipo com os valores realmente cadastrados
+// (campos de texto livre) — chamado só quando os dados chegam, para não
+// perder a seleção do usuário a cada nova renderização por filtro.
+function popularFiltrosFundos(){
+  [['filtro-gestora','gestora'],['filtro-tipo','tipo']].forEach(function(par){
+    var sel=document.getElementById(par[0]);
+    if(!sel)return;
+    var valorAtual=sel.value;
+    var valores=[];
+    todosFundos.forEach(function(f){
+      var v=(f[par[1]]||'').trim();
+      if(v&&valores.indexOf(v)===-1)valores.push(v);
+    });
+    valores.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+    sel.innerHTML='<option value="">'+sel.options[0].textContent+'</option>'+
+      valores.map(function(v){return '<option value="'+v.replace(/"/g,'&quot;')+'">'+v+'</option>';}).join('');
+    if(valores.indexOf(valorAtual)!==-1)sel.value=valorAtual;
+  });
+}
+
+function renderizarFundos(){
+  var grid=document.getElementById('fundos-grid');
+  var logado=!!sessao;
+  grid.innerHTML='';
+  var somenteFavoritos=document.getElementById('chk-somente-favoritos').checked;
+  var filtroGestora=document.getElementById('filtro-gestora').value;
+  var filtroTipo=document.getElementById('filtro-tipo').value;
+  var filtroRentabilidade=document.getElementById('filtro-rentabilidade').value;
+  var lista=todosFundos.filter(function(f){
+    if(somenteFavoritos&&!f.favorito)return false;
+    if(filtroGestora&&(f.gestora||'').trim()!==filtroGestora)return false;
+    if(filtroTipo&&(f.tipo||'').trim()!==filtroTipo)return false;
+    if(filtroRentabilidade&&classificarRentabilidade(f.rentabilidade_alvo)!==filtroRentabilidade)return false;
+    return true;
+  });
+  renderizarFocoDoMes();
+  if(!lista.length){grid.innerHTML='<p style="color:var(--ink-soft);">'+(somenteFavoritos?'Nenhum fundo favoritado ainda.':'Nenhum fundo cadastrado ainda.')+'</p>';return;}
+  lista.forEach(function(f){
+    var card=document.createElement('div');card.className='fundo-card';
+    var header=document.createElement('div');header.className='fundo-card-header';
+    var btnFav=document.createElement('button');btnFav.type='button';btnFav.className='btn-favorito'+(f.favorito?' ativo':'');btnFav.title=f.favorito?'Remover dos favoritos':'Adicionar aos favoritos';btnFav.textContent=f.favorito?'★':'☆';
+    if(logado){btnFav.addEventListener('click',function(ev){ev.stopPropagation();alternarFavorito(f);});}
+    else{btnFav.disabled=true;}
+    var nome=document.createElement('span');nome.className='fundo-card-nome';nome.textContent=f.nome||'—';
+    var tagsWrap=document.createElement('span');tagsWrap.style.cssText='display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;';
+    // Fundos com rentabilidade-alvo indexada ao IPCA recebem um selo — ver
+    // legenda "IPCA+" acima da listagem de fundos. Usa indexOf em vez de
+    // regex: este trecho é escrito no popup via template literal (backtick)
+    // no script da página principal, e um literal de regex com escapes
+    // (\s, \+) tem as barras invertidas consumidas nessa transcrição,
+    // gerando um regex inválido e um SyntaxError fatal que interrompe todo
+    // o script do popup — inclusive a sincronização de sessão, fazendo a
+    // página parecer deslogada mesmo com o login válido.
+    if((f.rentabilidade_alvo||'').toUpperCase().indexOf('IPCA')!==-1){
+      var badgeIpca=document.createElement('span');badgeIpca.className='fundo-card-badge-ipca';badgeIpca.textContent='IPCA+';
+      tagsWrap.appendChild(badgeIpca);
+    }
+    header.appendChild(btnFav);header.appendChild(nome);header.appendChild(tagsWrap);card.appendChild(header);
+    var body=document.createElement('div');body.className='fundo-card-body';
+    function campo(label,valor,isLink){
+      if(!valor&&valor!==0)return;
+      var div=document.createElement('div');div.className='fundo-campo';
+      var lbl=document.createElement('span');lbl.className='fundo-campo-label';lbl.textContent=label;
+      var val=document.createElement('span');val.className='fundo-campo-valor';
+      if(isLink){var a=document.createElement('a');a.href=valor;a.target='_blank';a.rel='noopener';a.textContent='Abrir lâmina PDF';val.appendChild(a);}
+      else val.textContent=valor;
+      div.appendChild(lbl);div.appendChild(val);body.appendChild(div);
+    }
+    campo('Gestora',f.gestora);
+    campo('Tipo',f.tipo);
+    campo('Rentabilidade alvo',f.rentabilidade_alvo);
+    campo('Início',f.data_inicio?new Date(f.data_inicio+'T00:00:00').toLocaleDateString('pt-BR'):null);
+    campo('Taxa de administração',(f.taxa_administracao!==null&&f.taxa_administracao!==undefined)?Number(f.taxa_administracao).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'% a.a.':null);
+    campo('E-mail da gestora',f.email_gestora);
+    campo('Estratégia',f.estrategia);
+    campo('Ativos',f.ativos);
+    campo('Tamanho',f.tamanho_mm?'R$ '+Number(f.tamanho_mm).toLocaleString('pt-BR',{minimumFractionDigits:1})+' MM':null);
+    campo('Dia de pagamento',f.dia_pagamento?f.dia_pagamento+'º dia útil':null);
+    campo('Lâmina',f.lamina_url,true);
+    // Últimos rendimentos pagos
+    if(f.ultimos_eventos){
+      try{
+        var evs=JSON.parse(f.ultimos_eventos);
+        if(Array.isArray(evs)&&evs.length){
+          var meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+          var ul=document.createElement('ul');ul.style.cssText='margin:0;padding-left:16px;font-size:12px;color:var(--ink-soft);';
+          evs.slice().sort(function(a,b){return b.data.localeCompare(a.data);}).slice(0,3).forEach(function(ev){
+            var partes=ev.data.split('-');
+            var dtFmt=partes.length===2?meses[parseInt(partes[1],10)-1]+'/'+partes[0]:ev.data;
+            var li=document.createElement('li');li.textContent=dtFmt+' — R$ '+Number(ev.valorCota).toFixed(4);
+            ul.appendChild(li);
+          });
+          var div=document.createElement('div');div.className='fundo-campo';
+          var lbl=document.createElement('span');lbl.className='fundo-campo-label';lbl.textContent='Últimos rendimentos';
+          div.appendChild(lbl);div.appendChild(ul);body.appendChild(div);
+        }
+      }catch(e){}
+    }
+    card.appendChild(body);
+    if(isMaster){
+      var footer=document.createElement('div');footer.className='fundo-card-footer';
+      var btnF=document.createElement('button');btnF.type='button';btnF.className='btn btn-sm btn-foco'+(f.foco_do_mes?' ativo':'');btnF.textContent=f.foco_do_mes?'★ Foco do Mês':'☆ Marcar como Foco';
+      btnF.addEventListener('click',function(){alternarFoco(f);});
+      var btnE=document.createElement('button');btnE.type='button';btnE.className='btn btn-sm btn-editar';btnE.textContent='Editar';
+      btnE.addEventListener('click',function(){abrirFormulario(f);});
+      var btnD=document.createElement('button');btnD.type='button';btnD.className='btn btn-sm btn-excluir';btnD.textContent='Excluir';
+      btnD.addEventListener('click',function(){excluirFundo(f);});
+      footer.appendChild(btnF);footer.appendChild(btnE);footer.appendChild(btnD);card.appendChild(footer);
+    }
+    grid.appendChild(card);
+  });
+}
+
+// ── Foco do Mês: marcar/desmarcar e renderizar seção de destaque ───────────
+function alternarFoco(f){
+  var ativar=!f.foco_do_mes;
+  status(ativar?'Marcando fundo em foco...':'Removendo foco...');
+  var prom=ativar
+    ? sb.from(TABELA).update({foco_do_mes:false}).eq('foco_do_mes',true)
+        .then(function(){return sb.from(TABELA).update({foco_do_mes:true}).eq('id',f.id);})
+    : sb.from(TABELA).update({foco_do_mes:false}).eq('id',f.id);
+  prom.then(function(r){
+    if(r&&r.error){status('Erro ao atualizar foco: '+r.error.message);return;}
+    status('');carregarFundos();
+  });
+}
+
+function renderizarFocoDoMes(){
+  var secao=document.getElementById('foco-mes-section');
+  var foco=todosFundos.filter(function(f){return f.foco_do_mes;})[0];
+  if(!foco){secao.hidden=true;secao.innerHTML='';return;}
+  secao.hidden=false;
+  var dyFoco=(foco.dividend_yield_12m!==null&&foco.dividend_yield_12m!==undefined)?Number(foco.dividend_yield_12m):null;
+  var segmentoPadrao=chaveSegmentoPadrao(foco);
+  var opcoesSegmentoHtml=SEGMENTO_OPCOES.map(function(k){
+    return '<option value="'+k+'"'+(k===segmentoPadrao?' selected':'')+'>'+SEGMENTOS_LABEL[k]+'</option>';
+  }).join('');
+  var html='<div class="foco-hero">'
+    +'<span class="foco-badge">★ Foco do Mês</span>'
+    +'<h2>'+crEscHtml(foco.nome||'—')+'</h2>'
+    +'<div class="foco-ticker">'+crEscHtml(foco.ticker||'—')+'</div>'
+    +'<div class="foco-stats">'
+    +'<div><div class="foco-stat-label">Dividend Yield (12m)</div><div class="foco-stat-valor">'+(dyFoco!==null?dyFoco.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—')+'</div></div>'
+    +'<div><div class="foco-stat-label">Segmento (comparação)</div><select id="foco-segmento-select" class="foco-segmento-select">'+opcoesSegmentoHtml+'</select></div>'
+    +(foco.taxa_administracao!==null&&foco.taxa_administracao!==undefined?'<div><div class="foco-stat-label">Taxa de administração</div><div class="foco-stat-valor">'+Number(foco.taxa_administracao).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'% a.a.</div></div>':'')
+    +(foco.gestora?'<div><div class="foco-stat-label">Gestora</div><div class="foco-stat-valor" style="font-size:14px;">'+foco.gestora+'</div></div>':'')
+    +'</div>'
+    +'<p class="foco-comp-titulo">FIIs listados em bolsa do mesmo segmento rendendo menos</p>'
+    +'<div id="foco-comp-conteudo"><p class="foco-comp-vazio">Consultando cotações...</p></div>'
+    +'</div>';
+  secao.innerHTML=html;
+  var selectSegmento=document.getElementById('foco-segmento-select');
+  if(selectSegmento){
+    selectSegmento.addEventListener('change',function(){
+      if(dyFoco===null) return;
+      document.getElementById('foco-comp-conteudo').innerHTML='<p class="foco-comp-vazio">Consultando cotações...</p>';
+      buscarComparacaoSegmento(foco,dyFoco,this.value);
+    });
+  }
+  if(dyFoco===null){
+    document.getElementById('foco-comp-conteudo').innerHTML='<p class="foco-comp-vazio">Cadastre o Dividend Yield (12m) deste fundo para habilitar a comparação.</p>';
+    return;
+  }
+  buscarComparacaoSegmento(foco,dyFoco,segmentoPadrao);
+}
+
+function buscarComparacaoSegmento(fundoFoco,dyFoco,chaveOverride){
+  var cesta=obterCestaComparacao(fundoFoco,chaveOverride);
+  var url=BRAPI_PROXY_FOCO+'/quote/'+encodeURIComponent(cesta.join(','))+'?fundamental=true&modules=defaultKeyStatistics';
+  fetch(url).then(function(r){return r.ok?r.json():{results:[]};}).catch(function(){return {results:[]};}).then(function(d){
+    var alvo=document.getElementById('foco-comp-conteudo');
+    if(!alvo)return;
+    var resultados=(d&&d.results)||[];
+    var comparaveis=[];
+    resultados.forEach(function(r){
+      var est=r.defaultKeyStatistics||{};
+      if(typeof est.dividendYield==='number'){
+        var dyPct=est.dividendYield*100;
+        if(dyPct<dyFoco){
+          comparaveis.push({ticker:r.symbol,nome:r.longName||r.shortName||r.symbol,dy:dyPct,preco:r.regularMarketPrice});
+        }
+      }
+    });
+    if(!comparaveis.length){
+      alvo.innerHTML='<p class="foco-comp-vazio">Nenhum FII listado da cesta de comparação está rendendo menos que este fundo no momento.</p>';
+      return;
+    }
+    comparaveis.sort(function(a,b){return b.dy-a.dy;});
+    var tabela='<table class="foco-comp-tabela"><thead><tr><th>Ticker</th><th>Fundo</th><th>Preço</th><th>DY (12m)</th><th>Diferença</th></tr></thead><tbody>';
+    comparaveis.forEach(function(c){
+      var diff=dyFoco-c.dy;
+      tabela+='<tr><td>'+crEscHtml(c.ticker)+'</td><td>'+crEscHtml(c.nome)+'</td><td>'+(typeof c.preco==='number'?'R$ '+c.preco.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—')+'</td><td>'+c.dy.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%</td><td>-'+diff.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' p.p.</td></tr>';
+    });
+    tabela+='</tbody></table><p class="foco-comp-nota">Comparação com uma cesta de FIIs listados representativos do segmento informado. Dados de cotação via brapi.dev.</p>';
+    alvo.innerHTML=tabela;
+  });
+}
+
+function alternarFavorito(f){
+  var novoValor=!f.favorito;
+  sb.from(TABELA).update({favorito:novoValor}).eq('id',f.id).then(function(r){
+    if(r.error){status('Erro ao favoritar: '+r.error.message);return;}
+    f.favorito=novoValor;
+    renderizarFundos();
+  });
+}
+
+// ── Gestão de eventos ─────────────────────────────────────────────────────
+function renderizarEventos(){
+  var corpo=document.getElementById('eventos-corpo');
+  var vazio=document.getElementById('eventos-vazio');
+  Array.from(corpo.querySelectorAll('tr.ev-linha')).forEach(function(tr){corpo.removeChild(tr);});
+  if(!eventosAtuais.length){vazio.style.display='';return;}
+  vazio.style.display='none';
+  var meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  eventosAtuais.slice().sort(function(a,b){return b.data.localeCompare(a.data);}).forEach(function(ev,idx){
+    var tr=document.createElement('tr');tr.className='ev-linha';
+    var partes=ev.data.split('-');
+    var dtFmt=partes.length===2?meses[parseInt(partes[1],10)-1]+'/'+partes[0]:ev.data;
+    var tdData=document.createElement('td');tdData.textContent=dtFmt;
+    var tdValor=document.createElement('td');tdValor.textContent='R$ '+Number(ev.valorCota).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4});
+    var tdAcao=document.createElement('td');
+    var btnDel=document.createElement('button');btnDel.type='button';btnDel.textContent='×';
+    btnDel.style.cssText='background:none;border:none;cursor:pointer;font-size:15px;color:var(--red);';
+    (function(dataRef){btnDel.addEventListener('click',function(){eventosAtuais=eventosAtuais.filter(function(e){return e.data!==dataRef;});renderizarEventos();});})(ev.data);
+    tdAcao.appendChild(btnDel);
+    tr.appendChild(tdData);tr.appendChild(tdValor);tr.appendChild(tdAcao);
+    corpo.insertBefore(tr,vazio);
+  });
+}
+
+document.getElementById('btn-ev-add').addEventListener('click',function(){
+  var data=document.getElementById('ev-data').value;
+  var valRaw=document.getElementById('ev-valor').value.trim().replace(',','.');
+  var valor=parseFloat(valRaw);
+  if(!data){crToast('info', 'Informe a competência.');return;}
+  if(isNaN(valor)||valor<=0){crToast('info', 'Informe um valor por cota válido.');return;}
+  eventosAtuais=eventosAtuais.filter(function(e){return e.data!==data;});
+  eventosAtuais.push({data:data,valorCota:valor});
+  document.getElementById('ev-data').value='';
+  document.getElementById('ev-valor').value='';
+  renderizarEventos();
+});
+
+// ── Formulário ────────────────────────────────────────────────────────────
+function abrirFormulario(f){
+  editandoId=f?f.id:null;novoArquivo=null;eventosAtuais=[];
+  document.getElementById('lamina-input').value='';
+  document.getElementById('form-titulo').textContent=f?'Editar fundo':'Adicionar fundo';
+  document.getElementById('form-overlay').hidden=false;
+  document.getElementById('form-erro').textContent='';
+  function v(id,val){document.getElementById(id).value=(val!==null&&val!==undefined)?val:'';}
+  v('f-nome',f?f.nome:'');v('f-gestora',f?f.gestora:'');
+  v('f-tipo',f?f.tipo:'');
+  v('f-rentabilidade',f?f.rentabilidade_alvo:'');
+  v('f-data-inicio',f?f.data_inicio:'');
+  v('f-taxa-adm',(f&&f.taxa_administracao!==null&&f.taxa_administracao!==undefined)?String(f.taxa_administracao).replace('.',','):'');
+  v('f-email-gestora',f?f.email_gestora:'');
+  v('f-estrategia',f?f.estrategia:'');v('f-ativos',f?f.ativos:'');
+  v('f-tamanho',f?f.tamanho_mm:'');
+  v('f-dia',f?f.dia_pagamento:'');
+  document.getElementById('lamina-nome').textContent=(f&&f.lamina_url)?'Atual: '+f.lamina_url.split('/').pop():'';
+  var statusExtracaoEl=document.getElementById('lamina-extracao-status');
+  statusExtracaoEl.style.display='none';statusExtracaoEl.textContent='';
+  // Carregar eventos (ultimos_eventos é JSON string)
+  if(f&&f.ultimos_eventos){try{var p=JSON.parse(f.ultimos_eventos);if(Array.isArray(p))eventosAtuais=p.slice();}catch(e){}}
+  renderizarEventos();
+}
+
+function fecharFormulario(){
+  document.getElementById('form-overlay').hidden=true;
+  editandoId=null;novoArquivo=null;eventosAtuais=[];
+}
+
+document.getElementById('lamina-input').addEventListener('change',function(ev){
+  novoArquivo=ev.target.files[0]||null;
+  document.getElementById('lamina-nome').textContent=novoArquivo?novoArquivo.name:'';
+  var statusEl=document.getElementById('lamina-extracao-status');
+  if(!novoArquivo){statusEl.style.display='none';statusEl.textContent='';return;}
+  extrairDadosLamina(novoArquivo);
+});
+
+// ── Preenchimento automático a partir da lâmina (PDF) ──────────────────────
+// Envia o PDF (base64) para a Edge Function extrair-lamina-fundo, que usa a
+// API da Anthropic (leitura nativa de PDF + saída estruturada) para extrair
+// os campos do formulário. Nunca sobrescreve com valor vazio — só preenche
+// o que a IA efetivamente encontrou no documento; o usuário revisa e ajusta
+// antes de salvar.
+var URL_EXTRAIR_LAMINA=SUPABASE_URL+'/functions/v1/extrair-lamina-fundo';
+function arquivoParaBase64(arquivo){
+  return new Promise(function(resolve,reject){
+    var leitor=new FileReader();
+    leitor.onload=function(){resolve(String(leitor.result).split(',')[1]||'');};
+    leitor.onerror=reject;
+    leitor.readAsDataURL(arquivo);
+  });
+}
+function preencherFormularioComExtracao(d){
+  function setSe(id,val){if(val!==null&&val!==undefined&&val!==''){document.getElementById(id).value=val;}}
+  setSe('f-nome',d.nome);setSe('f-gestora',d.gestora);setSe('f-tipo',d.tipo);
+  setSe('f-rentabilidade',d.rentabilidadeAlvo);
+  setSe('f-data-inicio',d.dataInicio);
+  setSe('f-taxa-adm',d.taxaAdministracao);
+  setSe('f-estrategia',d.estrategia);setSe('f-ativos',d.ativos);
+  setSe('f-tamanho',d.tamanhoMM);
+  // E-mail da gestora, Dia útil de pagamento e Últimos rendimentos pagos não
+  // fazem parte da extração — a pedido do usuário, esses campos nunca
+  // aparecem na lâmina e continuam só de preenchimento manual.
+}
+async function extrairDadosLamina(arquivo){
+  var statusEl=document.getElementById('lamina-extracao-status');
+  statusEl.style.display='block';statusEl.style.color='var(--ink-soft)';
+  statusEl.textContent='🪄 Lendo o PDF e preenchendo os campos automaticamente...';
+  try{
+    var base64=await arquivoParaBase64(arquivo);
+    var sessao=(await sb.auth.getSession()).data.session;
+    if(!sessao)throw new Error('entre na sua conta para usar este recurso.');
+    var resp=await fetch(URL_EXTRAIR_LAMINA,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+sessao.access_token,'apikey':SUPABASE_KEY},
+      body:JSON.stringify({pdfBase64:base64})
+    });
+    var json=await resp.json();
+    if(!resp.ok||!json.dados)throw new Error(json.error||'Falha ao extrair dados do PDF.');
+    preencherFormularioComExtracao(json.dados);
+    statusEl.style.color='#1F8A4C';
+    statusEl.textContent='✓ Campos preenchidos automaticamente a partir da lâmina. Revise antes de salvar.';
+  }catch(e){
+    statusEl.style.color='#C8442D';
+    statusEl.textContent='Não foi possível preencher automaticamente: '+(e.message||'tente novamente.');
+    console.error(e);
+  }
+}
+document.getElementById('btn-add').addEventListener('click',function(){abrirFormulario(null);});
+document.getElementById('btn-form-cancelar').addEventListener('click',fecharFormulario);
+
+async function salvarFundo(){
+  var botao=document.getElementById('btn-form-salvar');
+  var erro=document.getElementById('form-erro');
+  erro.textContent='';
+  var nome=document.getElementById('f-nome').value.trim();
+  if(!nome){erro.textContent='Nome do fundo é obrigatório.';return;}
+  var dia=document.getElementById('f-dia').value?parseInt(document.getElementById('f-dia').value,10):null;
+  var tamanho=document.getElementById('f-tamanho').value?parseFloat(document.getElementById('f-tamanho').value.replace(',','.')):null;
+  botao.disabled=true;botao.innerHTML='<span class="spinner"></span>Salvando...';
+  try{
+    var laminaUrl=null;
+    if(novoArquivo){
+      status('Enviando PDF...');
+      var nomeArq=Date.now()+'_'+novoArquivo.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+      var up=await sb.storage.from(BUCKET).upload(nomeArq,novoArquivo,{upsert:true});
+      if(up.error)throw up.error;
+      laminaUrl=sb.storage.from(BUCKET).getPublicUrl(nomeArq).data.publicUrl;
+    }
+    var taxaAdmRaw=document.getElementById('f-taxa-adm').value.trim().replace(',','.');
+    var dados={
+      nome:nome,
+      gestora:document.getElementById('f-gestora').value.trim()||null,
+      tipo:document.getElementById('f-tipo').value.trim()||null,
+      rentabilidade_alvo:document.getElementById('f-rentabilidade').value.trim()||null,
+      data_inicio:document.getElementById('f-data-inicio').value||null,
+      taxa_administracao:taxaAdmRaw?parseFloat(taxaAdmRaw):null,
+      email_gestora:document.getElementById('f-email-gestora').value.trim()||null,
+      estrategia:document.getElementById('f-estrategia').value.trim()||null,
+      ativos:document.getElementById('f-ativos').value.trim()||null,
+      tamanho_mm:tamanho,dia_pagamento:dia,
+      ultimos_eventos:eventosAtuais.length?JSON.stringify(eventosAtuais):null
+    };
+    if(laminaUrl)dados.lamina_url=laminaUrl;
+    var result=editandoId?await sb.from(TABELA).update(dados).eq('id',editandoId):await sb.from(TABELA).insert([dados]);
+    if(result.error)throw result.error;
+    fecharFormulario();carregarFundos();
+  }catch(e){
+    erro.textContent='Erro ao salvar: '+(e.message||'verifique o console.');
+    console.error(e);
+  }finally{botao.disabled=false;botao.textContent='Salvar';status('');}
+}
+document.getElementById('btn-form-salvar').addEventListener('click',salvarFundo);
+
+async function excluirFundo(f){
+  if(!confirm('Excluir "'+f.nome+'"?'))return;
+  try{
+    if(f.lamina_url){var n=f.lamina_url.split('/').pop();await sb.storage.from(BUCKET).remove([n]);}
+    var r=await sb.from(TABELA).delete().eq('id',f.id);
+    if(r.error)throw r.error;
+    carregarFundos();
+  }catch(e){status('Erro ao excluir: '+e.message);console.error(e);}
+}
+
+carregarFundos();
+</script>
+</body>
+</html>
