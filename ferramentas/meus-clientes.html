@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+">
+<link rel="stylesheet" href="../assets/comum.css">
+<script src="../assets/comum.js"></script>
+<title>Meus Clientes — Faragacci Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+:root{--bg:#fff;--bg-soft:#F4F4F4;--ink:#111111;--ink-soft:#5C5C5C;--line:#E2E2E2;--orange:#111111;--og:#000000;--green:#16A34A;--red:#DC2626;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-soft);color:var(--ink);min-height:100vh;}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.nav-brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--ink);}
+.container{max-width:1240px;margin:0 auto;padding:32px 20px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;color:var(--og);margin-bottom:14px;}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--orange);display:inline-block;}
+h1{font-size:24px;font-weight:700;margin-bottom:6px;}
+.sub{font-size:13px;color:var(--ink-soft);margin-bottom:24px;}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:20px;}
+.form-row{display:flex;gap:10px;flex-wrap:wrap;}
+.form-row select,.curva-sel{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;}
+.curva-sel{padding:5px 8px;font-size:12.5px;}
+.tabela-rolagem{overflow-x:auto;}
+dialog{margin:auto;width:min(760px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);color:var(--ink);}
+dialog::backdrop{background:rgba(0,0,0,.45);}
+dialog h2{font-size:18px;margin-bottom:16px;}
+.rotulo{display:flex;flex-direction:column;gap:4px;flex:1;min-width:170px;font-size:12px;font-weight:600;color:var(--ink-soft);}
+.linha-filho{margin-top:10px;align-items:center;}
+.form-row .rotulo input{min-width:0;width:100%;}
+.form-row input{flex:1;min-width:180px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);}
+.form-row input:focus{outline:none;border-color:var(--orange);}
+.btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid transparent;cursor:pointer;font-family:inherit;background:var(--orange);color:#fff;transition:opacity .15s;}
+.btn:hover{opacity:.85;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-outline{background:none;border:1px solid var(--line);color:var(--ink);}
+.btn-outline:hover{border-color:var(--orange);opacity:1;}
+.btn-excluir{background:none;border:1px solid #e0b0a8;color:var(--red);}
+.btn-excluir:hover{background:#fde8e4;opacity:1;}
+.erro{color:var(--red);font-size:12.5px;margin-top:10px;}
+table{width:100%;border-collapse:collapse;}
+thead th{background:#1a1a2e;color:#fff;text-align:left;padding:12px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:var(--bg-soft);}
+.nome-link{background:none;border:none;padding:0;font:inherit;color:var(--og);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+.nome-link:hover{color:var(--orange);}
+.acoes-cel{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+.sel-acesso{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1.5px solid var(--ink);white-space:nowrap;}
+.sel-acesso.on{background:var(--ink);color:#fff;}
+.sel-acesso.fraco{border-color:var(--line);color:var(--ink-soft);font-weight:600;}
+.email-cel{color:var(--ink-soft);font-size:13px;word-break:break-all;}
+.vazio{padding:32px;text-align:center;color:var(--ink-soft);font-size:13px;}
+.lixeira-lista{background:#fff;overflow:hidden;}
+.lixeira-item{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.lixeira-item:last-child{border-bottom:none;}
+.lixeira-avatar{flex-shrink:0;width:36px;height:36px;border-radius:50%;background:#F0F0F0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+.lixeira-info{flex:1;min-width:180px;}
+.lixeira-nome{font-size:14px;font-weight:600;}
+.lixeira-detalhe{font-size:12.5px;color:var(--ink-soft);}
+.lixeira-prazo{font-size:12px;font-weight:600;color:var(--ink-soft);background:var(--bg-soft);border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap;}
+.lixeira-prazo.urgente{color:var(--red);background:#FEF2F2;border-color:#FECACA;}
+.lixeira-acoes{display:flex;gap:8px;flex-wrap:wrap;}
+@media(max-width:620px){.lixeira-acoes{width:100%;}.lixeira-acoes .btn{flex:1;}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="javascript:window.close()" class="nav-brand">← Faragacci Investimentos</a>
+</header>
+
+<div class="container">
+  <span class="eyebrow">Área do assessor</span>
+  <h1>Meus Clientes</h1>
+  <p class="sub">Cadastre os clientes que você acompanha. Clique no nome de um cliente para editar os dados dele; os preços-alvo de venda ficam no botão "Preços-alvo". Cada cliente cadastrado é visível apenas para você. Ao informar o e-mail do cliente, ele passa a visualizar a própria carteira, somente para leitura, em "Consolidação de Carteira", depois que você criar a conta de acesso dele no painel do Supabase e clicar em "Liberar acesso".</p>
+
+  <p style="margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn" id="btn-novo">+ Novo cliente</button><button type="button" class="btn btn-outline" id="btn-lixeira" aria-expanded="false">🗑 Lixeira</button><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="../whatsapp.html" target="_blank">Disparo no WhatsApp</a><a class="btn btn-outline" style="display:inline-block;text-decoration:none;" href="../email.html" target="_blank">E-mail aos clientes</a></p>
+
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div id="lista-conteudo"><p class="vazio">Carregando...</p></div>
+  </div>
+
+  <div class="card" id="area-lixeira" hidden style="padding:0;overflow:hidden;">
+    <div style="padding:20px 22px 6px;">
+      <h2 style="font-size:17px;margin-bottom:4px;">Lixeira</h2>
+      <p style="font-size:13px;color:var(--ink-soft);">Clientes excluídos ficam aqui por 30 dias, com todos os dados e arquivos. Restaure quando quiser; a exclusão definitiva apaga tudo e não pode ser desfeita. Nada é apagado automaticamente.</p>
+    </div>
+    <div id="lixeira-conteudo"><p class="vazio">Carregando...</p></div>
+  </div>
+</div>
+
+  <dialog id="janela-cliente">
+    <h2 id="titulo-janela">Novo cliente</h2>
+    <div class="form-row">
+      <input type="text" id="cliente-novo-nome" placeholder="Nome do cliente" autocomplete="off">
+      <input type="tel" id="cliente-novo-celular" placeholder="Celular (opcional)" autocomplete="off" maxlength="16">
+      <input type="email" id="cliente-novo-email" placeholder="E-mail (opcional)" autocomplete="off">
+      <select id="cliente-novo-curva" title="Curva de relacionamento"><option value="">Curva de relacionamento</option><option value="A">Curva A</option><option value="B">Curva B</option><option value="C">Curva C</option><option value="D">Curva D</option></select>
+    </div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;">
+      <div class="form-row">
+        <label class="rotulo" style="flex:1 1 100%;">Estado civil e regime de bens<select id="cliente-novo-civil"><option value="">Não informado</option><option value="casado">Casado(a) · regime não informado</option><option value="parcial">Casado(a) · comunhão parcial de bens</option><option value="universal">Casado(a) · comunhão universal de bens</option><option value="conv">Casado(a) · separação convencional de bens</option><option value="obrig">Casado(a) · separação obrigatória de bens</option><option value="aquestos">Casado(a) · participação final nos aquestos</option><option value="uniao">União estável</option><option value="solteiro">Solteiro(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option></select></label>
+        <label class="rotulo">Nascimento do cliente<input type="date" id="cliente-novo-nascimento"></label>
+        <label class="rotulo" style="flex:2;">Nome do cônjuge<input type="text" id="cliente-novo-conjuge" placeholder="Opcional" autocomplete="off"></label>
+        <label class="rotulo">Nascimento do cônjuge<input type="date" id="cliente-novo-conjuge-nascimento"></label>
+      </div>
+      <div id="lista-filhos"></div>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-add-filho" style="margin-top:10px;">+ Adicionar filho</button>
+    </div>
+    <p class="erro" id="erro-form" hidden></p>
+    <div class="form-row" style="margin-top:18px;justify-content:flex-end;">
+      <button type="button" class="btn btn-outline" id="btn-cancelar">Cancelar</button>
+      <button type="button" class="btn" id="btn-adicionar">Salvar</button>
+    </div>
+  </dialog>
+
+
+
+<script>
+var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
+
+// Fase 2B: nenhum token é embutido neste HTML. A aba é da mesma origem da
+// página principal, então o cliente Supabase lê a sessão guardada no
+// navegador via auth.getSession().
+var SESSAO_INICIAL = null; // Fase 2B: sessão via auth.getSession() (mesma origem), sem token embutido no HTML gerado
+
+function sincronizarSessaoDoOpener() {
+  try {
+    return sb.auth.getSession().then(function (r) { SESSAO_INICIAL = (r && r.data && r.data.session) || null; return r; });
+  } catch (e) {}
+  return Promise.resolve(null);
+}
+
+var clientesCache = [];
+var editandoId = null;
+var CAMPOS = ['cliente-novo-nome', 'cliente-novo-celular', 'cliente-novo-email', 'cliente-novo-curva', 'cliente-novo-nascimento', 'cliente-novo-conjuge', 'cliente-novo-conjuge-nascimento'];
+
+function adicionarFilho(f) {
+  var linha = document.createElement('div');
+  linha.className = 'form-row linha-filho';
+  linha.innerHTML = '<input type="text" class="filho-nome" placeholder="Nome do filho ou da filha" autocomplete="off" style="flex:2;">' +
+    '<select class="filho-sexo"><option value="M">Filho</option><option value="F">Filha</option></select>' +
+    '<label class="rotulo">Nascimento<input type="date" class="filho-nascimento"></label>' +
+    '<button type="button" class="btn btn-excluir btn-sm">Remover</button>';
+  linha.querySelector('.filho-nome').value = f ? (f.nome || '') : '';
+  linha.querySelector('.filho-sexo').value = f && f.sexo === 'F' ? 'F' : 'M';
+  linha.querySelector('.filho-nascimento').value = f ? (f.nascimento || '') : '';
+  linha.querySelector('button').addEventListener('click', function() { linha.remove(); });
+  document.getElementById('lista-filhos').appendChild(linha);
+}
+function lerFilhos() {
+  return Array.prototype.map.call(document.querySelectorAll('.linha-filho'), function(l) {
+    return { nome: l.querySelector('.filho-nome').value.trim(), sexo: l.querySelector('.filho-sexo').value, nascimento: l.querySelector('.filho-nascimento').value || null };
+  }).filter(function(f) { return f.nome || f.nascimento; });
+}
+
+function mascaraCelular(v) {
+  var d = String(v || '').replace(/[^0-9]/g, '').slice(0, 11);
+  if (d.length < 3) return d;
+  var corte = d.length > 10 ? 7 : 6;
+  return '(' + d.slice(0, 2) + ') ' + d.slice(2, corte) + (d.length > corte ? '-' + d.slice(corte) : '');
+}
+function opcoesCurva(atual) {
+  return ['', 'A', 'B', 'C', 'D'].map(function(v) { return '<option value="' + v + '"' + ((atual || '') === v ? ' selected' : '') + '>' + (v || '—') + '</option>'; }).join('');
+}
+// a mesma janela serve para adicionar e para editar
+function editarCliente(c) {
+  editandoId = c ? c.id : null;
+  document.getElementById('cliente-novo-nome').value = c ? c.nome : '';
+  document.getElementById('cliente-novo-celular').value = c ? (c.celular || '') : '';
+  document.getElementById('cliente-novo-email').value = c ? (c.email || '') : '';
+  document.getElementById('cliente-novo-curva').value = c ? (c.curva_relacionamento || '') : '';
+  document.getElementById('cliente-novo-civil').value = c ? (c.estado_civil || '') : '';
+  document.getElementById('cliente-novo-nascimento').value = c ? (c.data_nascimento || '') : '';
+  document.getElementById('cliente-novo-conjuge').value = c ? (c.conjuge_nome || '') : '';
+  document.getElementById('cliente-novo-conjuge-nascimento').value = c ? (c.conjuge_nascimento || '') : '';
+  document.getElementById('lista-filhos').textContent = '';
+  ((c && c.filhos) || []).forEach(adicionarFilho);
+  document.getElementById('titulo-janela').textContent = c ? 'Editar cliente' : 'Novo cliente';
+  document.getElementById('btn-adicionar').textContent = 'Salvar';
+  document.getElementById('erro-form').hidden = true;
+  var janela = document.getElementById('janela-cliente');
+  if (c) janela.showModal();
+  else if (janela.open) janela.close();
+}
+
+function abrirPaginaCliente(id, nome) {
+  if (window.opener && window.opener.abrirDiversificacaoCliente) {
+    window.opener.abrirDiversificacaoCliente(id, nome);
+  } else {
+    // Fatiamento (lote 2): sem a aba original, abre a Diversificação
+    // direto pelo arquivo vizinho, no mesmo domínio/caminho.
+    var win = window.open('diversificacao-cliente.html?cliente=' + encodeURIComponent(id), '_blank');
+    if (!win) crToast('erro', 'Permita pop-ups para este site e tente novamente.');
+  }
+}
+
+var acessoCache = {};
+function escHtml(t) { return String(t === undefined || t === null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function rotuloAcesso(c) {
+  if (!c.email) return '<span class="sel-acesso fraco">Sem e-mail</span>';
+  var a = acessoCache[c.id];
+  if (a && a.bloqueado) return '<span class="sel-acesso">Acesso bloqueado</span>';
+  if (a && a.liberado) return '<span class="sel-acesso on">Acesso liberado</span>' + (a.verificado ? '' : '<br><small style="color:var(--ink-soft);">e-mail da conta não verificado</small>');
+  if (a && a.tem_conta) return '<span class="sel-acesso fraco">Conta aguardando sua liberação</span>';
+  return '<span class="sel-acesso fraco">Aguardando cadastro do cliente</span>';
+}
+function botaoAcesso(c) {
+  var a = acessoCache[c.id];
+  if (a && a.bloqueado) return '<button type="button" class="btn btn-sm" data-acao="liberar" data-id="' + c.id + '">Liberar acesso</button>';
+  if (a && a.liberado) return '<button type="button" class="btn btn-outline btn-sm" data-acao="revogar" data-id="' + c.id + '">Bloquear acesso</button>';
+  if (a && a.tem_conta) return '<button type="button" class="btn btn-sm" data-acao="liberar" data-id="' + c.id + '">Liberar acesso</button>';
+  return '';
+}
+function emailValido(e) { return /^[^ @]+@[^ @]+[.][^ @]+$/.test(e); }
+function renderizarLista() {
+  var cont = document.getElementById('lista-conteudo');
+  if (!clientesCache.length) {
+    cont.innerHTML = '<p class="vazio">Nenhum cliente cadastrado ainda.</p>';
+    return;
+  }
+  var linhas = clientesCache.map(function(c) {
+    return '<tr>' +
+      '<td><button type="button" class="nome-link" data-acao="editar" data-id="' + c.id + '">' + escHtml(c.nome) + '</button></td>' +
+      '<td style="white-space:nowrap;">' + (c.celular ? escHtml(c.celular) : '—') + '</td>' +
+      '<td class="email-cel">' + (c.email ? escHtml(c.email) : '—') + '</td>' +
+      '<td><select class="curva-sel" data-curva="' + c.id + '" title="Curva de relacionamento">' + opcoesCurva(c.curva_relacionamento) + '</select></td>' +
+      '<td>' + rotuloAcesso(c) + '</td>' +
+      '<td><div class="acoes-cel">' +
+      botaoAcesso(c) +
+      '<button type="button" class="btn btn-outline btn-sm" data-acao="abrir" data-id="' + c.id + '">Preços-alvo</button>' +
+      '<button type="button" class="btn btn-excluir btn-sm" data-acao="excluir" data-id="' + c.id + '">Excluir</button>' +
+      '</div></td>' +
+      '</tr>';
+  }).join('');
+  cont.innerHTML = '<div class="tabela-rolagem"><table><thead><tr><th>Cliente</th><th>Celular</th><th>E-mail</th><th>Curva</th><th>Acesso à carteira</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-curva]'), function(sel) {
+    sel.addEventListener('change', function() {
+      var c = clientesCache.find(function(x) { return String(x.id) === sel.getAttribute('data-curva'); });
+      if (!c) return;
+      sb.from('clientes').update({ curva_relacionamento: sel.value || null }).eq('id', c.id).then(function(r) {
+        if (r.error) { crToast('erro', 'Erro ao salvar a curva: ' + r.error.message); sel.value = c.curva_relacionamento || ''; return; }
+        c.curva_relacionamento = sel.value || null;
+      });
+    });
+  });
+
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="abrir"]'), function(btn) {
+    btn.addEventListener('click', function() {
+      var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
+      if (c) abrirPaginaCliente(c.id, c.nome);
+    });
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="liberar"]'), function(btn) {
+    btn.addEventListener('click', function() {
+      var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
+      if (!c) return;
+      if (!confirm('Antes de liberar, confirme com ' + c.nome + ' que a conta com o e-mail ' + c.email + ' foi criada por essa pessoa. Liberar o acesso à carteira?')) return;
+      sb.rpc('liberar_acesso_cliente', { p_cliente: c.id }).then(function(r) {
+        if (r.error) { crToast('erro', 'Não foi possível liberar o acesso: ' + r.error.message); return; }
+        carregarClientes();
+      });
+    });
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="revogar"]'), function(btn) {
+    btn.addEventListener('click', function() {
+      var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
+      if (!c || !confirm('Bloquear o acesso de ' + c.nome + ' à própria carteira? A conta deixará de ver a carteira até que o acesso seja liberado novamente.')) return;
+      sb.from('clientes').update({ usuario_id: null, acesso_bloqueado: true }).eq('id', c.id).then(function(r) {
+        if (r.error) { crToast('erro', 'Não foi possível revogar o acesso: ' + r.error.message); return; }
+        carregarClientes();
+      });
+    });
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="editar"]'), function(btn) {
+    btn.addEventListener('click', function() {
+      var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
+      if (c) editarCliente(c);
+    });
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-acao="excluir"]'), function(btn) {
+    btn.addEventListener('click', function() {
+      var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-id'); });
+      if (!c) return;
+      if (!confirm('Mover "' + c.nome + '" para a lixeira?\n\nEle sai das listas e buscas, mas fica guardado por 30 dias com todos os dados e arquivos. Você pode restaurar na Lixeira a qualquer momento.')) return;
+      sb.from('clientes').update({ excluido_em: new Date().toISOString() }).eq('id', c.id).is('excluido_em', null).select('id').then(function(r) {
+        if (r.error || !r.data || !r.data.length) { crToast('erro', 'Erro ao excluir: ' + (r.error ? r.error.message : 'cliente não encontrado.')); return; }
+        if (String(editandoId) === String(c.id)) editarCliente(null);
+        carregarClientes();
+        if (!document.getElementById('area-lixeira').hidden) carregarLixeira();
+        crToast('ok', 'Cliente movido para a lixeira', c.nome + ' · guardado por 30 dias', {
+          acaoRotulo: 'Desfazer',
+          aoAgir: function() { restaurarCliente(c.id, c.nome); }
+        });
+      });
+    });
+  });
+}
+
+function carregarClientes() {
+  var cont = document.getElementById('lista-conteudo');
+  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento,estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').is('excluido_em', null).order('nome', { ascending: true }).then(function(r) {
+    if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar clientes: ' + r.error.message + '</p>'; return; }
+    clientesCache = r.data || [];
+    renderizarLista();
+    if (!clientesCache.some(function(c) { return c.email; })) return;
+    sb.rpc('situacao_acesso_clientes').then(function(x) {
+      acessoCache = {};
+      ((x && !x.error && x.data) || []).forEach(function(a) { acessoCache[a.cliente_id] = a; });
+      renderizarLista();
+    });
+  });
+}
+
+// ── Lixeira (Fase 3, exclusão segura): soft delete com 30 dias ──
+function diasRestantesLixeira(excluidoEm) {
+  var fim = new Date(excluidoEm).getTime() + 30 * 24 * 60 * 60 * 1000;
+  return Math.ceil((fim - Date.now()) / (24 * 60 * 60 * 1000));
+}
+function iniciaisLixeira(nome) {
+  var partes = String(nome || '').split('|').pop().trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return '?';
+  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+}
+function restaurarCliente(id, nome) {
+  return sb.from('clientes').update({ excluido_em: null }).eq('id', id).not('excluido_em', 'is', null).select('id').then(function(r) {
+    if (r.error || !r.data || !r.data.length) { crToast('erro', 'Não foi possível restaurar: ' + (r.error ? r.error.message : 'cliente não encontrado na lixeira.')); return; }
+    carregarClientes();
+    if (!document.getElementById('area-lixeira').hidden) carregarLixeira();
+    crToast('ok', 'Cliente restaurado', nome || '');
+  });
+}
+function removerArquivosClienteDefinitivo(id) {
+  return sb.auth.getUser().then(function(res) {
+    var u = res && res.data && res.data.user;
+    if (!u) return null;
+    var pasta = u.id + '/' + id;
+    return sb.storage.from('consolidacao-arquivos').list(pasta, { limit: 1000 }).then(function(r) {
+      if (r.error || !r.data || !r.data.length) return null;
+      return sb.storage.from('consolidacao-arquivos').remove(r.data.map(function(f) { return pasta + '/' + f.name; })).then(function(x) {
+        if (x.error) crToast('erro', 'O cliente foi excluído, mas não foi possível apagar os arquivos armazenados dele: ' + x.error.message);
+      });
+    });
+  }).catch(function() {});
+}
+function excluirClienteDefinitivo(c) {
+  var resposta = prompt('Excluir DEFINITIVAMENTE "' + c.nome + '"?\n\nSerão apagados o cadastro e todos os dados dele no site: consolidação, carteiras salvas, histórico, perfis, preços-alvo, ativos de interesse, análises e arquivos armazenados.\n\nEsta ação não pode ser desfeita. Para confirmar, digite EXCLUIR.');
+  if (resposta === null) return;
+  if (resposta.trim().toUpperCase() !== 'EXCLUIR') { crToast('info', 'Cliente não excluído', 'A palavra de confirmação não foi digitada.'); return; }
+  sb.from('clientes').delete().eq('id', c.id).not('excluido_em', 'is', null).select('id').then(function(r) {
+    if (r.error || !r.data || !r.data.length) { crToast('erro', 'Não foi possível excluir definitivamente: ' + (r.error ? r.error.message : 'cliente não encontrado na lixeira.')); return; }
+    carregarLixeira();
+    crToast('ok', 'Cliente excluído definitivamente', c.nome);
+    removerArquivosClienteDefinitivo(c.id);
+  });
+}
+function carregarLixeira() {
+  var cont = document.getElementById('lixeira-conteudo');
+  return sb.from('clientes').select('id,nome,email,excluido_em').not('excluido_em', 'is', null).order('excluido_em', { ascending: false }).then(function(r) {
+    if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar a lixeira: ' + escHtml(r.error.message) + '</p>'; return; }
+    var lista = r.data || [];
+    if (!lista.length) { cont.innerHTML = '<p class="vazio">A lixeira está vazia.</p>'; return; }
+    cont.innerHTML = '<div class="lixeira-lista">' + lista.map(function(c) {
+      var dias = diasRestantesLixeira(c.excluido_em);
+      var prazo = dias > 1 ? dias + ' dias restantes' : (dias === 1 ? '1 dia restante' : 'Prazo de 30 dias vencido');
+      return '<div class="lixeira-item">' +
+        '<span class="lixeira-avatar" aria-hidden="true">' + escHtml(iniciaisLixeira(c.nome)) + '</span>' +
+        '<span class="lixeira-info"><span class="lixeira-nome">' + escHtml(c.nome) + '</span><br>' +
+        '<span class="lixeira-detalhe">Excluído em ' + new Date(c.excluido_em).toLocaleDateString('pt-BR') + (c.email ? ' · ' + escHtml(c.email) : '') + '</span></span>' +
+        '<span class="lixeira-prazo' + (dias <= 3 ? ' urgente' : '') + '">' + prazo + '</span>' +
+        '<span class="lixeira-acoes">' +
+        '<button type="button" class="btn btn-sm" data-lixeira-restaurar="' + c.id + '">Restaurar</button>' +
+        '<button type="button" class="btn btn-excluir btn-sm" data-lixeira-excluir="' + c.id + '">Excluir definitivamente</button>' +
+        '</span></div>';
+    }).join('') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('[data-lixeira-restaurar]'), function(btn) {
+      btn.addEventListener('click', function() {
+        var c = lista.find(function(x) { return String(x.id) === btn.getAttribute('data-lixeira-restaurar'); });
+        if (c) restaurarCliente(c.id, c.nome);
+      });
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('[data-lixeira-excluir]'), function(btn) {
+      btn.addEventListener('click', function() {
+        var c = lista.find(function(x) { return String(x.id) === btn.getAttribute('data-lixeira-excluir'); });
+        if (c) excluirClienteDefinitivo(c);
+      });
+    });
+  });
+}
+function alternarLixeira(abrir) {
+  var area = document.getElementById('area-lixeira');
+  var mostrar = typeof abrir === 'boolean' ? abrir : area.hidden;
+  area.hidden = !mostrar;
+  document.getElementById('btn-lixeira').setAttribute('aria-expanded', mostrar ? 'true' : 'false');
+  if (mostrar) { carregarLixeira(); area.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+document.getElementById('btn-lixeira').addEventListener('click', function() { alternarLixeira(); });
+
+document.getElementById('btn-adicionar').addEventListener('click', function() {
+  var elErro = document.getElementById('erro-form');
+  var botao = document.getElementById('btn-adicionar');
+  function falhar(m) { elErro.textContent = m; elErro.hidden = false; }
+  elErro.hidden = true;
+  var nome = document.getElementById('cliente-novo-nome').value.trim();
+  var celular = mascaraCelular(document.getElementById('cliente-novo-celular').value);
+  var email = document.getElementById('cliente-novo-email').value.trim().toLowerCase();
+  var curva = document.getElementById('cliente-novo-curva').value;
+  var digitos = celular.replace(/[^0-9]/g, '').length;
+  if (!nome) { falhar('Informe o nome do cliente.'); return; }
+  if (digitos && digitos < 10) { falhar('Informe o celular com o DDD ou deixe o campo em branco.'); return; }
+  if (email && !emailValido(email)) { falhar('Informe um e-mail válido ou deixe o campo em branco.'); return; }
+
+  var dados = { nome: nome, celular: celular || null, email: email || null, curva_relacionamento: curva || null,
+    estado_civil: document.getElementById('cliente-novo-civil').value || null,
+    data_nascimento: document.getElementById('cliente-novo-nascimento').value || null,
+    conjuge_nome: document.getElementById('cliente-novo-conjuge').value.trim() || null,
+    conjuge_nascimento: document.getElementById('cliente-novo-conjuge-nascimento').value || null,
+    filhos: lerFilhos() };
+  var id = editandoId, atual = id ? clientesCache.find(function(x) { return String(x.id) === String(id); }) : null;
+  botao.disabled = true; botao.textContent = 'Salvando...';
+  sb.auth.getUser().then(function(res) {
+    var usuario = res && res.data && res.data.user;
+    if (!usuario) throw new Error('Sessão expirada. Feche esta aba, entre novamente no site e tente de novo.');
+    if (!id) { dados.user_id = usuario.id; return sb.from('clientes').insert(dados); }
+    // um e-mail diferente encerra o acesso concedido ao anterior
+    if (atual && (atual.email || '').toLowerCase() !== email) { dados.usuario_id = null; dados.acesso_bloqueado = false; }
+    return sb.from('clientes').update(dados).eq('id', id);
+  }).then(function(r) {
+    if (r.error) throw r.error;
+    editarCliente(null);
+    carregarClientes();
+  }).catch(function(e) {
+    falhar('Erro ao salvar o cliente: ' + (e && e.message ? e.message : String(e)));
+  }).finally(function() { botao.disabled = false; botao.textContent = 'Salvar'; });
+});
+document.getElementById('btn-novo').addEventListener('click', function() { editarCliente(null); document.getElementById('janela-cliente').showModal(); });
+document.getElementById('btn-cancelar').addEventListener('click', function() { editarCliente(null); });
+document.getElementById('btn-add-filho').addEventListener('click', function() { adicionarFilho(null); });
+document.getElementById('cliente-novo-celular').addEventListener('input', function() { this.value = mascaraCelular(this.value); });
+CAMPOS.forEach(function(id) {
+  document.getElementById(id).addEventListener('keydown', function(ev) {
+    if (ev.key === 'Enter') document.getElementById('btn-adicionar').click();
+  });
+});
+
+sincronizarSessaoDoOpener().then(function() {
+  carregarClientes();
+  try {
+    var abrirEm = Number(localStorage.getItem('cr_abrir_lixeira') || 0);
+    if (abrirEm && Date.now() - abrirEm < 60000) { localStorage.removeItem('cr_abrir_lixeira'); alternarLixeira(true); }
+  } catch (e) {}
+});
+</script>
+</body>
+</html>
