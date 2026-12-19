@@ -1,0 +1,263 @@
+// Faragacci Investimentos — código compartilhado entre a página principal,
+// os popups ainda embutidos e as ferramentas já extraídas para arquivos
+// próprios (ferramentas/*.html). Extraído do index.html no fatiamento
+// (etapas 1-2, piloto Medo & Ganância), sem mudança de comportamento.
+// Carregado com <script src> clássico: expõe os globais crAplicarMoeda,
+// crInstalarAuthFetch, crEscHtml e crToast, instala o interceptador de
+// autenticação das Edge Functions e aplica a máscara de moeda no documento.
+'use strict';
+
+// Máscara de valores em reais (R$), aplicada a todo campo cujo rótulo indique "(R$)" ou que tenha o atributo
+// data-moeda. O campo exibe sempre o valor formatado (ex.: R$ 300.000,00), mas o código existente continua a ler
+// e gravar "value" normalmente: a leitura devolve o número puro (campos numéricos) ou no padrão brasileiro sem
+// separador de milhar (campos de texto). Esta função é autônoma: é copiada para as janelas auxiliares.
+function crAplicarMoeda(doc) {
+  var DESC = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  var EXCLUI = /R\$\s*(mil|milh|MM)|R\$\s*1\b|cota/i;
+  var EXCLUI_ID = { 'in-aporte': 1, 'in-cambio': 1 };
+  function rotuloDe(el) {
+    var lab = null;
+    if (el.id) lab = doc.querySelector('label[for="' + el.id + '"]');
+    if (!lab && el.closest) lab = el.closest('label');
+    if (!lab && el.parentNode && el.parentNode.querySelector) lab = el.parentNode.querySelector('label');
+    return lab ? lab.textContent : '';
+  }
+  function ehAlvo(el) {
+    if (!el || el.tagName !== 'INPUT' || el.getAttribute('data-cr-moeda') || el.hasAttribute('data-sem-moeda')) return false;
+    var t = (el.getAttribute('type') || 'text').toLowerCase();
+    if (t !== 'number' && t !== 'text') return false;
+    if (EXCLUI_ID[el.id]) return false;
+    if (el.hasAttribute('data-moeda')) return true;
+    var r = rotuloDe(el);
+    return r.indexOf('R$') !== -1 && !EXCLUI.test(r);
+  }
+  function aplicar(el) {
+    var modoBR = (el.getAttribute('type') || 'text').toLowerCase() !== 'number';
+    el.setAttribute('data-cr-moeda', '1');
+    var inicial = DESC.get.call(el);
+    el.type = 'text';
+    el.setAttribute('inputmode', 'decimal');
+    el.setAttribute('autocomplete', 'off');
+    function partes(txt) {
+      var s = String(txt).replace(/[^0-9,]/g, ''), p = s.indexOf(',');
+      var i = p === -1 ? s : s.slice(0, p);
+      var d = p === -1 ? null : s.slice(p + 1).replace(/,/g, '').slice(0, 2);
+      i = i.replace(/^0+(?=[0-9])/, '');
+      return { i: i, d: d };
+    }
+    function exibir(pt, final) {
+      var i = pt.i, d = pt.d;
+      if (i === '' && d === null) return '';
+      if (i === '') i = '0';
+      if (final) d = (d || '').padEnd(2, '0');
+      return 'R$ ' + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d !== null ? ',' + d : '');
+    }
+    function deExterno(v) {
+      if (v === null || v === undefined || v === '') return '';
+      var n;
+      if (typeof v === 'number') n = v;
+      else {
+        var s = String(v).replace('R$', '').trim();
+        if (s === '') return '';
+        if (s.indexOf(',') !== -1) n = Number(s.split('.').join('').replace(',', '.'));
+        else if (modoBR && /^\d{1,3}(\.\d{3})+$/.test(s)) n = Number(s.split('.').join(''));
+        else n = Number(s);
+      }
+      if (isNaN(n)) return '';
+      n = Math.abs(n);
+      var f = n.toFixed(2).split('.');
+      return exibir({ i: f[0], d: f[1] }, true);
+    }
+    function paraCodigo() {
+      var pt = partes(DESC.get.call(el));
+      if (pt.i === '' && pt.d === null) return '';
+      var i = pt.i === '' ? '0' : pt.i;
+      return i + (pt.d ? (modoBR ? ',' : '.') + pt.d : '');
+    }
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get: paraCodigo,
+      set: function (v) { DESC.set.call(el, deExterno(v)); }
+    });
+    DESC.set.call(el, deExterno(inicial));
+    el.addEventListener('input', function () {
+      var antes = DESC.get.call(el), pos = el.selectionStart, sig = 0;
+      if (pos === null) pos = antes.length;
+      for (var k = 0; k < pos; k++) { if (/[0-9,]/.test(antes.charAt(k))) sig++; }
+      var novo = exibir(partes(antes), false);
+      DESC.set.call(el, novo);
+      var cont = 0, np = novo.length;
+      if (sig === 0) np = Math.min(novo.length, 3);
+      else for (var m = 0; m < novo.length; m++) { if (/[0-9,]/.test(novo.charAt(m))) { cont++; if (cont === sig) { np = m + 1; break; } } }
+      try { el.setSelectionRange(np, np); } catch (e) {}
+    });
+    el.addEventListener('blur', function () { DESC.set.call(el, exibir(partes(DESC.get.call(el)), true)); });
+    el.addEventListener('focus', function () { try { el.select(); } catch (e) {} });
+  }
+  function varrer(raiz) {
+    if (!raiz || raiz.nodeType !== 1) return;
+    if (ehAlvo(raiz)) aplicar(raiz);
+    var lista = raiz.querySelectorAll ? raiz.querySelectorAll('input') : [];
+    for (var k = 0; k < lista.length; k++) if (ehAlvo(lista[k])) aplicar(lista[k]);
+  }
+  function iniciar() {
+    if (!doc.body) return;
+    varrer(doc.body);
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) { for (var k = 0; k < m.addedNodes.length; k++) varrer(m.addedNodes[k]); });
+    }).observe(doc.body, { childList: true, subtree: true });
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+}
+crAplicarMoeda(document);
+
+// Fase 2 (segurança): as Edge Functions passaram a exigir usuário com sessão
+// válida (a chave anônima pública não basta). Este interceptador anexa o
+// token da sessão atual a toda chamada para /functions/v1/, na página
+// principal e nos popups (injetado por escreverConteudoJanela), sem precisar
+// alterar cada chamada espalhada pelo código. Sem sessão, a chamada segue
+// como antes e a função responde 401.
+function crInstalarAuthFetch() {
+  if (window.__crAuthFetch) return;
+  window.__crAuthFetch = true;
+  var fetchOriginal = window.fetch;
+  window.fetch = function (entrada, opcoes) {
+    try {
+      var url = typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '';
+      if (url.indexOf('.supabase.co/functions/v1/') !== -1) {
+        var token = null;
+        try {
+          var bruto = localStorage.getItem('sb-segeufywrjmstfmfscdi-auth-token');
+          var sessao = bruto ? JSON.parse(bruto) : null;
+          token = sessao && (sessao.access_token || (sessao.currentSession && sessao.currentSession.access_token));
+        } catch (e) {}
+        if (token) {
+          opcoes = opcoes || {};
+          var cabecalhos = new Headers(opcoes.headers || (typeof entrada !== 'string' && entrada ? entrada.headers : undefined));
+          cabecalhos.set('Authorization', 'Bearer ' + token);
+          opcoes.headers = cabecalhos;
+        }
+      }
+    } catch (e) {}
+    return fetchOriginal.call(this, entrada, opcoes);
+  };
+}
+crInstalarAuthFetch();
+
+// Fase 2B (segurança): escape de HTML para nome de cliente, ticker e demais
+// dados externos inseridos via innerHTML, na página principal e nos popups
+// (injetado por escreverConteudoJanela).
+function crEscHtml(t) {
+  return String(t === undefined || t === null ? '' : t)
+    .split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;')
+    .split('"').join('&quot;').split("'").join('&#39;');
+}
+window.crEscHtml = crEscHtml;
+
+// Fase 3 (toasts, proposta aprovada): avisos no canto da tela que não travam
+// o trabalho, no visual da prévia aprovada. Autossuficiente (injeta o próprio
+// CSS) para ser injetado nos popups por escreverConteudoJanela, como o
+// crEscHtml. Texto sempre via textContent (sem innerHTML de dado externo).
+// Uso: crToast('ok'|'erro'|'info', titulo, detalhe, { acaoRotulo, aoAgir, duracao })
+function crToast(tipo, titulo, detalhe, opcoes) {
+  if (detalhe && typeof detalhe === 'object') { opcoes = detalhe; detalhe = ''; }
+  opcoes = opcoes || {};
+  tipo = (tipo === 'ok' || tipo === 'erro') ? tipo : 'info';
+  var duracao = opcoes.duracao || (tipo === 'erro' ? 8000 : 6000);
+  function montar() {
+    if (!document.body) { document.addEventListener('DOMContentLoaded', montar); return; }
+    if (!document.getElementById('cr-toast-style')) {
+      var st = document.createElement('style');
+      st.id = 'cr-toast-style';
+      st.textContent =
+        '.cr-toast-wrap{position:fixed;right:20px;bottom:20px;z-index:99999;display:flex;flex-direction:column;gap:12px;width:min(380px,calc(100vw - 40px));font-family:Poppins,Inter,"Segoe UI",Arial,sans-serif;}' +
+        '.cr-toast{display:flex;align-items:flex-start;gap:12px;background:#111;color:#fff;border-radius:14px;padding:15px 17px;box-shadow:0 26px 64px rgba(0,0,0,.16);font-size:13.5px;line-height:1.5;animation:crToastIn .25s ease;}' +
+        '@keyframes crToastIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}' +
+        '.cr-toast .cr-ic{flex-shrink:0;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-top:1px;}' +
+        '.cr-toast.ok .cr-ic{background:#16A34A;}.cr-toast.erro .cr-ic{background:#DC2626;}' +
+        '.cr-toast.info .cr-ic{background:#3A3A3A;border:1px solid #555;}' +
+        '.cr-toast small{display:block;color:#BDBDBD;font-size:12px;margin-top:1px;}' +
+        '.cr-toast-corpo{flex:1;min-width:0;overflow-wrap:anywhere;}' +
+        '.cr-toast-acao{margin-left:auto;flex-shrink:0;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:#E8C98A;padding:6px 4px;min-height:36px;}' +
+        '.cr-toast-fechar{flex-shrink:0;background:none;border:none;cursor:pointer;color:#9A9A9A;font-size:15px;padding:6px 2px;min-height:36px;min-width:32px;line-height:1;}' +
+        '.cr-toast-progresso{height:3px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden;}' +
+        '.cr-toast-progresso span{display:block;height:100%;width:100%;background:#B8863E;border-radius:99px;transition:width linear;}';
+      document.head.appendChild(st);
+    }
+    var wrap = document.getElementById('cr-toast-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'cr-toast-wrap';
+      wrap.className = 'cr-toast-wrap';
+      wrap.setAttribute('aria-live', 'polite');
+      document.body.appendChild(wrap);
+    }
+    while (wrap.children.length >= 4) wrap.removeChild(wrap.firstChild);
+    var toast = document.createElement('div');
+    toast.className = 'cr-toast ' + tipo;
+    toast.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+    var ic = document.createElement('span');
+    ic.className = 'cr-ic';
+    ic.innerHTML = tipo === 'ok'
+      ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+      : (tipo === 'erro'
+        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v9M12 18.5v.5"/></svg>'
+        : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M12 11v6M12 6.5v.5"/></svg>');
+    var corpo = document.createElement('div');
+    corpo.className = 'cr-toast-corpo';
+    var forte = document.createElement('strong');
+    forte.textContent = String(titulo === undefined || titulo === null ? '' : titulo);
+    corpo.appendChild(forte);
+    if (detalhe) {
+      var sm = document.createElement('small');
+      sm.textContent = String(detalhe);
+      corpo.appendChild(sm);
+    }
+    var progresso = document.createElement('div');
+    progresso.className = 'cr-toast-progresso';
+    var barra = document.createElement('span');
+    progresso.appendChild(barra);
+    corpo.appendChild(progresso);
+    toast.appendChild(ic);
+    toast.appendChild(corpo);
+    var timer = null;
+    function fechar() {
+      if (timer) clearTimeout(timer);
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }
+    function agendar() {
+      if (timer) clearTimeout(timer);
+      barra.style.transitionDuration = duracao + 'ms';
+      barra.style.width = '0%';
+      timer = setTimeout(fechar, duracao);
+    }
+    toast.addEventListener('mouseenter', function () {
+      if (timer) clearTimeout(timer);
+      barra.style.transitionDuration = '0ms';
+      barra.style.width = '100%';
+    });
+    toast.addEventListener('mouseleave', agendar);
+    toast.addEventListener('focusin', function () { if (timer) clearTimeout(timer); });
+    toast.addEventListener('focusout', agendar);
+    if (opcoes.acaoRotulo && typeof opcoes.aoAgir === 'function') {
+      var acao = document.createElement('button');
+      acao.type = 'button';
+      acao.className = 'cr-toast-acao';
+      acao.textContent = opcoes.acaoRotulo;
+      acao.addEventListener('click', function () { fechar(); opcoes.aoAgir(); });
+      toast.appendChild(acao);
+    }
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'cr-toast-fechar';
+    x.textContent = '×';
+    x.setAttribute('aria-label', 'Fechar aviso');
+    x.addEventListener('click', fechar);
+    toast.appendChild(x);
+    wrap.appendChild(toast);
+    requestAnimationFrame(function () { agendar(); });
+    return fechar;
+  }
+  return montar();
+}
+window.crToast = crToast;
