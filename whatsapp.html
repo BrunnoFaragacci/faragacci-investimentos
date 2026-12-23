@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
 <title>Disparo no WhatsApp — Faragacci Investimentos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
@@ -26,6 +26,12 @@ textarea{width:100%;min-height:140px;resize:vertical;}
 .btn.claro{background:var(--bg);color:var(--ink);}
 .btn:disabled{opacity:.4;cursor:not-allowed;}
 #previa-imagem{max-width:220px;max-height:220px;border-radius:8px;border:1px solid var(--line);display:block;margin-top:12px;}
+#cartao-video{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg-soft);}
+#previa-video{width:min(360px,100%);aspect-ratio:16/9;background:#111;border-radius:8px;display:block;}
+#video-meta{flex:1;min-width:200px;}
+#video-nome{font-weight:700;overflow-wrap:anywhere;}
+#video-specs{color:var(--ink-soft);font-size:12.5px;margin:4px 0 10px;}
+#video-aviso{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-top:10px;}
 #previa{white-space:pre-wrap;background:var(--bg-soft);border-radius:8px;padding:12px 14px;margin-top:12px;}
 .lista{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:12px;}
 .lista label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);}
@@ -43,7 +49,7 @@ textarea{width:100%;min-height:140px;resize:vertical;}
 <header class="nav"><a href="index.html">← Faragacci Investimentos</a></header>
 <div class="container">
   <h1>Disparo no WhatsApp</h1>
-  <p class="sub">Escreva a mensagem, anexe uma imagem se quiser, escolha os clientes e confirme uma única vez. O envio é feito pelo seu WhatsApp Web, uma conversa por vez.</p>
+  <p class="sub">Escreva a mensagem, anexe um vídeo ou uma imagem se quiser, escolha os clientes e confirme uma única vez. O envio é feito pelo seu WhatsApp Web, uma conversa por vez.</p>
 
   <div class="card" id="aviso-login" hidden>Entre na sua conta na <a href="index.html">página inicial</a> e abra esta tela novamente.</div>
 
@@ -72,10 +78,23 @@ textarea{width:100%;min-height:140px;resize:vertical;}
       <textarea id="texto" placeholder="Olá <<nome>>, tudo bem?"></textarea>
       <p class="sub" style="margin:6px 0 0;">Use &lt;&lt;nome&gt;&gt; para inserir o primeiro nome de cada cliente.</p>
       <div class="linha">
-        <input type="file" id="imagem" accept="image/jpeg,image/png">
+        <label>Imagem <input type="file" id="imagem" accept="image/jpeg,image/png"></label>
         <button type="button" class="btn claro" id="tirar-imagem" hidden>Remover imagem</button>
       </div>
       <img id="previa-imagem" alt="Imagem anexada" hidden>
+      <div class="linha">
+        <label>Vídeo <input type="file" id="video" accept="video/mp4,video/quicktime,.mp4,.mov"></label>
+      </div>
+      <p class="sub" style="margin:6px 0 0;">Vídeo em MP4 ou MOV, recomendado até 15 MB e cerca de 2 minutos. O texto acima vira a legenda do vídeo, com o nome de cada cliente.</p>
+      <div id="cartao-video" hidden>
+        <video id="previa-video" controls preload="metadata"></video>
+        <div id="video-meta">
+          <div id="video-nome"></div>
+          <div id="video-specs"></div>
+          <button type="button" class="btn claro" id="tirar-video">Remover vídeo</button>
+          <div id="video-aviso" hidden></div>
+        </div>
+      </div>
       <div id="previa" hidden></div>
       <div id="lista-individuais"></div>
     </div>
@@ -238,10 +257,10 @@ textarea{width:100%;min-height:140px;resize:vertical;}
   }
   window.crToastJanela = crToastJanela;
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
-var clientes = [], marcados = {}, imagem = null, enviando = false, pararPedido = false;
+var clientes = [], marcados = {}, imagem = null, video = null, videoUrl = null, enviando = false, pararPedido = false;
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
-var VERSAO_EXTENSAO = '1.0.4';
+var VERSAO_EXTENSAO = '1.0.5';
 AnexosClientes.iniciar({ lista: $('lista-individuais'), clientes: function () { return clientes; }, contaENome: contaENome,
   aoMudar: function (ids) { [].concat(ids).forEach(function (id) { if (id) marcados[id] = true; }); desenharLista(); } });
 ResumoLote.ligar({
@@ -298,12 +317,15 @@ function exibidos() {
   });
 }
 function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
-// arquivos que cada cliente recebe: a imagem comum, se houver, e os dele
+// arquivos que cada cliente recebe: o vídeo comum primeiro, com o texto como
+// legenda, depois a imagem comum e os arquivos individuais dele
 function arquivosDe(c) {
-  var comuns = imagem ? [{ nome: imagem.indexOf('data:image/png') === 0 ? 'imagem.png' : 'imagem.jpg', dados: imagem }] : [];
+  var comuns = [];
+  if (video) comuns.push({ nome: video.nome, dados: video.dados });
+  if (imagem) comuns.push({ nome: imagem.indexOf('data:image/png') === 0 ? 'imagem.png' : 'imagem.jpg', dados: imagem });
   return comuns.concat((c ? AnexosClientes.de(c.id) : []).map(function (a) { return { nome: a.nome, dados: a.dados }; }));
 }
-function temConteudo() { return !!($('texto').value.trim() || imagem || AnexosClientes.ativo()); }
+function temConteudo() { return !!($('texto').value.trim() || imagem || video || AnexosClientes.ativo()); }
 
 function desenharLista() {
   var lista = $('lista');
@@ -343,7 +365,7 @@ function lerEnvios() {
   } catch (e) { return {}; }
 }
 function assinatura(c) {
-  var s = $('texto').value.trim() + '|' + (imagem ? imagem.length + imagem.slice(-80) : '') +
+  var s = $('texto').value.trim() + '|' + (video ? video.nome + '|' + video.tamanho + '|' : '') + (imagem ? imagem.length + imagem.slice(-80) : '') +
     AnexosClientes.de(c.id).map(function (a) { return '|' + a.nome + a.tamanho + a.dados.slice(-60); }).join(''), h = 0;
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return 'm' + h;
@@ -353,7 +375,7 @@ function registrar(texto, classe) { $('registro').insertBefore(criar('div', text
 function travar(sim) {
   enviando = sim;
   AnexosClientes.travar(sim);
-  ['texto', 'imagem', 'tirar-imagem', 'testar', 'disparar', 'marcar', 'desmarcar', 'intervalo'].forEach(function (id) { $(id).disabled = sim; });
+  ['texto', 'imagem', 'tirar-imagem', 'video', 'tirar-video', 'testar', 'disparar', 'marcar', 'desmarcar', 'intervalo'].forEach(function (id) { $(id).disabled = sim; });
   $('parar').hidden = !sim;
   desenharLista();
 }
@@ -380,8 +402,8 @@ async function disparar() {
   });
   var ignorados = selecionados().length - fila.length;
   if (!fila.length) { crToast('info', ignorados ? 'Todos os selecionados já receberam esta mensagem.' : 'Selecione ao menos um cliente.'); return; }
-  var minutos = Math.ceil(fila.length * (Number($('intervalo').value) + 20) / 60);
-  var pergunta = 'Enviar para ' + fila.length + ' cliente(s)' + (imagem ? ', com imagem' : '') + '?' +
+  var minutos = Math.ceil(fila.length * (Number($('intervalo').value) + (video ? 45 : 20)) / 60);
+  var pergunta = 'Enviar para ' + fila.length + ' cliente(s)' + (video ? ', com vídeo' : (imagem ? ', com imagem' : '')) + '?' +
     '\nDuração estimada: ' + minutos + ' minuto(s).' +
     (ignorados ? '\n' + ignorados + ' selecionado(s) serão ignorados (número repetido ou mensagem já recebida).' : '') +
     (AnexosClientes.ativo() ? '\n\nArquivos:\n' + fila.slice(0, 15).map(function (c) { return contaENome(c).nome + ' ← ' + AnexosClientes.de(c.id).map(function (a) { return a.nome; }).join(', '); }).join('\n') + (fila.length > 15 ? '\n(confira os demais na lista da tela)' : '') : '') +
@@ -421,6 +443,54 @@ $('imagem').onchange = function () {
   leitor.readAsDataURL(arquivo);
 };
 $('tirar-imagem').onclick = function () { imagem = null; $('imagem').value = ''; $('previa-imagem').hidden = true; this.hidden = true; };
+function formatarDuracao(segundos) {
+  if (!isFinite(segundos)) return '';
+  var m = Math.floor(segundos / 60), s = Math.round(segundos % 60);
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+$('video').onchange = function () {
+  var arquivo = this.files[0];
+  if (!arquivo) return;
+  var tipo = arquivo.type || (/\.mov$/i.test(arquivo.name) ? 'video/quicktime' : 'video/mp4');
+  if (tipo !== 'video/mp4' && tipo !== 'video/quicktime') {
+    crToast('info', 'Use um vídeo em MP4 ou MOV.');
+    this.value = ''; return;
+  }
+  if (arquivo.size > 20 * 1024 * 1024) {
+    crToast('info', 'Vídeo acima de 20 MB.', 'Comprima ou encurte o vídeo e tente de novo. O recomendado é até 15 MB.');
+    this.value = ''; return;
+  }
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(arquivo);
+  var previa = $('previa-video');
+  previa.src = videoUrl;
+  $('video-nome').textContent = arquivo.name;
+  $('cartao-video').hidden = false;
+  var leitor = new FileReader();
+  leitor.onload = function () {
+    video = { nome: arquivo.name, dados: leitor.result, tamanho: arquivo.size };
+    // com vídeo, o intervalo padrão sugerido sobe para 60 segundos
+    if (Number($('intervalo').value) < 60) $('intervalo').value = '60';
+  };
+  leitor.readAsDataURL(arquivo);
+  previa.onloadedmetadata = function () {
+    var mb = (arquivo.size / 1024 / 1024).toFixed(1).replace('.', ',');
+    var formato = tipo === 'video/quicktime' ? 'MOV' : 'MP4';
+    $('video-specs').textContent = formatarDuracao(previa.duration) + ' · ' + mb + ' MB · ' + formato +
+      (previa.videoWidth ? ' · ' + previa.videoWidth + 'x' + previa.videoHeight : '');
+    var avisos = [];
+    if (arquivo.size > 15 * 1024 * 1024) avisos.push('acima dos 15 MB recomendados');
+    if (previa.duration > 120) avisos.push('acima dos 2 minutos recomendados');
+    $('video-aviso').hidden = !avisos.length;
+    if (avisos.length) $('video-aviso').textContent = 'Atenção: este vídeo está ' + avisos.join(' e ') +
+      '. Ele ainda pode ser enviado, mas o lote fica mais lento e o risco de bloqueio aumenta. Se puder, comprima ou encurte.';
+  };
+};
+$('tirar-video').onclick = function () {
+  video = null; $('video').value = ''; $('cartao-video').hidden = true;
+  $('previa-video').removeAttribute('src'); $('previa-video').load();
+  if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+};
 $('marcar').onclick = function () { exibidos().forEach(function (c) { if (telefone(c.celular)) marcados[c.id] = true; }); desenharLista(); desenharPrevia(); };
 $('desmarcar').onclick = function () { marcados = {}; desenharLista(); desenharPrevia(); };
 $('testar').onclick = testar;

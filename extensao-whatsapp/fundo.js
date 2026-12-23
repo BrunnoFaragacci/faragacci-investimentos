@@ -14,8 +14,8 @@ function pedidoValido(p) {
   if (typeof p.texto !== 'string' || p.texto.length > 10000) return false;
   if (!Array.isArray(p.arquivos) || p.arquivos.length > 10) return false;
   return p.arquivos.every((a) => a && typeof a.nome === 'string' && a.nome.length <= 200 &&
-    !/[\\/]/.test(a.nome) && typeof a.dados === 'string' && a.dados.length <= 20000000 &&
-    /^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/.test(a.dados));
+    !/[\\/]/.test(a.nome) && typeof a.dados === 'string' && a.dados.length <= 27000000 &&
+    /^data:(image\/(png|jpeg|webp)|application\/pdf|video\/(mp4|quicktime));base64,/.test(a.dados));
 }
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -70,6 +70,12 @@ async function enviarNaPagina(arquivos, texto) {
   }
   const caixa = () => document.querySelector('#main footer div[contenteditable="true"]');
   const invalido = () => Array.from(document.querySelectorAll('div[role="dialog"]')).some((d) => /inv[aá]lid/i.test(d.textContent));
+  // diálogo de erro ao anexar (formato não suportado, arquivo grande demais)
+  const erroAnexo = () => {
+    const d = Array.from(document.querySelectorAll('div[role="dialog"]'))
+      .find((e) => /n[aã]o suportad|unsupported|muito grande|too large|formato|format/i.test(e.textContent));
+    return d ? 'O WhatsApp recusou o arquivo: formato não suportado ou arquivo grande demais. Confira o vídeo e tente de novo.' : null;
+  };
   // os ícones do WhatsApp aparecem ora como data-icon, ora como título do desenho
   const icones = (e) => Array.from(e.querySelectorAll('svg title, [data-icon]')).map((i) => i.getAttribute('data-icon') || i.textContent);
   function botaoEnviar() {
@@ -93,7 +99,7 @@ async function enviarNaPagina(arquivos, texto) {
   const pendente = () => Array.from(document.querySelectorAll('#main [data-icon], #main svg title'))
     .some((i) => (i.getAttribute('data-icon') || i.textContent) === 'msg-time');
 
-  // um envio para cada arquivo (imagem ou PDF), com o texto como legenda do primeiro; sem arquivo, só o texto
+  // um envio para cada arquivo (vídeo, imagem ou PDF), com o texto como legenda do primeiro; sem arquivo, só o texto
   const total = Math.max(arquivos.length, 1);
   for (let n = 0; n < total; n++) {
     const arquivo = arquivos[n] || null;
@@ -110,10 +116,12 @@ async function enviarNaPagina(arquivos, texto) {
       // o campo de legenda só existe quando a tela do arquivo abre
       const campoLegenda = () => Array.from(document.querySelectorAll('div[contenteditable="true"]'))
         .find((e) => !e.closest('footer') && !e.closest('#side') && e.getClientRects().length);
+      const ehVideo = tipo.indexOf('video/') === 0;
       colar(caixa(), dados);
-      legenda = await esperar(campoLegenda, 12);
-      if (!legenda && caixa()) { colar(caixa(), dados); legenda = await esperar(campoLegenda, 25); }
-      if (!legenda) return falhar('O arquivo não foi anexado.');
+      legenda = await esperar(() => campoLegenda() || (erroAnexo() ? 'erro' : null), ehVideo ? 60 : 12);
+      if (legenda === 'erro') return falhar(erroAnexo());
+      if (!legenda && !ehVideo && caixa()) { colar(caixa(), dados); legenda = await esperar(campoLegenda, 25); }
+      if (!legenda) return falhar(ehVideo ? 'O vídeo não foi anexado. Confira o formato (MP4 ou MOV) e o tamanho.' : 'O arquivo não foi anexado.');
       await dormir(1500);
       if (!n && texto && !legenda.textContent.trim()) {
         const t = new DataTransfer();
@@ -124,18 +132,18 @@ async function enviarNaPagina(arquivos, texto) {
       }
     }
 
-    const botao = await esperar(botaoEnviar, 20);
+    const botao = await esperar(botaoEnviar, arquivo && arquivo.dados.indexOf('data:video/') === 0 ? 60 : 20);
     if (!botao) return falhar('O botão de enviar não foi encontrado.');
     botao.click();
 
     const saiu = await esperar(() => {
       if (arquivo) return !legenda.isConnected || !legenda.getClientRects().length;
       return caixa() && !caixa().textContent.trim();
-    }, 30);
+    }, arquivo && arquivo.dados.indexOf('data:video/') === 0 ? 60 : 30);
     if (!saiu) return falhar('Envio não confirmado: confira a conversa.', true);
     // aguarda o relógio de "enviando" sumir antes de seguir
     await dormir(arquivo ? 6000 : 2000);
-    if (!(await esperar(() => !pendente(), 60))) return falhar('A mensagem ficou pendente: confira a conexão.', true);
+    if (!(await esperar(() => !pendente(), arquivo && arquivo.dados.indexOf('data:video/') === 0 ? 180 : 60))) return falhar('A mensagem ficou pendente: confira a conexão.', true);
   }
   return { ok: true };
 }
