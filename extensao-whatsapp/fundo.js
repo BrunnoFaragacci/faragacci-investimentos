@@ -48,7 +48,7 @@ function pedidoValido(p) {
   if (!Array.isArray(p.arquivos) || p.arquivos.length > 10) return false;
   return p.arquivos.every(arquivoValido);
 }
-const CAPACIDADES = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'legenda', 'sequencia', 'verificar'];
+const CAPACIDADES = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'legenda', 'sequencia', 'verificar', 'envio-robusto'];
 let enviandoAgora = false;
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -159,14 +159,68 @@ async function enviarNaPagina(mensagens, pausa) {
       .find((e) => /n[aã]o suportad|unsupported|muito grande|too large|formato|format/i.test(e.textContent));
     return d ? 'O WhatsApp recusou o arquivo: formato não suportado ou arquivo grande demais. Confira o vídeo e tente de novo.' : null;
   };
-  // os ícones do WhatsApp aparecem ora como data-icon, ora como título do desenho
-  const icones = (e) => Array.from(e.querySelectorAll('svg title, [data-icon]')).map((i) => i.getAttribute('data-icon') || i.textContent);
-  function botaoEnviar() {
-    const visiveis = Array.from(document.querySelectorAll('button, [role="button"]')).filter((e) => !e.closest('#side') && e.getClientRects().length);
-    // na tela de imagem o rótulo é "Enviar 1 item selecionado"
-    const achados = visiveis.filter((e) => /^(enviar|send)( \d+ .*)?$/i.test((e.getAttribute('aria-label') || '').trim()) ||
-      icones(e).some((n) => /^(wds-)?(ic-)?send(-filled)?$/.test(n)));
-    return achados.find((e) => !e.closest('footer')) || achados[0] || null;
+  // os ícones do WhatsApp aparecem ora como data-icon, ora como título do desenho,
+  // ora no próprio botão, ora num elemento filho. O rótulo varia: "Enviar",
+  // "Enviar mensagem", "Enviar 1 item selecionado", "Send", "Send message".
+  const icones = (e) => [e].concat(Array.from(e.querySelectorAll('svg title, [data-icon]')))
+    .map((i) => i.getAttribute && (i.getAttribute('data-icon') || i.textContent))
+    .filter(Boolean).map((n) => String(n).trim().toLowerCase());
+  const rotulos = (e) => [e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('data-testid')]
+    .filter(Boolean).map((n) => String(n).trim().toLowerCase());
+  const ehIconeEnviar = (n) => /(^|[-_])send($|[-_])/.test(n);
+  const ehRotuloEnviar = (n) => /^(enviar|send)(\s+(mensagem|message|item|itens|arquivo|file|m[ií]dia|media|\d+.*))?$/.test(n) ||
+    /(^|[-_])send($|[-_])/.test(n);
+  const clicavel = (e) => e.closest('button, [role="button"]') || e;
+  const utilizavel = (e) => e && e.isConnected && !e.closest('#side') && e.getClientRects().length &&
+    !e.disabled && e.getAttribute('aria-disabled') !== 'true';
+  function botaoEnviar(arquivo) {
+    const candidatos = Array.from(document.querySelectorAll(
+      'button, [role="button"], [data-testid*="send" i], [data-icon*="send" i]'))
+      .map(clicavel).filter(utilizavel);
+    const unicos = candidatos.filter((e, i) => candidatos.indexOf(e) === i);
+    const achados = unicos.filter((e) => rotulos(e).some(ehRotuloEnviar) || icones(e).some(ehIconeEnviar));
+    if (achados.length) {
+      // texto: o botão fica no rodapé da conversa. Mídia: fica na tela de legenda, fora do rodapé.
+      return arquivo
+        ? (achados.find((e) => !e.closest('footer')) || achados[0])
+        : (achados.find((e) => e.closest('footer')) || achados[0]);
+    }
+    // reserva estrutural, só para texto: botão visível à direita da caixa,
+    // na mesma faixa do rodapé, que não seja emoji, anexo ou microfone
+    if (!arquivo && caixa()) {
+      const r = caixa().getBoundingClientRect();
+      const vizinhos = unicos.filter((e) => {
+        if (!e.closest('footer')) return false;
+        const b = e.getBoundingClientRect();
+        const texto = rotulos(e).join(' ') + ' ' + icones(e).join(' ');
+        return b.left >= r.right - 4 && b.top < r.bottom && b.bottom > r.top &&
+          !/emoji|anex|attach|mic|áudio|audio|voz|voice|sticker|figurinha|gif/.test(texto);
+      });
+      if (vizinhos.length === 1) return vizinhos[0];
+      if (vizinhos.length > 1) return vizinhos[vizinhos.length - 1];
+    }
+    return null;
+  }
+  // reserva segura: Enter na caixa envia no WhatsApp Web e preserva as
+  // quebras de linha já escritas. Só é usado se o botão não aparecer ou
+  // o clique não confirmar, e nunca com a caixa vazia.
+  function tentarEnter(alvo) {
+    if (!alvo || !alvo.isConnected || !alvo.textContent.trim()) return false;
+    alvo.focus();
+    try {
+      const selecao = window.getSelection();
+      const faixaSel = document.createRange();
+      faixaSel.selectNodeContents(alvo);
+      faixaSel.collapse(false);
+      selecao.removeAllRanges();
+      selecao.addRange(faixaSel);
+    } catch (e) { /* sem seleção, o foco já basta */ }
+    ['keydown', 'keypress', 'keyup'].forEach((tipo) => {
+      alvo.dispatchEvent(new KeyboardEvent(tipo, {
+        key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true
+      }));
+    });
+    return true;
   }
   function colar(alvo, dados) {
     alvo.focus();
@@ -230,15 +284,35 @@ async function enviarNaPagina(mensagens, pausa) {
     }
 
     const ehVideo = arquivo && arquivo.dados.indexOf('data:video/') === 0;
-    const botao = await esperar(botaoEnviar, ehVideo ? 60 : 20);
-    if (!botao) return falhar('O botão de enviar não foi encontrado.', false, 'botao-nao-encontrado');
-    botao.click();
-
-    const saiu = await esperar(() => {
+    const alvo = arquivo ? legenda : caixa();
+    const etapa = arquivo ? 'midia' : 'texto';
+    const confirmarSaiu = (segundos) => esperar(() => {
       if (arquivo) return !legenda.isConnected || !legenda.getClientRects().length;
       return caixa() && !caixa().textContent.trim();
-    }, ehVideo ? 60 : 30);
-    if (!saiu) return falhar('Envio não confirmado: confira a conversa.', true, 'envio-nao-confirmado');
+    }, segundos);
+    // o botão de enviar só troca o microfone depois que o WhatsApp registra
+    // o texto ou abre a tela de legenda: foca, espera e procura de novo
+    if (alvo) alvo.focus();
+    let botao = await esperar(() => botaoEnviar(arquivo), ehVideo ? 60 : 12);
+    if (!botao && alvo) {
+      alvo.focus();
+      alvo.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      botao = await esperar(() => botaoEnviar(arquivo), ehVideo ? 30 : 12);
+    }
+    let saiu = null;
+    if (botao) {
+      botao.click();
+      saiu = await confirmarSaiu(ehVideo ? 60 : 15);
+    }
+    if (!saiu && tentarEnter(arquivo ? legenda : caixa())) {
+      saiu = await confirmarSaiu(ehVideo ? 60 : 15);
+    }
+    if (!saiu && !botao) {
+      return falhar('O botão de enviar não foi encontrado na etapa de ' + (arquivo ? 'mídia' : 'texto') +
+        '. A mensagem ficou escrita na conversa: confira o WhatsApp Web e tente de novo.',
+        true, 'botao-nao-encontrado-' + etapa);
+    }
+    if (!saiu) return falhar('Envio não confirmado na etapa de ' + (arquivo ? 'mídia' : 'texto') + ': confira a conversa.', true, 'envio-nao-confirmado-' + etapa);
     // aguarda o relógio de "enviando" sumir antes de seguir
     await dormir(arquivo ? 6000 : 2000);
     if (!(await esperar(() => !pendente(), ehVideo ? 180 : 60))) return falhar('A mensagem ficou pendente: confira a conexão.', true, 'mensagem-pendente');
