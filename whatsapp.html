@@ -37,6 +37,11 @@ textarea{width:100%;min-height:140px;resize:vertical;}
 .bloco textarea{min-height:84px;}
 label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
 .bloco input[type=text]{width:100%;}
+.legenda-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+.contador-legenda{font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.contador-legenda.perto{color:#B45309;font-weight:700;}
+.bloco textarea.legenda{min-height:196px;line-height:1.55;font-size:14px;border-color:#D4D4D4;border-radius:12px;padding:14px 16px;}
+.bloco textarea.legenda:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,17,17,.12);}
 .pausa-ind{display:flex;align-items:center;gap:10px;margin:14px 0 0 14px;color:var(--ink-soft);font-size:12.5px;}
 .pausa-ind:before{content:"";width:2px;height:22px;background:var(--line);border-radius:2px;}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px;}
@@ -921,17 +926,35 @@ function desenharBlocos() {
         cartao.appendChild(meta);
         bloco.appendChild(cartao);
       }
+      var cabLegenda = criar('div', undefined, 'legenda-cab');
       var rotLegenda = criar('label', 'Legenda da mídia (opcional)', 'rot');
-      bloco.appendChild(rotLegenda);
-      var legenda = criar('input');
-      legenda.type = 'text';
+      rotLegenda.htmlFor = 'legenda-' + b.id;
+      cabLegenda.appendChild(rotLegenda);
+      var contadorLegenda = criar('span', undefined, 'contador-legenda');
+      cabLegenda.appendChild(contadorLegenda);
+      bloco.appendChild(cabLegenda);
+      var legenda = criar('textarea', undefined, 'legenda');
+      legenda.id = 'legenda-' + b.id;
+      legenda.rows = 9;
       legenda.maxLength = 1024;
-      legenda.placeholder = 'Resumo do mês, <<nome>>';
+      legenda.placeholder = 'Olá, <<nome>>! Escreva a legenda aqui.';
       legenda.value = b.legenda;
       legenda.disabled = enviando;
-      legenda.oninput = function () { b.legenda = legenda.value; aoMudarBlocos(); };
+      var atualizarContador = function () {
+        contadorLegenda.textContent = legenda.value.length + ' / 1024 caracteres';
+        contadorLegenda.className = 'contador-legenda' + (legenda.value.length >= 950 ? ' perto' : '');
+      };
+      atualizarContador();
+      legenda.oninput = function () { b.legenda = legenda.value; atualizarContador(); aoMudarBlocos(); };
       bloco.appendChild(legenda);
-      bloco.appendChild(criar('p', 'Se deixar vazio, a mídia vai sem legenda.', 'sub'));
+      var dicaLegenda = criar('p', undefined, 'sub');
+      dicaLegenda.appendChild(criar('b', 'Dica: '));
+      dicaLegenda.appendChild(document.createTextNode('aperte '));
+      dicaLegenda.appendChild(criar('b', 'Enter'));
+      dicaLegenda.appendChild(document.createTextNode(' para quebrar a linha e deixe '));
+      dicaLegenda.appendChild(criar('b', 'uma linha em branco'));
+      dicaLegenda.appendChild(document.createTextNode(' para separar os parágrafos, do mesmo jeito que nos blocos de texto. Se deixar vazio, a mídia vai sem legenda.'));
+      bloco.appendChild(dicaLegenda);
     }
     caixa.appendChild(bloco);
   });
