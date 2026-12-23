@@ -59,7 +59,7 @@ input[type=email]{font-family:inherit;font-size:13.5px;}
       <div class="linha" style="margin:0 0 12px;"><button type="button" class="btn claro" id="modelo-diagnostico">Usar modelo: diagnóstico de carteira</button></div>
       <input type="text" id="assunto" placeholder="Assunto">
       <textarea id="texto" placeholder="Olá <<nome>>, tudo bem?"></textarea>
-      <p class="sub" style="margin:6px 0 0;">Use &lt;&lt;nome&gt;&gt; para o primeiro nome do cliente. A sua assinatura não é incluída: insira-a no Outlook, antes de enviar.</p>
+      <p class="sub" style="margin:6px 0 0;">Use &lt;&lt;nome&gt;&gt; para o primeiro nome e &lt;&lt;apelido&gt;&gt; para o apelido cadastrado, que usa o primeiro nome se estiver vazio. A sua assinatura não é incluída: insira-a no Outlook, antes de enviar.</p>
       <div class="linha"><input type="file" id="arquivos" multiple></div>
       <div id="anexos"></div>
       <div id="lista-individuais"></div>
@@ -235,12 +235,17 @@ function primeiroNome(c) {
   var n = (contaENome(c).nome.split(' ')[0] || '').toLowerCase();
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
+function apelidoCliente(c) {
+  var a = String((c && c.apelido) || '').trim();
+  if (!a) return primeiroNome(c);
+  return a.charAt(0).toUpperCase() + a.slice(1);
+}
 function temEmail(c) { return /^[^ @<>,;"]+@[^ @<>,;"]+[.][^ @<>,;"]+$/.test(c.email || ''); }
 function exibidos() {
   var termo = $('busca').value.trim().toLowerCase();
   var curvas = Array.prototype.filter.call(document.querySelectorAll('#curvas input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
   return clientes.filter(function (c) {
-    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || String(c.nome).toLowerCase().indexOf(termo) > -1);
+    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || (String(c.nome) + ' ' + String(c.apelido || '')).toLowerCase().indexOf(termo) > -1);
   });
 }
 function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && temEmail(c) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
@@ -322,9 +327,9 @@ async function gerar() {
   var cco = document.querySelector('input[name=modo]:checked').value === 'cco';
   if (!assunto || !texto) { crToast('info', 'Preencha o assunto e a mensagem.'); return; }
   if (!lista.length) { crToast('info', 'Selecione ao menos um cliente com e-mail.'); return; }
-  if (cco && (assunto + texto).indexOf('<<nome>>') > -1) { crToast('info', 'Retire <<nome>> para usar um único rascunho em cópia oculta.'); return; }
+  if (cco && ((assunto + texto).indexOf('<<nome>>') > -1 || (assunto + texto).indexOf('<<apelido>>') > -1)) { crToast('info', 'Retire <<nome>> e <<apelido>> para usar um único rascunho em cópia oculta.'); return; }
   if (cco && AnexosClientes.ativo()) { crToast('info', 'Com arquivos individuais, use um rascunho para cada cliente.'); return; }
-  var personalizar = function (t, c) { return t.split('<<nome>>').join(primeiroNome(c)); };
+  var personalizar = function (t, c) { return t.split('<<apelido>>').join(apelidoCliente(c)).split('<<nome>>').join(primeiroNome(c)); };
   if (cco) {
     var enderecos = lista.map(function (c) { return c.email; }).filter(function (e, i, v) { return v.indexOf(e) === i; });
     baixar(new Blob([montarEml({ cco: enderecos }, assunto, texto, anexos)], { type: 'message/rfc822' }), nomeArquivo(assunto) + '.eml');
@@ -377,7 +382,7 @@ $('gerar').onclick = gerar;
 (async function () {
   var sessao = (await sb.auth.getSession()).data.session;
   if (!sessao) { $('aviso-login').hidden = false; return; }
-  var res = await sb.from('clientes').select('id,nome,email,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
+  var res = await sb.from('clientes').select('id,nome,apelido,email,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
   if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
   clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });
   ['A', 'B', 'C', 'D', ''].forEach(function (curva) {

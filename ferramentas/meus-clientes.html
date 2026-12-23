@@ -58,6 +58,10 @@ tbody tr:hover td{background:var(--bg-soft);}
 .sel-acesso.on{background:var(--ink);color:#fff;}
 .sel-acesso.fraco{border-color:var(--line);color:var(--ink-soft);font-weight:600;}
 .email-cel{color:var(--ink-soft);font-size:13px;word-break:break-all;}
+.apelido-lista{color:var(--ink-soft);font-size:12.5px;font-weight:400;}
+.selo-pais{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#E7F6EC;color:#14532d;border:1px solid #A9DDB8;white-space:nowrap;}
+.selo-pais.br{background:#EEF2F7;color:#334155;border-color:#CBD5E1;}
+.dica-campo{font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.55;}
 .vazio{padding:32px;text-align:center;color:var(--ink-soft);font-size:13px;}
 .lixeira-lista{background:#fff;overflow:hidden;}
 .lixeira-item{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
@@ -102,10 +106,12 @@ tbody tr:hover td{background:var(--bg-soft);}
     <h2 id="titulo-janela">Novo cliente</h2>
     <div class="form-row">
       <input type="text" id="cliente-novo-nome" placeholder="Nome do cliente" autocomplete="off">
-      <input type="tel" id="cliente-novo-celular" placeholder="Celular (opcional)" autocomplete="off" maxlength="16">
+      <input type="text" id="cliente-novo-apelido" placeholder="Apelido (opcional)" autocomplete="off" maxlength="60">
+      <input type="tel" id="cliente-novo-celular" placeholder="Celular (opcional)" autocomplete="off" maxlength="20" inputmode="tel">
       <input type="email" id="cliente-novo-email" placeholder="E-mail (opcional)" autocomplete="off">
       <select id="cliente-novo-curva" title="Curva de relacionamento"><option value="">Curva de relacionamento</option><option value="A">Curva A</option><option value="B">Curva B</option><option value="C">Curva C</option><option value="D">Curva D</option></select>
     </div>
+    <p class="dica-campo">Celular brasileiro: só DDD e número, ex.: (11) 91234-5678. Outro país: comece com + e o código do país, ex.: +81 70-1234-5678. O marcador &lt;&lt;apelido&gt;&gt; usa o apelido nas mensagens e, se estiver vazio, usa o primeiro nome.</p>
     <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;">
       <div class="form-row">
         <label class="rotulo" style="flex:1 1 100%;">Estado civil e regime de bens<select id="cliente-novo-civil"><option value="">Não informado</option><option value="casado">Casado(a) · regime não informado</option><option value="parcial">Casado(a) · comunhão parcial de bens</option><option value="universal">Casado(a) · comunhão universal de bens</option><option value="conv">Casado(a) · separação convencional de bens</option><option value="obrig">Casado(a) · separação obrigatória de bens</option><option value="aquestos">Casado(a) · participação final nos aquestos</option><option value="uniao">União estável</option><option value="solteiro">Solteiro(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option></select></label>
@@ -142,7 +148,7 @@ function sincronizarSessaoDoOpener() {
 
 var clientesCache = [];
 var editandoId = null;
-var CAMPOS = ['cliente-novo-nome', 'cliente-novo-celular', 'cliente-novo-email', 'cliente-novo-curva', 'cliente-novo-nascimento', 'cliente-novo-conjuge', 'cliente-novo-conjuge-nascimento'];
+var CAMPOS = ['cliente-novo-nome', 'cliente-novo-apelido', 'cliente-novo-celular', 'cliente-novo-email', 'cliente-novo-curva', 'cliente-novo-nascimento', 'cliente-novo-conjuge', 'cliente-novo-conjuge-nascimento'];
 
 function adicionarFilho(f) {
   var linha = document.createElement('div');
@@ -163,8 +169,57 @@ function lerFilhos() {
   }).filter(function(f) { return f.nome || f.nascimento; });
 }
 
+// Celular internacional (aprovado em 23/12/2026): brasileiro continua só
+// DDD e número, sem digitar 55. Outro país começa com + e o código do
+// país. O cadastro salva só dígitos com o código do país, por exemplo
+// 5511912345678, e o internacional com + na frente, +817012345678, para
+// não confundir com brasileiro de mesmo tamanho. Cadastro antigo, com máscara brasileira,
+// continua lendo normalmente.
+var CODIGOS_PAIS = [['351','Portugal'],['353','Irlanda'],['358','Finlândia'],['598','Uruguai'],['595','Paraguai'],['593','Equador'],['591','Bolívia'],['971','Emirados Árabes'],['972','Israel'],['852','Hong Kong'],['886','Taiwan'],['54','Argentina'],['55','Brasil'],['56','Chile'],['57','Colômbia'],['51','Peru'],['52','México'],['44','Reino Unido'],['34','Espanha'],['33','França'],['49','Alemanha'],['39','Itália'],['41','Suíça'],['31','Holanda'],['81','Japão'],['86','China'],['82','Coreia do Sul'],['91','Índia'],['61','Austrália'],['64','Nova Zelândia'],['27','África do Sul'],['1','Estados Unidos ou Canadá']];
+function paisDoNumero(digitos) {
+  for (var i = 0; i < CODIGOS_PAIS.length; i++) {
+    if (digitos.indexOf(CODIGOS_PAIS[i][0]) === 0) return { codigo: CODIGOS_PAIS[i][0], nome: CODIGOS_PAIS[i][1] };
+  }
+  return null;
+}
+// devolve só dígitos com código do país, ou '' se inválido ou vazio
+function normalizarCelular(v) {
+  var texto = String(v || '').trim();
+  var d = texto.replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (texto.charAt(0) === '+') {
+    if (d.charAt(0) === '0' || d.length < 9 || d.length > 15) return '';
+    if (d.indexOf('55') === 0 && d.length !== 12 && d.length !== 13) return '';
+    return d;
+  }
+  if (d.length === 10 || d.length === 11) return '55' + d;
+  if ((d.length === 12 || d.length === 13) && d.indexOf('55') === 0) return d;
+  return '';
+}
+function formatarCelular(v) {
+  var d = normalizarCelular(v);
+  if (!d) return String(v || '');
+  if (d.indexOf('55') === 0) {
+    var nac = d.slice(2), corte = nac.length > 10 ? 7 : 6;
+    return '(' + nac.slice(0, 2) + ') ' + nac.slice(2, corte) + '-' + nac.slice(corte);
+  }
+  var pais = paisDoNumero(d);
+  var codigo = pais ? pais.codigo : d.slice(0, Math.max(1, d.length - 10));
+  var resto = d.slice(codigo.length), grupos = [];
+  while (resto.length > 4) { grupos.unshift(resto.slice(-4)); resto = resto.slice(0, -4); }
+  if (resto) grupos.unshift(resto);
+  return '+' + codigo + ' ' + grupos.join(' ');
+}
 function mascaraCelular(v) {
-  var d = String(v || '').replace(/[^0-9]/g, '').slice(0, 11);
+  var texto = String(v || '');
+  if (texto.trim().charAt(0) === '+') {
+    // internacional: mantém o + e o agrupamento que a pessoa digitou,
+    // só remove letras e limita o tamanho
+    return '+' + texto.replace(/[^0-9 \-()]/g, '').slice(0, 19);
+  }
+  var d = texto.replace(/[^0-9]/g, '');
+  if ((d.length === 12 || d.length === 13) && d.indexOf('55') === 0) return formatarCelular(d);
+  d = d.slice(0, 11);
   if (d.length < 3) return d;
   var corte = d.length > 10 ? 7 : 6;
   return '(' + d.slice(0, 2) + ') ' + d.slice(2, corte) + (d.length > corte ? '-' + d.slice(corte) : '');
@@ -176,7 +231,8 @@ function opcoesCurva(atual) {
 function editarCliente(c) {
   editandoId = c ? c.id : null;
   document.getElementById('cliente-novo-nome').value = c ? c.nome : '';
-  document.getElementById('cliente-novo-celular').value = c ? (c.celular || '') : '';
+  document.getElementById('cliente-novo-apelido').value = c ? (c.apelido || '') : '';
+  document.getElementById('cliente-novo-celular').value = c ? formatarCelular(c.celular || '') : '';
   document.getElementById('cliente-novo-email').value = c ? (c.email || '') : '';
   document.getElementById('cliente-novo-curva').value = c ? (c.curva_relacionamento || '') : '';
   document.getElementById('cliente-novo-civil').value = c ? (c.estado_civil || '') : '';
@@ -230,8 +286,15 @@ function renderizarLista() {
   }
   var linhas = clientesCache.map(function(c) {
     return '<tr>' +
-      '<td><button type="button" class="nome-link" data-acao="editar" data-id="' + c.id + '">' + escHtml(c.nome) + '</button></td>' +
-      '<td style="white-space:nowrap;">' + (c.celular ? escHtml(c.celular) : '—') + '</td>' +
+      '<td><button type="button" class="nome-link" data-acao="editar" data-id="' + c.id + '">' + escHtml(c.nome) + '</button>' +
+        (c.apelido ? '<br><span class="apelido-lista">Apelido: ' + escHtml(c.apelido) + '</span>' : '') + '</td>' +
+      '<td style="white-space:nowrap;">' + (function() {
+          var d = normalizarCelular(c.celular);
+          if (!d) return c.celular ? escHtml(c.celular) : 'sem celular';
+          var pais = paisDoNumero(d);
+          var selo = pais ? ' <span class="selo-pais' + (pais.codigo === '55' ? ' br' : '') + '">' + escHtml(pais.nome) + '</span>' : ' <span class="selo-pais">Internacional</span>';
+          return escHtml(formatarCelular(d)) + selo;
+        })() + '</td>' +
       '<td class="email-cel">' + (c.email ? escHtml(c.email) : '—') + '</td>' +
       '<td><select class="curva-sel" data-curva="' + c.id + '" title="Curva de relacionamento">' + opcoesCurva(c.curva_relacionamento) + '</select></td>' +
       '<td>' + rotuloAcesso(c) + '</td>' +
@@ -309,7 +372,7 @@ function renderizarLista() {
 
 function carregarClientes() {
   var cont = document.getElementById('lista-conteudo');
-  sb.from('clientes').select('id,nome,email,celular,curva_relacionamento,estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').is('excluido_em', null).order('nome', { ascending: true }).then(function(r) {
+  sb.from('clientes').select('id,nome,apelido,email,celular,curva_relacionamento,estado_civil,data_nascimento,conjuge_nome,conjuge_nascimento,filhos').is('excluido_em', null).order('nome', { ascending: true }).then(function(r) {
     if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar clientes: ' + r.error.message + '</p>'; return; }
     clientesCache = r.data || [];
     renderizarLista();
@@ -412,15 +475,17 @@ document.getElementById('btn-adicionar').addEventListener('click', function() {
   function falhar(m) { elErro.textContent = m; elErro.hidden = false; }
   elErro.hidden = true;
   var nome = document.getElementById('cliente-novo-nome').value.trim();
-  var celular = mascaraCelular(document.getElementById('cliente-novo-celular').value);
+  var celularTexto = document.getElementById('cliente-novo-celular').value.trim();
+  var celular = normalizarCelular(celularTexto);
+  var apelido = document.getElementById('cliente-novo-apelido').value.trim();
   var email = document.getElementById('cliente-novo-email').value.trim().toLowerCase();
   var curva = document.getElementById('cliente-novo-curva').value;
-  var digitos = celular.replace(/[^0-9]/g, '').length;
   if (!nome) { falhar('Informe o nome do cliente.'); return; }
-  if (digitos && digitos < 10) { falhar('Informe o celular com o DDD ou deixe o campo em branco.'); return; }
+  if (celularTexto && !celular) { falhar('Confira o celular: brasileiro pede DDD e número, sem o 55. Outro país começa com + e o código do país, ex.: +81 70-1234-5678. Ou deixe o campo em branco.'); return; }
   if (email && !emailValido(email)) { falhar('Informe um e-mail válido ou deixe o campo em branco.'); return; }
 
-  var dados = { nome: nome, celular: celular || null, email: email || null, curva_relacionamento: curva || null,
+  var dados = { nome: nome, apelido: apelido || null,
+    celular: celular ? (celular.indexOf('55') === 0 ? celular : '+' + celular) : null, email: email || null, curva_relacionamento: curva || null,
     estado_civil: document.getElementById('cliente-novo-civil').value || null,
     data_nascimento: document.getElementById('cliente-novo-nascimento').value || null,
     conjuge_nome: document.getElementById('cliente-novo-conjuge').value.trim() || null,

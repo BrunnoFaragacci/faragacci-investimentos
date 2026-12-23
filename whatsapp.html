@@ -64,6 +64,8 @@ label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
 .lista label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);}
 .lista label span:nth-child(2){flex:1;}
 .lista small{color:var(--ink-soft);}
+.selo-pais{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#E7F6EC;color:#14532d;border:1px solid #A9DDB8;white-space:nowrap;}
+.selo-pais.br{background:#EEF2F7;color:#334155;border-color:#CBD5E1;}
 .sem{opacity:.45;}
 .curvas label{display:inline-flex;gap:6px;align-items:center;margin-right:14px;}
 #registro div{padding:4px 0;border-bottom:1px solid var(--line);}
@@ -181,7 +183,7 @@ label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
     <div><span class="selo-ext verde" id="selo-estavel" hidden>Extensão estável, tudo certo, nada para atualizar</span></div>
     <div class="card">
       <h2>1. Sequência de mensagens<span class="salvo-badge" id="rascunho-badge" hidden>Rascunho salvo neste navegador</span></h2>
-      <p class="sub" style="margin:0;">Use &lt;&lt;nome&gt;&gt; em qualquer texto ou legenda para inserir o primeiro nome de cada cliente.</p>
+      <p class="sub" style="margin:0;">Use &lt;&lt;nome&gt;&gt; para o primeiro nome e &lt;&lt;apelido&gt;&gt; para o apelido cadastrado, em qualquer texto ou legenda. Sem apelido, o marcador usa o primeiro nome.</p>
       <div id="blocos"></div>
       <div class="add">
         <button type="button" class="btn claro add-bloco" id="add-texto">+ Adicionar texto</button>
@@ -213,7 +215,7 @@ label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
     <div class="card">
       <h2>3. Teste e envio</h2>
       <div class="linha" style="margin-top:0;">
-        <input type="tel" id="teste-numero" placeholder="Seu celular com DDD">
+        <input type="tel" id="teste-numero" placeholder="Seu celular com DDD, ou +código do país">
         <button type="button" class="btn claro" id="testar">Enviar teste da sequência</button>
       </div>
       <div class="linha">
@@ -368,7 +370,7 @@ function novoBloco(tipo) {
 var blocos = [novoBloco('texto'), novoBloco('midia'), novoBloco('texto')];
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
-var VERSAO_EXTENSAO = '2.0.1';
+var VERSAO_EXTENSAO = '2.0.2';
 var CHAVE_RASCUNHO = 'fi_whatsapp_rascunho';
 var restaurandoRascunho = false, timerRascunho = null;
 // Extensão estável: a tela negocia capacidades, nunca bloqueia por versão.
@@ -376,7 +378,7 @@ var restaurandoRascunho = false, timerRascunho = null;
 var extInfo = null;
 var ROTULOS_CAPACIDADE = { texto: 'Texto', imagem: 'Imagem', pdf: 'PDF', video: 'Vídeo', audio: 'Áudio',
   gif: 'GIF', planilha: 'Planilha', documento: 'Documento', legenda: 'Legenda',
-  sequencia: 'Sequência de mensagens', verificar: 'Diagnóstico' };
+  sequencia: 'Sequência de mensagens', verificar: 'Diagnóstico', internacional: 'Número internacional' };
 function rascunhoTemConteudo(dados) {
   return !!(dados && dados.blocos && dados.blocos.some(function (b) {
     return (b.texto && b.texto.trim()) || (b.legenda && b.legenda.trim()) || b.tinhaMidia;
@@ -509,12 +511,58 @@ function primeiroNome(c) {
   var n = (contaENome(c).nome.split(' ')[0] || '').toLowerCase();
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
-function telefone(v) {
-  var d = String(v || '').replace(/\D/g, '');
-  if (d.length === 10 || d.length === 11) d = '55' + d;
-  return /^55\d{10,11}$/.test(d) ? d : '';
+// Celular internacional (aprovado em 23/12/2026): o cadastro salva só
+// dígitos com código do país. Brasileiro antigo, com máscara ou só DDD e
+// número, continua lendo. Outro país chega com o código na frente e o
+// disparo não acrescenta 55.
+var CODIGOS_PAIS = [['351','Portugal'],['353','Irlanda'],['358','Finlândia'],['598','Uruguai'],['595','Paraguai'],['593','Equador'],['591','Bolívia'],['971','Emirados Árabes'],['972','Israel'],['852','Hong Kong'],['886','Taiwan'],['54','Argentina'],['55','Brasil'],['56','Chile'],['57','Colômbia'],['51','Peru'],['52','México'],['44','Reino Unido'],['34','Espanha'],['33','França'],['49','Alemanha'],['39','Itália'],['41','Suíça'],['31','Holanda'],['81','Japão'],['86','China'],['82','Coreia do Sul'],['91','Índia'],['61','Austrália'],['64','Nova Zelândia'],['27','África do Sul'],['1','Estados Unidos ou Canadá']];
+function paisDoNumero(digitos) {
+  for (var i = 0; i < CODIGOS_PAIS.length; i++) {
+    if (digitos.indexOf(CODIGOS_PAIS[i][0]) === 0) return { codigo: CODIGOS_PAIS[i][0], nome: CODIGOS_PAIS[i][1] };
+  }
+  return null;
 }
-function personalizar(texto, c) { return String(texto || '').split('<<nome>>').join(primeiroNome(c)).trim(); }
+function telefone(v) {
+  var texto = String(v || '').trim();
+  var d = texto.replace(/\D/g, '');
+  if (!d) return '';
+  if (texto.charAt(0) === '+') {
+    if (d.charAt(0) === '0' || d.length < 9 || d.length > 15) return '';
+    if (d.indexOf('55') === 0 && d.length !== 12 && d.length !== 13) return '';
+    return d;
+  }
+  if (d.length === 10 || d.length === 11) return '55' + d;
+  // cadastro internacional salvo só com dígitos tem 12 a 15; o salvo com
+  // + já foi tratado acima. Sem + e com 9 dígitos é brasileiro sem DDD.
+  if (d.length >= 12 && d.length <= 15 && d.charAt(0) !== '0') {
+    if (d.indexOf('55') === 0 && d.length !== 12 && d.length !== 13) return '';
+    return d;
+  }
+  return '';
+}
+function ehInternacional(tel) { return !!tel && tel.indexOf('55') !== 0; }
+function formatarTelefone(tel) {
+  if (!tel) return '';
+  if (tel.indexOf('55') === 0) {
+    var nac = tel.slice(2), corte = nac.length > 10 ? 7 : 6;
+    return '(' + nac.slice(0, 2) + ') ' + nac.slice(2, corte) + '-' + nac.slice(corte);
+  }
+  var pais = paisDoNumero(tel);
+  var codigo = pais ? pais.codigo : tel.slice(0, Math.max(1, tel.length - 10));
+  var resto = tel.slice(codigo.length), grupos = [];
+  while (resto.length > 4) { grupos.unshift(resto.slice(-4)); resto = resto.slice(0, -4); }
+  if (resto) grupos.unshift(resto);
+  return '+' + codigo + ' ' + grupos.join(' ');
+}
+function apelidoCliente(c) {
+  var a = String((c && c.apelido) || '').trim();
+  if (!a) return primeiroNome(c);
+  return a.charAt(0).toUpperCase() + a.slice(1);
+}
+function personalizar(texto, c) {
+  return String(texto || '').split('<<apelido>>').join(apelidoCliente(c))
+    .split('<<nome>>').join(primeiroNome(c)).trim();
+}
 function blocoAtivo(b) { return b.tipo === 'texto' ? !!b.texto.trim() : !!b.arquivo; }
 function blocosAtivos() { return blocos.filter(blocoAtivo); }
 function capacidadeDoArquivo(dados) {
@@ -547,11 +595,17 @@ function capacidadesFaltantes() {
     if (!temCapacidade(cap) && faltam.indexOf(cap) === -1) faltam.push(cap);
   });
   if (blocosAtivos().length > 1 && !temCapacidade('sequencia') && faltam.indexOf('sequencia') === -1) faltam.push('sequencia');
+  // número internacional só pede a extensão nova quando um cliente de
+  // outro país está marcado. Disparo só brasileiro segue sem convite.
+  var temInternacionalMarcado = clientes.some(function (c) {
+    return marcados[c.id] && ehInternacional(telefone(c.celular));
+  });
+  if (temInternacionalMarcado && !temCapacidade('internacional') && faltam.indexOf('internacional') === -1) faltam.push('internacional');
   return faltam;
 }
 function selosCapacidades(caixa, faltantes) {
   caixa.textContent = '';
-  var ordem = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'sequencia'];
+  var ordem = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'sequencia', 'internacional'];
   ordem.forEach(function (cap) {
     if (temCapacidade(cap)) caixa.appendChild(criar('span', ROTULOS_CAPACIDADE[cap], 'cap ok'));
     else if (faltantes && faltantes.indexOf(cap) > -1) {
@@ -564,12 +618,22 @@ function atualizarAvisoCapacidade() {
   var card = $('aviso-capacidade');
   if (!faltam.length) { card.hidden = true; return; }
   var nomes = faltam.map(function (c) { return ROTULOS_CAPACIDADE[c].toLowerCase(); });
-  $('capacidade-titulo').textContent = 'Só ' + nomes.join(' e ') + ' precisa da extensão nova';
-  $('capacidade-texto').textContent = 'Sua sequência usa ' + nomes.join(' e ') +
-    ', e a extensão instalada, ' + (extInfo.versao || 'antiga') + ', ainda não sabe enviar isso. ' +
-    'Todo o resto continua funcionando e o disparo segue liberado sem esse recurso. ' +
-    'Você escolhe: atualizar uma vez para a estável ' + VERSAO_EXTENSAO +
-    ' e enviar completo, ou remover o bloco sem apoio e disparar agora mesmo.';
+  var soInternacional = faltam.length === 1 && faltam[0] === 'internacional';
+  $('capacidade-titulo').textContent = soInternacional
+    ? 'Cliente de outro país precisa da extensão nova'
+    : 'Só ' + nomes.join(' e ') + ' precisa da extensão nova';
+  $('capacidade-texto').textContent = soInternacional
+    ? 'Você marcou cliente com número internacional, e a extensão instalada, ' + (extInfo.versao || 'antiga') +
+      ', ainda só envia para número brasileiro. O disparo para os demais segue liberado normalmente. ' +
+      'Você escolhe: atualizar uma vez para a estável ' + VERSAO_EXTENSAO +
+      ' e incluir esse cliente, ou desmarcar os internacionais e disparar agora mesmo.'
+    : 'Sua sequência usa ' + nomes.join(' e ') +
+      ', e a extensão instalada, ' + (extInfo.versao || 'antiga') + ', ainda não sabe enviar isso. ' +
+      'Todo o resto continua funcionando e o disparo segue liberado sem esse recurso. ' +
+      'Você escolhe: atualizar uma vez para a estável ' + VERSAO_EXTENSAO +
+      ' e enviar completo, ou remover o bloco sem apoio e disparar agora mesmo.';
+  $('remover-sem-capacidade').textContent = soInternacional
+    ? 'Desmarcar clientes internacionais' : 'Remover o bloco sem apoio';
   selosCapacidades($('capacidades-comparacao'), faltam);
   card.hidden = false;
 }
@@ -623,10 +687,16 @@ function exibidos() {
   var termo = $('busca').value.trim().toLowerCase();
   var curvas = Array.prototype.filter.call(document.querySelectorAll('#curvas input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
   return clientes.filter(function (c) {
-    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || String(c.nome).toLowerCase().indexOf(termo) > -1);
+    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || (String(c.nome) + ' ' + String(c.apelido || '')).toLowerCase().indexOf(termo) > -1);
   });
 }
-function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
+function selecionados() {
+  return clientes.filter(function (c) {
+    var tel = telefone(c.celular);
+    if (ehInternacional(tel) && extInfo && !extInfo.ausente && !temCapacidade('internacional')) return false;
+    return marcados[c.id] && tel && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length);
+  });
+}
 function temConteudo() { return !!(blocosAtivos().filter(blocoCompativel).length || AnexosClientes.ativo()); }
 
 function desenharLista() {
@@ -640,13 +710,20 @@ function desenharLista() {
     caixa.onchange = function () { marcados[c.id] = caixa.checked; contar(); };
     var x = contaENome(c);
     linha.appendChild(caixa);
-    linha.appendChild(criar('span', x.nome + (x.conta ? ' (' + x.conta + ')' : '')));
-    linha.appendChild(criar('small', (c.curva_relacionamento ? 'Curva ' + c.curva_relacionamento : 'Sem curva') + ' · ' + (tel ? c.celular : 'sem celular válido')));
+    linha.appendChild(criar('span', x.nome + (c.apelido ? ' (' + c.apelido + ')' : '') + (x.conta ? ' (' + x.conta + ')' : '')));
+    var detalhe = criar('small', (c.curva_relacionamento ? 'Curva ' + c.curva_relacionamento : 'Sem curva') + ' · ' + (tel ? formatarTelefone(tel) : 'sem celular válido'));
+    if (tel) {
+      var pais = paisDoNumero(tel);
+      var selo = criar('span', pais ? pais.nome : 'Internacional', 'selo-pais' + (pais && pais.codigo === '55' ? ' br' : ''));
+      selo.style.marginLeft = '6px';
+      detalhe.appendChild(selo);
+    }
+    linha.appendChild(detalhe);
     lista.appendChild(linha);
   });
   contar();
 }
-function contar() { $('contagem').textContent = selecionados().length + ' selecionado(s)'; desenharEstimativa(); }
+function contar() { $('contagem').textContent = selecionados().length + ' selecionado(s)'; desenharEstimativa(); atualizarAvisoCapacidade(); }
 
 function desenharPrevia() {
   var exemplo = selecionados()[0] || clientes[0];
@@ -707,7 +784,11 @@ function pedidoEnvio(telefone, mensagens, pausa, espera) {
 }
 async function testar() {
   var tel = telefone($('teste-numero').value);
-  if (!tel) { crToast('info', 'Informe um celular com DDD.'); return; }
+  if (!tel) { crToast('info', 'Informe um celular com DDD, ou + e o código do país para número de fora.'); return; }
+  if (ehInternacional(tel) && !temCapacidade('internacional')) {
+    crToast('info', 'Número internacional precisa da extensão ' + VERSAO_EXTENSAO + '. Baixe pelo aviso na tela e recarregue a extensão.');
+    return;
+  }
   if (!temConteudo()) { crToast('info', 'Preencha ao menos um bloco da sequência.'); return; }
   var exemplo = selecionados()[0] || { nome: 'Cliente' };
   travar(true); $('parar').hidden = true;
@@ -976,7 +1057,7 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
 (async function () {
   var sessao = (await sb.auth.getSession()).data.session;
   if (!sessao) { $('aviso-login').hidden = false; return; }
-  var res = await sb.from('clientes').select('id,nome,celular,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
+  var res = await sb.from('clientes').select('id,nome,apelido,celular,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
   if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
   clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });
   ['A', 'B', 'C', 'D', ''].forEach(function (curva) {
@@ -998,7 +1079,13 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
   $('remover-sem-capacidade').onclick = function () {
     blocos = blocos.filter(function (b) { return !blocoAtivo(b) || blocoCompativel(b); });
     if (!blocos.length) blocos = [novoBloco('texto')];
+    if (!temCapacidade('internacional')) {
+      clientes.forEach(function (c) {
+        if (ehInternacional(telefone(c.celular))) marcados[c.id] = false;
+      });
+    }
     desenharBlocos();
+    desenharLista();
   };
   $('tela').hidden = false;
   restaurarRascunho();
@@ -1018,8 +1105,13 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
       if (numero >= 106) caps.push('sequencia');
     }
     extInfo = { versao: presente.versao || '', protocolo: presente.protocolo || 0, capacidades: caps };
-    if (extInfo.protocolo >= 1 && temCapacidade('envio-robusto')) {
+    if (extInfo.protocolo >= 1 && temCapacidade('envio-robusto') && temCapacidade('internacional')) {
       $('selo-estavel').textContent = 'Extensão estável ' + extInfo.versao + ', tudo certo, nada para atualizar';
+      $('selo-estavel').hidden = false;
+    } else if (extInfo.protocolo >= 1 && temCapacidade('envio-robusto')) {
+      // estável anterior sem número internacional: sem convite inicial,
+      // o aviso só aparece ao marcar cliente de outro país
+      $('selo-estavel').textContent = 'Extensão estável ' + extInfo.versao + ', disparo liberado';
       $('selo-estavel').hidden = false;
     } else if (extInfo.protocolo >= 1) {
       // correção da ponte: a 2.0.1 reconhece o botão de enviar nas telas
@@ -1042,6 +1134,7 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
     $('testar').disabled = true; $('disparar').disabled = true;
   }
   desenharBlocos();
+  desenharLista();
 })();
 </script>
 </body>
