@@ -363,7 +363,7 @@ function novoBloco(tipo) {
 var blocos = [novoBloco('texto'), novoBloco('midia'), novoBloco('texto')];
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
-var VERSAO_EXTENSAO = '2.0.0';
+var VERSAO_EXTENSAO = '2.0.1';
 var CHAVE_RASCUNHO = 'fi_whatsapp_rascunho';
 var restaurandoRascunho = false, timerRascunho = null;
 // Extensão estável: a tela negocia capacidades, nunca bloqueia por versão.
@@ -995,9 +995,19 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
       if (numero >= 106) caps.push('sequencia');
     }
     extInfo = { versao: presente.versao || '', protocolo: presente.protocolo || 0, capacidades: caps };
-    if (extInfo.protocolo >= 1) {
+    if (extInfo.protocolo >= 1 && temCapacidade('envio-robusto')) {
       $('selo-estavel').textContent = 'Extensão estável ' + extInfo.versao + ', tudo certo, nada para atualizar';
       $('selo-estavel').hidden = false;
+    } else if (extInfo.protocolo >= 1) {
+      // correção da ponte: a 2.0.1 reconhece o botão de enviar nas telas
+      // atuais do WhatsApp Web. Convite sem bloqueio, download na tela.
+      $('convite-texto').textContent = 'Correção disponível: a extensão ' + VERSAO_EXTENSAO +
+        ' reconhece o botão de enviar nas telas atuais do WhatsApp Web. Se o disparo falhar com ' +
+        '"botão de enviar não foi encontrado", baixe esta versão, extraia por cima da pasta atual ' +
+        'e recarregue a extensão. O teste e o disparo seguem liberados.';
+      $('versao-instalada').textContent = extInfo.versao || 'antiga';
+      selosCapacidades($('capacidades-instalada'), []);
+      $('aviso-versao').hidden = false;
     } else {
       $('versao-instalada').textContent = extInfo.versao || 'antiga';
       selosCapacidades($('capacidades-instalada'), []);
