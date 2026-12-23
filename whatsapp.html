@@ -25,13 +25,34 @@ textarea{width:100%;min-height:140px;resize:vertical;}
 .btn{padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;border:1px solid var(--ink);cursor:pointer;font-family:inherit;background:var(--ink);color:var(--bg);}
 .btn.claro{background:var(--bg);color:var(--ink);}
 .btn:disabled{opacity:.4;cursor:not-allowed;}
-#previa-imagem{max-width:220px;max-height:220px;border-radius:8px;border:1px solid var(--line);display:block;margin-top:12px;}
-#cartao-video{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg-soft);}
-#previa-video{width:min(360px,100%);aspect-ratio:16/9;background:#111;border-radius:8px;display:block;}
-#video-meta{flex:1;min-width:200px;}
-#video-nome{font-weight:700;overflow-wrap:anywhere;}
-#video-specs{color:var(--ink-soft);font-size:12.5px;margin:4px 0 10px;}
-#video-aviso{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-top:10px;}
+.bloco{border:1.5px solid var(--line);border-radius:14px;padding:18px;margin-top:16px;background:var(--bg);}
+.bloco-cab{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.num{width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.bloco-cab b{font-size:14.5px;}
+.tipo{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--bg-soft);border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--ink-soft);}
+.acoes{margin-left:auto;display:flex;gap:6px;}
+.mini{font-family:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;}
+.mini:disabled{opacity:.4;cursor:not-allowed;}
+.bloco textarea{min-height:84px;}
+label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
+.bloco input[type=text]{width:100%;}
+.pausa-ind{display:flex;align-items:center;gap:10px;margin:14px 0 0 14px;color:var(--ink-soft);font-size:12.5px;}
+.pausa-ind:before{content:"";width:2px;height:22px;background:var(--line);border-radius:2px;}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px;}
+.seg button{font-family:inherit;padding:8px 18px;font-size:13px;font-weight:600;color:var(--ink-soft);background:var(--bg);border:none;cursor:pointer;}
+.seg button.on{background:var(--ink);color:var(--bg);}
+.midia-cartao{display:flex;gap:16px;flex-wrap:wrap;background:var(--bg-soft);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;}
+.midia-previa{width:min(360px,100%);max-height:260px;background:#111;border-radius:8px;display:block;object-fit:contain;}
+.midia-meta{flex:1;min-width:200px;}
+.midia-nome{font-weight:700;overflow-wrap:anywhere;}
+.midia-specs{color:var(--ink-soft);font-size:12.5px;margin:4px 0 10px;}
+.midia-aviso{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-top:10px;}
+.add{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center;}
+.ordem{background:var(--bg-soft);border-radius:12px;padding:16px 18px;margin-top:18px;font-size:13.5px;}
+.ordem b{display:block;margin-bottom:8px;}
+.ordem ol{padding-left:20px;}
+.aviso-seq{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-top:14px;}
+@media(max-width:560px){.acoes{margin-left:0}}
 #previa{white-space:pre-wrap;background:var(--bg-soft);border-radius:8px;padding:12px 14px;margin-top:12px;}
 .lista{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:12px;}
 .lista label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);}
@@ -49,7 +70,7 @@ textarea{width:100%;min-height:140px;resize:vertical;}
 <header class="nav"><a href="index.html">← Faragacci Investimentos</a></header>
 <div class="container">
   <h1>Disparo no WhatsApp</h1>
-  <p class="sub">Escreva a mensagem, anexe um vídeo ou uma imagem se quiser, escolha os clientes e confirme uma única vez. O envio é feito pelo seu WhatsApp Web, uma conversa por vez.</p>
+  <p class="sub">Monte a sequência uma vez: para cada cliente, o envio segue a ordem dos blocos, mensagem 1, mensagem 2, mensagem 3, e só depois passa para o próximo cliente. Bloco vazio é ignorado, então preencher só a mensagem 1 continua funcionando como antes. O envio é feito pelo seu WhatsApp Web, uma conversa por vez.</p>
 
   <div class="card" id="aviso-login" hidden>Entre na sua conta na <a href="index.html">página inicial</a> e abra esta tela novamente.</div>
 
@@ -74,27 +95,15 @@ textarea{width:100%;min-height:140px;resize:vertical;}
 
   <div id="tela" hidden>
     <div class="card">
-      <h2>1. Mensagem</h2>
-      <textarea id="texto" placeholder="Olá <<nome>>, tudo bem?"></textarea>
-      <p class="sub" style="margin:6px 0 0;">Use &lt;&lt;nome&gt;&gt; para inserir o primeiro nome de cada cliente.</p>
-      <div class="linha">
-        <label>Imagem <input type="file" id="imagem" accept="image/jpeg,image/png"></label>
-        <button type="button" class="btn claro" id="tirar-imagem" hidden>Remover imagem</button>
+      <h2>1. Sequência de mensagens</h2>
+      <p class="sub" style="margin:0;">Use &lt;&lt;nome&gt;&gt; em qualquer texto ou legenda para inserir o primeiro nome de cada cliente.</p>
+      <div id="blocos"></div>
+      <div class="add">
+        <button type="button" class="btn claro add-bloco" id="add-texto">+ Adicionar texto</button>
+        <button type="button" class="btn claro add-bloco" id="add-midia">+ Adicionar imagem ou vídeo</button>
+        <span class="sub" style="margin:0;">Até 6 blocos por sequência.</span>
       </div>
-      <img id="previa-imagem" alt="Imagem anexada" hidden>
-      <div class="linha">
-        <label>Vídeo <input type="file" id="video" accept="video/mp4,video/quicktime,.mp4,.mov"></label>
-      </div>
-      <p class="sub" style="margin:6px 0 0;">Vídeo em MP4 ou MOV, recomendado até 15 MB e cerca de 2 minutos. O texto acima vira a legenda do vídeo, com o nome de cada cliente.</p>
-      <div id="cartao-video" hidden>
-        <video id="previa-video" controls preload="metadata"></video>
-        <div id="video-meta">
-          <div id="video-nome"></div>
-          <div id="video-specs"></div>
-          <button type="button" class="btn claro" id="tirar-video">Remover vídeo</button>
-          <div id="video-aviso" hidden></div>
-        </div>
-      </div>
+      <div class="ordem" id="ordem"></div>
       <div id="previa" hidden></div>
       <div id="lista-individuais"></div>
     </div>
@@ -120,15 +129,22 @@ textarea{width:100%;min-height:140px;resize:vertical;}
       <h2>3. Teste e envio</h2>
       <div class="linha" style="margin-top:0;">
         <input type="tel" id="teste-numero" placeholder="Seu celular com DDD">
-        <button type="button" class="btn claro" id="testar">Enviar teste</button>
+        <button type="button" class="btn claro" id="testar">Enviar teste da sequência</button>
       </div>
       <div class="linha">
-        <label>Intervalo entre mensagens
-          <select id="intervalo"><option value="15">15 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select>
+        <label>Pausa entre mensagens do mesmo cliente
+          <select id="pausa"><option value="2">2 segundos</option><option value="4" selected>4 segundos</option><option value="8">8 segundos</option></select>
         </label>
-        <button type="button" class="btn" id="disparar">Disparar</button>
-        <button type="button" class="btn claro" id="parar" hidden>Parar depois da atual</button>
+        <label>Intervalo entre clientes
+          <select id="intervalo"><option value="15">15 segundos</option><option value="30">30 segundos</option><option value="60" selected>60 segundos</option></select>
+        </label>
       </div>
+      <div class="linha">
+        <button type="button" class="btn" id="disparar">Disparar sequência</button>
+        <button type="button" class="btn claro" id="parar" hidden>Parar depois da atual</button>
+        <span class="sub" id="estimativa" style="margin:0;"></span>
+      </div>
+      <div class="aviso-seq">Sequência com 3 mensagens triplica o volume por cliente. Comece com lote piloto pequeno, intervalo de 60 segundos entre clientes e apenas para quem espera o seu contato.</div>
       <p class="sub" style="margin:12px 0 0;">O WhatsApp pode bloquear números que enviam muitas mensagens em sequência, sobretudo a quem não tem o seu contato salvo. Envie em lotes pequenos e apenas a quem espera o seu contato. Durante o envio, mantenha esta página aberta e não use a aba do WhatsApp Web.</p>
       <p id="situacao" style="margin-top:12px;font-weight:600;"></p>
       <div id="registro"></div>
@@ -257,12 +273,19 @@ textarea{width:100%;min-height:140px;resize:vertical;}
   }
   window.crToastJanela = crToastJanela;
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI');
-var clientes = [], marcados = {}, imagem = null, video = null, videoUrl = null, enviando = false, pararPedido = false;
+var clientes = [], marcados = {}, enviando = false, pararPedido = false;
+var proximoBloco = 1;
+function novoBloco(tipo) {
+  return tipo === 'midia'
+    ? { id: proximoBloco++, tipo: 'midia', midiaTipo: 'video', arquivo: null, url: null, specs: '', aviso: '', legenda: '' }
+    : { id: proximoBloco++, tipo: 'texto', texto: '' };
+}
+var blocos = [novoBloco('texto'), novoBloco('midia'), novoBloco('texto')];
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
-var VERSAO_EXTENSAO = '1.0.5';
+var VERSAO_EXTENSAO = '1.0.6';
 AnexosClientes.iniciar({ lista: $('lista-individuais'), clientes: function () { return clientes; }, contaENome: contaENome,
-  aoMudar: function (ids) { [].concat(ids).forEach(function (id) { if (id) marcados[id] = true; }); desenharLista(); } });
+  aoMudar: function (ids) { [].concat(ids).forEach(function (id) { if (id) marcados[id] = true; }); desenharLista(); desenharOrdem(); } });
 ResumoLote.ligar({
   marcados: function () { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular); }); },
   nomeDe: function (c) { return contaENome(c).nome; },
@@ -307,7 +330,50 @@ function telefone(v) {
   if (d.length === 10 || d.length === 11) d = '55' + d;
   return /^55\d{10,11}$/.test(d) ? d : '';
 }
-function mensagemPara(c) { return $('texto').value.split('<<nome>>').join(primeiroNome(c)).trim(); }
+function personalizar(texto, c) { return String(texto || '').split('<<nome>>').join(primeiroNome(c)).trim(); }
+function blocoAtivo(b) { return b.tipo === 'texto' ? !!b.texto.trim() : !!b.arquivo; }
+function blocosAtivos() { return blocos.filter(blocoAtivo); }
+// sequência de um cliente: blocos comuns na ordem, arquivos individuais no fim
+function mensagensPara(c) {
+  var msgs = blocosAtivos().map(function (b) {
+    return b.tipo === 'texto'
+      ? { tipo: 'texto', texto: personalizar(b.texto, c) }
+      : { tipo: 'arquivo', arquivo: { nome: b.arquivo.nome, dados: b.arquivo.dados }, legenda: personalizar(b.legenda, c) };
+  });
+  return msgs.concat((c ? AnexosClientes.de(c.id) : []).map(function (a) {
+    return { tipo: 'arquivo', arquivo: { nome: a.nome, dados: a.dados }, legenda: '' };
+  }));
+}
+function segundosPorCliente(c) {
+  var total = 0, msgs = mensagensPara(c);
+  msgs.forEach(function (m) {
+    total += m.tipo === 'texto' ? 10 : (m.arquivo.dados.indexOf('data:video/') === 0 ? 45 : 15);
+  });
+  return total + Math.max(0, msgs.length - 1) * Number($('pausa').value);
+}
+function estimativaTexto() {
+  var n = selecionados().length;
+  var porCliente = segundosPorCliente(selecionados()[0] || null) + Number($('intervalo').value);
+  if (!n) return 'Cerca de ' + Math.max(1, Math.round(porCliente / 60)) + ' minuto(s) por cliente, com o intervalo.';
+  return 'Estimativa para ' + n + ' cliente(s): cerca de ' + Math.max(1, Math.ceil(n * porCliente / 60)) + ' minuto(s).';
+}
+function desenharEstimativa() { $('estimativa').textContent = estimativaTexto(); }
+function rotuloBloco(b) {
+  if (b.tipo === 'texto') return 'Texto personalizado';
+  return (b.arquivo && b.arquivo.ehVideo ? 'Vídeo' : (b.arquivo ? 'Imagem' : 'Imagem ou vídeo')) +
+    (b.legenda.trim() ? ' com legenda personalizada' : ' sem legenda');
+}
+function desenharOrdem() {
+  var caixa = $('ordem');
+  caixa.textContent = '';
+  caixa.appendChild(criar('b', 'Ordem de envio para cada cliente'));
+  var lista = criar('ol');
+  var ativos = blocosAtivos();
+  if (!ativos.length && !AnexosClientes.ativo()) lista.appendChild(criar('li', 'Nenhum bloco preenchido ainda.'));
+  ativos.forEach(function (b) { lista.appendChild(criar('li', rotuloBloco(b))); });
+  if (AnexosClientes.ativo()) lista.appendChild(criar('li', 'Arquivos individuais do cliente, como o resumo da carteira'));
+  caixa.appendChild(lista);
+}
 
 function exibidos() {
   var termo = $('busca').value.trim().toLowerCase();
@@ -317,15 +383,7 @@ function exibidos() {
   });
 }
 function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
-// arquivos que cada cliente recebe: o vídeo comum primeiro, com o texto como
-// legenda, depois a imagem comum e os arquivos individuais dele
-function arquivosDe(c) {
-  var comuns = [];
-  if (video) comuns.push({ nome: video.nome, dados: video.dados });
-  if (imagem) comuns.push({ nome: imagem.indexOf('data:image/png') === 0 ? 'imagem.png' : 'imagem.jpg', dados: imagem });
-  return comuns.concat((c ? AnexosClientes.de(c.id) : []).map(function (a) { return { nome: a.nome, dados: a.dados }; }));
-}
-function temConteudo() { return !!($('texto').value.trim() || imagem || video || AnexosClientes.ativo()); }
+function temConteudo() { return !!(blocosAtivos().length || AnexosClientes.ativo()); }
 
 function desenharLista() {
   var lista = $('lista');
@@ -344,13 +402,18 @@ function desenharLista() {
   });
   contar();
 }
-function contar() { $('contagem').textContent = selecionados().length + ' selecionado(s)'; }
+function contar() { $('contagem').textContent = selecionados().length + ' selecionado(s)'; desenharEstimativa(); }
 
 function desenharPrevia() {
-  var texto = $('texto').value.trim();
   var exemplo = selecionados()[0] || clientes[0];
-  $('previa').hidden = !texto || !exemplo;
-  if (texto && exemplo) $('previa').textContent = mensagemPara(exemplo);
+  var ativos = blocosAtivos();
+  $('previa').hidden = !ativos.length || !exemplo;
+  if (!ativos.length || !exemplo) return;
+  $('previa').textContent = ativos.map(function (b, i) {
+    var corpo = b.tipo === 'texto' ? personalizar(b.texto, exemplo)
+      : '[' + rotuloBloco(b) + ': ' + b.arquivo.nome + ']' + (b.legenda.trim() ? '\n' + personalizar(b.legenda, exemplo) : '');
+    return 'Mensagem ' + (i + 1) + ': ' + corpo;
+  }).join('\n\n');
 }
 
 function lerEnvios() {
@@ -365,49 +428,57 @@ function lerEnvios() {
   } catch (e) { return {}; }
 }
 function assinatura(c) {
-  var s = $('texto').value.trim() + '|' + (video ? video.nome + '|' + video.tamanho + '|' : '') + (imagem ? imagem.length + imagem.slice(-80) : '') +
-    AnexosClientes.de(c.id).map(function (a) { return '|' + a.nome + a.tamanho + a.dados.slice(-60); }).join(''), h = 0;
+  var s = blocosAtivos().map(function (b) {
+    return b.tipo === 'texto' ? 't:' + b.texto.trim()
+      : 'm:' + b.arquivo.nome + '|' + b.arquivo.tamanho + '|' + b.legenda.trim() + '|' + b.arquivo.dados.slice(-60);
+  }).join('||') + AnexosClientes.de(c.id).map(function (a) { return '|i:' + a.nome + a.tamanho + a.dados.slice(-60); }).join('');
+  var h = 0;
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return 'm' + h;
+  return 's' + h;
 }
 
 function registrar(texto, classe) { $('registro').insertBefore(criar('div', texto, classe), $('registro').firstChild); }
 function travar(sim) {
   enviando = sim;
   AnexosClientes.travar(sim);
-  ['texto', 'imagem', 'tirar-imagem', 'video', 'tirar-video', 'testar', 'disparar', 'marcar', 'desmarcar', 'intervalo'].forEach(function (id) { $(id).disabled = sim; });
+  ['testar', 'disparar', 'marcar', 'desmarcar', 'intervalo', 'pausa'].forEach(function (id) { $(id).disabled = sim; });
+  desenharBlocos();
   $('parar').hidden = !sim;
   desenharLista();
 }
+
 window.addEventListener('beforeunload', function (e) { if (enviando) { e.preventDefault(); e.returnValue = ''; } });
 
 async function testar() {
   var tel = telefone($('teste-numero').value);
   if (!tel) { crToast('info', 'Informe um celular com DDD.'); return; }
-  if (!temConteudo()) { crToast('info', 'Escreva a mensagem ou anexe um arquivo.'); return; }
-  var exemplo = selecionados()[0];
+  if (!temConteudo()) { crToast('info', 'Preencha ao menos um bloco da sequência.'); return; }
+  var exemplo = selecionados()[0] || { nome: 'Cliente' };
   travar(true); $('parar').hidden = true;
-  $('situacao').textContent = 'Enviando o teste...';
-  var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara(exemplo || { nome: 'Cliente' }), arquivos: arquivosDe(exemplo), espera: 0 }, 300000);
+  $('situacao').textContent = 'Enviando o teste da sequência...';
+  var r = await extensao({ tipo: 'enviar', telefone: tel, mensagens: mensagensPara(exemplo.id ? exemplo : null),
+    pausa: Number($('pausa').value), espera: 0 }, (segundosPorCliente(exemplo.id ? exemplo : null) + 300) * 1000);
   travar(false);
-  $('situacao').textContent = r && r.ok ? 'Teste enviado. Confira a conversa no WhatsApp.' : 'O teste falhou: ' + ((r && r.erro) || 'a extensão não respondeu.');
+  $('situacao').textContent = r && r.ok ? 'Teste enviado. Confira a sequência na conversa do WhatsApp.'
+    : 'O teste falhou: ' + ((r && r.erro) || 'a extensão não respondeu.');
 }
 
 async function disparar() {
-  if (!temConteudo()) { crToast('info', 'Escreva a mensagem ou anexe um arquivo.'); return; }
+  if (!temConteudo()) { crToast('info', 'Preencha ao menos um bloco da sequência.'); return; }
   var envios = lerEnvios(), vistos = {}, fila = [];
   selecionados().forEach(function (c) {
     var tel = telefone(c.celular), chave = assinatura(c), id = tel + chave;
     if (!vistos[id] && (envios[chave] || []).indexOf(tel) === -1) { vistos[id] = true; fila.push(c); }
   });
   var ignorados = selecionados().length - fila.length;
-  if (!fila.length) { crToast('info', ignorados ? 'Todos os selecionados já receberam esta mensagem.' : 'Selecione ao menos um cliente.'); return; }
-  var minutos = Math.ceil(fila.length * (Number($('intervalo').value) + (video ? 45 : 20)) / 60);
-  var pergunta = 'Enviar para ' + fila.length + ' cliente(s)' + (video ? ', com vídeo' : (imagem ? ', com imagem' : '')) + '?' +
+  if (!fila.length) { crToast('info', ignorados ? 'Todos os selecionados já receberam esta sequência.' : 'Selecione ao menos um cliente.'); return; }
+  var minutos = Math.ceil(fila.length * (Number($('intervalo').value) + segundosPorCliente(fila[0])) / 60);
+  var pergunta = 'Enviar a sequência de ' + mensagensPara(fila[0]).length + ' mensagem(ns) para ' + fila.length + ' cliente(s)?' +
+    '\nOrdem: ' + blocosAtivos().map(rotuloBloco).join(', ') + (AnexosClientes.ativo() ? ', arquivos individuais no fim' : '') + '.' +
     '\nDuração estimada: ' + minutos + ' minuto(s).' +
     (ignorados ? '\n' + ignorados + ' selecionado(s) serão ignorados (número repetido ou mensagem já recebida).' : '') +
     (AnexosClientes.ativo() ? '\n\nArquivos:\n' + fila.slice(0, 15).map(function (c) { return contaENome(c).nome + ' ← ' + AnexosClientes.de(c.id).map(function (a) { return a.nome; }).join(', '); }).join('\n') + (fila.length > 15 ? '\n(confira os demais na lista da tela)' : '') : '') +
-    '\n\nExemplo:\n' + mensagemPara(fila[0]);
+    '\n\nExemplo da primeira mensagem:\n' + (function () { var m = mensagensPara(fila[0])[0]; return m.tipo === 'texto' ? m.texto : '[' + m.arquivo.nome + ']' + (m.legenda ? '\n' + m.legenda : ''); })();
   if (!confirm(pergunta)) return;
 
   pararPedido = false; travar(true); $('registro').textContent = '';
@@ -415,7 +486,7 @@ async function disparar() {
   for (var i = 0; i < fila.length && !pararPedido; i++) {
     var c = fila[i], tel = telefone(c.celular), nome = contaENome(c).nome;
     $('situacao').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + ': ' + nome;
-    var r = await extensao({ tipo: 'enviar', telefone: tel, texto: mensagemPara(c), arquivos: arquivosDe(c), espera: i ? Number($('intervalo').value) : 0 }, 420000);
+    var r = await extensao({ tipo: 'enviar', telefone: tel, mensagens: mensagensPara(c), pausa: Number($('pausa').value), espera: i ? Number($('intervalo').value) : 0 }, (segundosPorCliente(c) + Number($('intervalo').value) + 300) * 1000);
     if (r && r.ok) {
       enviados++; seguidas = 0;
       var chave = assinatura(c); envios[chave] = (envios[chave] || []).concat(tel); localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios)); localStorage.setItem(CHAVE_ENVIOS + '_quando', String(Date.now()));
@@ -423,7 +494,7 @@ async function disparar() {
       registrar(nome + ': enviado', 'bom');
     } else {
       falhas++;
-      if (!(r && r.semConta)) seguidas++;
+      if (!(r && r.semConta)) seguidas++; // falha no meio da sequência: nada é marcado como enviado
       registrar(nome + ': ' + ((r && r.erro) || 'a extensão não respondeu.'), 'ruim');
       if (!r || seguidas >= 3) { registrar('Envio interrompido após falhas seguidas.', 'ruim'); break; }
     }
@@ -432,65 +503,181 @@ async function disparar() {
   $('situacao').textContent = 'Concluído: ' + enviados + ' enviado(s), ' + falhas + ' falha(s), ' + (fila.length - enviados - falhas) + ' não enviado(s).';
 }
 
-$('texto').oninput = desenharPrevia;
-$('busca').oninput = desenharLista;
-$('imagem').onchange = function () {
-  var arquivo = this.files[0];
-  if (!arquivo) return;
-  if (arquivo.size > 5 * 1024 * 1024) { crToast('info', 'Use uma imagem de até 5 MB.'); this.value = ''; return; }
-  var leitor = new FileReader();
-  leitor.onload = function () { imagem = leitor.result; $('previa-imagem').src = imagem; $('previa-imagem').hidden = false; $('tirar-imagem').hidden = false; };
-  leitor.readAsDataURL(arquivo);
-};
-$('tirar-imagem').onclick = function () { imagem = null; $('imagem').value = ''; $('previa-imagem').hidden = true; this.hidden = true; };
 function formatarDuracao(segundos) {
   if (!isFinite(segundos)) return '';
   var m = Math.floor(segundos / 60), s = Math.round(segundos % 60);
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
-$('video').onchange = function () {
-  var arquivo = this.files[0];
+function ajustarIntervaloPadrao() {
+  var temVideo = blocos.some(function (b) { return b.arquivo && b.arquivo.ehVideo; });
+  if ((temVideo || blocosAtivos().length >= 3) && Number($('intervalo').value) < 60) $('intervalo').value = '60';
+}
+function aoMudarBlocos() { desenharOrdem(); desenharPrevia(); desenharEstimativa(); }
+function moverBloco(indice, delta) {
+  var destino = indice + delta;
+  if (destino < 0 || destino >= blocos.length) return;
+  var tmp = blocos[indice]; blocos[indice] = blocos[destino]; blocos[destino] = tmp;
+  desenharBlocos();
+}
+function removerBloco(indice) {
+  if (blocos.length <= 1) return;
+  if (blocos[indice].url) URL.revokeObjectURL(blocos[indice].url);
+  blocos.splice(indice, 1);
+  desenharBlocos();
+}
+function anexarMidia(bloco, arquivo) {
   if (!arquivo) return;
-  var tipo = arquivo.type || (/\.mov$/i.test(arquivo.name) ? 'video/quicktime' : 'video/mp4');
-  if (tipo !== 'video/mp4' && tipo !== 'video/quicktime') {
-    crToast('info', 'Use um vídeo em MP4 ou MOV.');
-    this.value = ''; return;
+  var ehVideo = bloco.midiaTipo === 'video';
+  if (ehVideo) {
+    var tipo = arquivo.type || (/\.mov$/i.test(arquivo.name) ? 'video/quicktime' : 'video/mp4');
+    if (tipo !== 'video/mp4' && tipo !== 'video/quicktime') { crToast('info', 'Use um vídeo em MP4 ou MOV.'); desenharBlocos(); return; }
+    if (arquivo.size > 20 * 1024 * 1024) {
+      crToast('info', 'Vídeo acima de 20 MB.', 'Comprima ou encurte o vídeo e tente de novo. O recomendado é até 15 MB.');
+      desenharBlocos(); return;
+    }
+  } else if (arquivo.size > 5 * 1024 * 1024) {
+    crToast('info', 'Use uma imagem de até 5 MB.'); desenharBlocos(); return;
   }
-  if (arquivo.size > 20 * 1024 * 1024) {
-    crToast('info', 'Vídeo acima de 20 MB.', 'Comprima ou encurte o vídeo e tente de novo. O recomendado é até 15 MB.');
-    this.value = ''; return;
-  }
-  if (videoUrl) URL.revokeObjectURL(videoUrl);
-  videoUrl = URL.createObjectURL(arquivo);
-  var previa = $('previa-video');
-  previa.src = videoUrl;
-  $('video-nome').textContent = arquivo.name;
-  $('cartao-video').hidden = false;
+  if (bloco.url) URL.revokeObjectURL(bloco.url);
+  bloco.url = URL.createObjectURL(arquivo);
+  bloco.specs = ''; bloco.aviso = '';
   var leitor = new FileReader();
   leitor.onload = function () {
-    video = { nome: arquivo.name, dados: leitor.result, tamanho: arquivo.size };
-    // com vídeo, o intervalo padrão sugerido sobe para 60 segundos
-    if (Number($('intervalo').value) < 60) $('intervalo').value = '60';
+    bloco.arquivo = { nome: arquivo.name, dados: leitor.result, tamanho: arquivo.size, ehVideo: ehVideo };
+    ajustarIntervaloPadrao();
+    desenharBlocos();
   };
   leitor.readAsDataURL(arquivo);
-  previa.onloadedmetadata = function () {
-    var mb = (arquivo.size / 1024 / 1024).toFixed(1).replace('.', ',');
-    var formato = tipo === 'video/quicktime' ? 'MOV' : 'MP4';
-    $('video-specs').textContent = formatarDuracao(previa.duration) + ' · ' + mb + ' MB · ' + formato +
-      (previa.videoWidth ? ' · ' + previa.videoWidth + 'x' + previa.videoHeight : '');
-    var avisos = [];
-    if (arquivo.size > 15 * 1024 * 1024) avisos.push('acima dos 15 MB recomendados');
-    if (previa.duration > 120) avisos.push('acima dos 2 minutos recomendados');
-    $('video-aviso').hidden = !avisos.length;
-    if (avisos.length) $('video-aviso').textContent = 'Atenção: este vídeo está ' + avisos.join(' e ') +
-      '. Ele ainda pode ser enviado, mas o lote fica mais lento e o risco de bloqueio aumenta. Se puder, comprima ou encurte.';
-  };
-};
-$('tirar-video').onclick = function () {
-  video = null; $('video').value = ''; $('cartao-video').hidden = true;
-  $('previa-video').removeAttribute('src'); $('previa-video').load();
-  if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
-};
+  if (ehVideo) {
+    var sonda = document.createElement('video');
+    sonda.preload = 'metadata';
+    sonda.onloadedmetadata = function () {
+      var mb = (arquivo.size / 1024 / 1024).toFixed(1).replace('.', ',');
+      bloco.specs = formatarDuracao(sonda.duration) + ' · ' + mb + ' MB · ' +
+        (/\.mov$/i.test(arquivo.name) || arquivo.type === 'video/quicktime' ? 'MOV' : 'MP4') +
+        (sonda.videoWidth ? ' · ' + sonda.videoWidth + 'x' + sonda.videoHeight : '');
+      var avisos = [];
+      if (arquivo.size > 15 * 1024 * 1024) avisos.push('acima dos 15 MB recomendados');
+      if (sonda.duration > 120) avisos.push('acima dos 2 minutos recomendados');
+      bloco.aviso = avisos.length ? 'Atenção: este vídeo está ' + avisos.join(' e ') +
+        '. Ele ainda pode ser enviado, mas o lote fica mais lento e o risco de bloqueio aumenta. Se puder, comprima ou encurte.' : '';
+      desenharBlocos();
+    };
+    sonda.src = bloco.url;
+  }
+}
+function desenharBlocos() {
+  var caixa = $('blocos');
+  caixa.textContent = '';
+  blocos.forEach(function (b, indice) {
+    if (indice) {
+      var pausa = criar('div', 'Pausa de ' + $('pausa').value + ' segundos', 'pausa-ind');
+      caixa.appendChild(pausa);
+    }
+    var bloco = criar('div', undefined, 'bloco');
+    var cab = criar('div', undefined, 'bloco-cab');
+    cab.appendChild(criar('span', String(indice + 1), 'num'));
+    cab.appendChild(criar('b', 'Mensagem ' + (indice + 1)));
+    cab.appendChild(criar('span', b.tipo === 'texto' ? 'Texto' : 'Imagem ou vídeo', 'tipo'));
+    var acoes = criar('span', undefined, 'acoes');
+    [['Subir', -1], ['Descer', 1]].forEach(function (par) {
+      var botao = criar('button', par[0], 'mini');
+      botao.type = 'button';
+      botao.disabled = enviando || indice + par[1] < 0 || indice + par[1] >= blocos.length;
+      botao.onclick = function () { moverBloco(indice, par[1]); };
+      acoes.appendChild(botao);
+    });
+    var remover = criar('button', 'Remover', 'mini');
+    remover.type = 'button';
+    remover.disabled = enviando || blocos.length <= 1;
+    remover.onclick = function () { removerBloco(indice); };
+    acoes.appendChild(remover);
+    cab.appendChild(acoes);
+    bloco.appendChild(cab);
+
+    if (b.tipo === 'texto') {
+      var area = criar('textarea');
+      area.placeholder = indice === 0 ? 'Olá <<nome>>, tudo bem?' : 'Texto da mensagem ' + (indice + 1);
+      area.value = b.texto;
+      area.disabled = enviando;
+      area.oninput = function () { b.texto = area.value; aoMudarBlocos(); };
+      bloco.appendChild(area);
+    } else {
+      var seg = criar('div', undefined, 'seg');
+      [['imagem', 'Imagem'], ['video', 'Vídeo']].forEach(function (par) {
+        var botao = criar('button', par[1], b.midiaTipo === par[0] ? 'on' : '');
+        botao.type = 'button';
+        botao.disabled = enviando;
+        botao.onclick = function () {
+          if (b.midiaTipo === par[0]) return;
+          b.midiaTipo = par[0]; b.arquivo = null; b.specs = ''; b.aviso = '';
+          if (b.url) { URL.revokeObjectURL(b.url); b.url = null; }
+          desenharBlocos();
+        };
+        seg.appendChild(botao);
+      });
+      bloco.appendChild(seg);
+      var rotulo = criar('label', b.midiaTipo === 'video' ? 'Vídeo ' : 'Imagem ');
+      var entrada = criar('input');
+      entrada.type = 'file';
+      entrada.accept = b.midiaTipo === 'video' ? 'video/mp4,video/quicktime,.mp4,.mov' : 'image/jpeg,image/png';
+      entrada.disabled = enviando;
+      entrada.onchange = function () { anexarMidia(b, entrada.files[0]); };
+      rotulo.appendChild(entrada);
+      bloco.appendChild(rotulo);
+      bloco.appendChild(criar('p', b.midiaTipo === 'video'
+        ? 'MP4 ou MOV, recomendado até 15 MB e cerca de 2 minutos.'
+        : 'JPEG ou PNG, até 5 MB.', 'sub'));
+      if (b.arquivo) {
+        var cartao = criar('div', undefined, 'midia-cartao');
+        if (b.arquivo.ehVideo) {
+          var previa = criar('video', undefined, 'midia-previa');
+          previa.controls = true; previa.preload = 'metadata'; previa.src = b.url;
+          cartao.appendChild(previa);
+        } else {
+          var img = criar('img', undefined, 'midia-previa');
+          img.alt = 'Imagem anexada'; img.src = b.arquivo.dados;
+          cartao.appendChild(img);
+        }
+        var meta = criar('div', undefined, 'midia-meta');
+        meta.appendChild(criar('div', b.arquivo.nome, 'midia-nome'));
+        meta.appendChild(criar('div', b.specs || ((b.arquivo.tamanho / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB'), 'midia-specs'));
+        var tirar = criar('button', b.arquivo.ehVideo ? 'Remover vídeo' : 'Remover imagem', 'btn claro');
+        tirar.type = 'button';
+        tirar.disabled = enviando;
+        tirar.onclick = function () {
+          b.arquivo = null; b.specs = ''; b.aviso = '';
+          if (b.url) { URL.revokeObjectURL(b.url); b.url = null; }
+          desenharBlocos();
+        };
+        meta.appendChild(tirar);
+        if (b.aviso) meta.appendChild(criar('div', b.aviso, 'midia-aviso'));
+        cartao.appendChild(meta);
+        bloco.appendChild(cartao);
+      }
+      var rotLegenda = criar('label', 'Legenda da mídia (opcional)', 'rot');
+      bloco.appendChild(rotLegenda);
+      var legenda = criar('input');
+      legenda.type = 'text';
+      legenda.maxLength = 1024;
+      legenda.placeholder = 'Resumo do mês, <<nome>>';
+      legenda.value = b.legenda;
+      legenda.disabled = enviando;
+      legenda.oninput = function () { b.legenda = legenda.value; aoMudarBlocos(); };
+      bloco.appendChild(legenda);
+      bloco.appendChild(criar('p', 'Se deixar vazio, a mídia vai sem legenda.', 'sub'));
+    }
+    caixa.appendChild(bloco);
+  });
+  $('add-texto').disabled = enviando || blocos.length >= 6;
+  $('add-midia').disabled = enviando || blocos.length >= 6;
+  aoMudarBlocos();
+}
+$('add-texto').onclick = function () { if (blocos.length < 6) { blocos.push(novoBloco('texto')); desenharBlocos(); } };
+$('add-midia').onclick = function () { if (blocos.length < 6) { blocos.push(novoBloco('midia')); desenharBlocos(); } };
+$('pausa').onchange = function () { desenharBlocos(); };
+$('intervalo').onchange = desenharEstimativa;
+$('busca').oninput = desenharLista;
 $('marcar').onclick = function () { exibidos().forEach(function (c) { if (telefone(c.celular)) marcados[c.id] = true; }); desenharLista(); desenharPrevia(); };
 $('desmarcar').onclick = function () { marcados = {}; desenharLista(); desenharPrevia(); };
 $('testar').onclick = testar;
@@ -511,6 +698,7 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
     $('curvas').appendChild(rotulo);
   });
   $('tela').hidden = false;
+  desenharBlocos();
   desenharLista();
   await AnexosClientes.carregarFila();
   var presente = await extensao({ tipo: 'presente' }, 2000);
