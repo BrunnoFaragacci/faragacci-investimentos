@@ -16,8 +16,8 @@ window.addEventListener('message', function (e) {
     for (var i = 0; i < pedido.arquivos.length; i++) {
       var a = pedido.arquivos[i];
       if (!a || typeof a.nome !== 'string' || a.nome.length > 200 || /[\\/]/.test(a.nome)) return;
-      if (typeof a.dados !== 'string' || a.dados.length > 20000000) return;
-      if (!/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/.test(a.dados)) return;
+      if (typeof a.dados !== 'string' || a.dados.length > 27000000) return;
+      if (!/^data:(image\/(png|jpeg|webp)|application\/pdf|video\/(mp4|quicktime));base64,/.test(a.dados)) return;
     }
   }
   var id = e.data.id;
