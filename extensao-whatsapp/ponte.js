@@ -29,6 +29,13 @@ function tamanhoPedido(p) {
   return total;
 }
 function faixa(v, min, max) { return v === undefined || (typeof v === 'number' && isFinite(v) && v >= min && v <= max); }
+// número internacional (2.0.2): só dígitos com código do país, de 9 a 15.
+// Brasileiro continua 55 seguido de DDD e número, 12 ou 13 dígitos.
+function telefoneValido(t) {
+  if (typeof t !== 'string' || !/^[1-9]\d{8,14}$/.test(t)) return false;
+  if (t.indexOf('55') === 0) return t.length === 12 || t.length === 13;
+  return true;
+}
 window.addEventListener('message', function (e) {
   if (e.source !== window || e.origin !== location.origin) return;
   if (location.pathname !== '/faragacci-investimentos/whatsapp.html') return;
@@ -39,7 +46,7 @@ window.addEventListener('message', function (e) {
   function recusar(erro) { responder({ ok: false, codigo: 'pedido-invalido', erro: erro }); }
   if (!pedido || (pedido.tipo !== 'presente' && pedido.tipo !== 'enviar' && pedido.tipo !== 'verificar')) return recusar('Pedido não reconhecido pela extensão.');
   if (pedido.tipo === 'enviar') {
-    if (!/^55\d{10,11}$/.test(pedido.telefone || '')) return recusar('Número de celular inválido.');
+    if (!telefoneValido(pedido.telefone)) return recusar('Número de celular inválido.');
     if (!faixa(pedido.pausa, 0, 30) || !faixa(pedido.espera, 0, 120)) return recusar('Pausa ou espera fora da faixa aceita.');
     if (tamanhoPedido(pedido) > TETO_PEDIDO) return recusar('Pedido grande demais. Reduza os arquivos da sequência.');
     if (Array.isArray(pedido.mensagens)) {

@@ -3193,7 +3193,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       }
       if (cacheClientes.carregando) return Promise.resolve(cacheClientes.lista || []);
       cacheClientes.carregando = true; cacheClientes.erro = false;
-      return supabaseClient.from('clientes').select('id,nome,curva_relacionamento')
+      return supabaseClient.from('clientes').select('id,nome,apelido,curva_relacionamento')
         .eq('user_id', uid).is('excluido_em', null).order('nome', { ascending: true }).limit(1000)
         .then(function(r) {
           cacheClientes.carregando = false;
@@ -3232,7 +3232,8 @@ h2{font-size:32px;letter-spacing:-.02em;}
 
     function itemClienteHtml(c, termo, k) {
       var sep = separarConta(c.nome);
-      var detalhe = (sep.conta ? 'Conta ' + sep.conta : 'Cliente') +
+      var detalhe = (c.apelido ? 'Apelido ' + c.apelido + ' · ' : '') +
+        (sep.conta ? 'Conta ' + sep.conta : 'Cliente') +
         (c.curva_relacionamento ? ' · Curva ' + c.curva_relacionamento : '');
       return '<button type="button" class="crk-item' + (k === sel ? ' sel' : '') + '" id="crk-item-' + k +
         '" data-k="' + k + '" role="option" aria-selected="' + (k === sel) + '">' +
@@ -3282,7 +3283,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       } else {
         if (sessaoAtual) {
           var clientes = (cacheClientes.lista || []).filter(function(c) {
-            var alvo = norm(c.nome);
+            var alvo = norm(c.nome + ' ' + (c.apelido || ''));
             return partes.every(function(p) { return alvo.indexOf(p) !== -1; });
           }).sort(function(a, b) {
             var na = norm(separarConta(a.nome).nome), nb = norm(separarConta(b.nome).nome);

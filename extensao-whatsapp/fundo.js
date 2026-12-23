@@ -33,10 +33,17 @@ function tamanhoPedido(p) {
   return total;
 }
 function faixa(v, min, max) { return v === undefined || (typeof v === 'number' && isFinite(v) && v >= min && v <= max); }
+// número internacional (2.0.2): só dígitos com código do país, de 9 a 15.
+// Brasileiro continua 55 seguido de DDD e número, 12 ou 13 dígitos.
+function telefoneValido(t) {
+  if (typeof t !== 'string' || !/^[1-9]\d{8,14}$/.test(t)) return false;
+  if (t.indexOf('55') === 0) return t.length === 12 || t.length === 13;
+  return true;
+}
 function pedidoValido(p) {
   if (!p || (p.tipo !== 'presente' && p.tipo !== 'enviar' && p.tipo !== 'verificar')) return false;
   if (p.tipo === 'presente' || p.tipo === 'verificar') return true;
-  if (!/^55\d{10,11}$/.test(p.telefone || '')) return false;
+  if (!telefoneValido(p.telefone)) return false;
   if (!faixa(p.pausa, 0, 30) || !faixa(p.espera, 0, 120)) return false;
   if (tamanhoPedido(p) > TETO_PEDIDO) return false;
   // formato da sequência: lista ordenada de mensagens
@@ -48,7 +55,7 @@ function pedidoValido(p) {
   if (!Array.isArray(p.arquivos) || p.arquivos.length > 10) return false;
   return p.arquivos.every(arquivoValido);
 }
-const CAPACIDADES = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'legenda', 'sequencia', 'verificar', 'envio-robusto'];
+const CAPACIDADES = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'legenda', 'sequencia', 'verificar', 'envio-robusto', 'internacional'];
 let enviandoAgora = false;
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,7 +120,7 @@ function converterAntigo(p) {
 }
 
 async function enviar(p) {
-  if (!/^55\d{10,11}$/.test(p.telefone)) return { ok: false, semConta: true, codigo: 'numero-invalido', erro: 'Número de celular inválido.' };
+  if (!telefoneValido(p.telefone)) return { ok: false, semConta: true, codigo: 'numero-invalido', erro: 'Número de celular inválido.' };
   await dormir(Math.min(Math.max(p.espera || 0, 0), 120) * 1000);
   const mensagens = Array.isArray(p.mensagens) ? p.mensagens : converterAntigo(p);
   const pausa = faixa(p.pausa, 0, 30) && p.pausa !== undefined ? p.pausa : 4;
