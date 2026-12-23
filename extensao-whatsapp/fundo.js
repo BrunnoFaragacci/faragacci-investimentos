@@ -7,10 +7,16 @@ function paginaAutorizada(url) {
       u.pathname === '/faragacci-investimentos/whatsapp.html';
   } catch (e) { return false; }
 }
+// Extensão estável 2.0.0 (aprovada em 23/12/2026): protocolo congelado,
+// separado da versão. A tela negocia capacidades em vez de comparar versão,
+// para recurso novo entrar só pelo site, sem atualização manual.
+const TIPOS_ARQUIVO = /^data:(image\/(png|jpeg|webp|gif)|application\/pdf|video\/(mp4|quicktime)|audio\/(mpeg|ogg|mp4|x-m4a)|application\/vnd\.openxmlformats-officedocument\.(spreadsheetml\.sheet|wordprocessingml\.document));base64,/;
+const TETO_ARQUIVO = 27000000;
+const TETO_PEDIDO = 81000000;
 function arquivoValido(a) {
   return !!a && typeof a.nome === 'string' && a.nome.length <= 200 &&
-    !/[\\/]/.test(a.nome) && typeof a.dados === 'string' && a.dados.length <= 27000000 &&
-    /^data:(image\/(png|jpeg|webp)|application\/pdf|video\/(mp4|quicktime));base64,/.test(a.dados);
+    !/[\\/]/.test(a.nome) && typeof a.dados === 'string' && a.dados.length <= TETO_ARQUIVO &&
+    TIPOS_ARQUIVO.test(a.dados);
 }
 function mensagemValida(m) {
   if (!m || typeof m !== 'object') return false;
@@ -19,12 +25,21 @@ function mensagemValida(m) {
     (m.legenda === undefined || (typeof m.legenda === 'string' && m.legenda.length <= 1024));
   return false;
 }
+function tamanhoPedido(p) {
+  let total = 0;
+  const somar = (a) => { total += (a && a.dados && a.dados.length) || 0; };
+  if (Array.isArray(p.mensagens)) p.mensagens.forEach((m) => { if (m && m.tipo === 'arquivo') somar(m.arquivo); });
+  if (Array.isArray(p.arquivos)) p.arquivos.forEach(somar);
+  return total;
+}
+function faixa(v, min, max) { return v === undefined || (typeof v === 'number' && isFinite(v) && v >= min && v <= max); }
 function pedidoValido(p) {
-  if (!p || (p.tipo !== 'presente' && p.tipo !== 'enviar')) return false;
-  if (p.tipo === 'presente') return true;
+  if (!p || (p.tipo !== 'presente' && p.tipo !== 'enviar' && p.tipo !== 'verificar')) return false;
+  if (p.tipo === 'presente' || p.tipo === 'verificar') return true;
   if (!/^55\d{10,11}$/.test(p.telefone || '')) return false;
-  if (p.pausa !== undefined && ![2, 4, 8].includes(p.pausa)) return false;
-  // formato novo: lista ordenada de mensagens (sequência aprovada em 23/12/2026)
+  if (!faixa(p.pausa, 0, 30) || !faixa(p.espera, 0, 120)) return false;
+  if (tamanhoPedido(p) > TETO_PEDIDO) return false;
+  // formato da sequência: lista ordenada de mensagens
   if (Array.isArray(p.mensagens)) {
     return p.mensagens.length >= 1 && p.mensagens.length <= 16 && p.mensagens.every(mensagemValida);
   }
@@ -33,19 +48,62 @@ function pedidoValido(p) {
   if (!Array.isArray(p.arquivos) || p.arquivos.length > 10) return false;
   return p.arquivos.every(arquivoValido);
 }
+const CAPACIDADES = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'legenda', 'sequencia', 'verificar'];
+let enviandoAgora = false;
+
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 chrome.runtime.onMessage.addListener((pedido, remetente, responder) => {
-  if (!paginaAutorizada(remetente.url) || !pedidoValido(pedido)) return;
-  if (pedido.tipo === 'presente') { responder({ ok: true, versao: chrome.runtime.getManifest().version }); return; }
-  if (pedido.tipo !== 'enviar') return;
+  if (!paginaAutorizada(remetente.url)) return;
+  if (!pedidoValido(pedido)) {
+    responder({ ok: false, codigo: 'pedido-invalido', erro: 'Pedido fora do formato aceito pela extensão.' });
+    return;
+  }
+  if (pedido.tipo === 'presente') {
+    responder({
+      ok: true,
+      versao: chrome.runtime.getManifest().version,
+      protocolo: 1,
+      capacidades: CAPACIDADES,
+      limites: { texto: 10000, legenda: 1024, mensagens: 16, pausaMaxima: 30, esperaMaxima: 120 }
+    });
+    return;
+  }
+  // trava de um envio por vez: pedido concorrente é recusado com erro claro
+  if (enviandoAgora) {
+    responder({ ok: false, codigo: 'ocupado', erro: 'Já existe um envio em andamento. Aguarde ele terminar.' });
+    return;
+  }
+  enviandoAgora = true;
   // impede que o Chrome suspenda a extensão no meio de um envio
   const ativo = setInterval(() => chrome.runtime.getPlatformInfo(), 20000);
-  enviar(pedido)
-    .catch((e) => ({ ok: false, erro: String((e && e.message) || e) }))
-    .then((r) => { clearInterval(ativo); responder(r); });
+  const trabalho = pedido.tipo === 'verificar' ? verificar() : enviar(pedido);
+  trabalho
+    .catch((e) => ({ ok: false, codigo: 'falha-interna', erro: String((e && e.message) || e) }))
+    .then((r) => { clearInterval(ativo); enviandoAgora = false; responder(r); });
   return true;
 });
+
+// diagnóstico sem conteúdo: só confere se os elementos do WhatsApp Web
+// estão legíveis, sem ler nenhuma conversa
+async function verificar() {
+  const aba = await abrir('https://web.whatsapp.com/');
+  const [r] = await chrome.scripting.executeScript({
+    target: { tabId: aba }, world: 'MAIN',
+    func: () => ({
+      lista: !!document.querySelector('#side'),
+      conversa: !!document.querySelector('#main footer div[contenteditable="true"]'),
+      aplicativo: !!document.querySelector('#app')
+    })
+  });
+  const el = (r && r.result) || {};
+  const legivel = !!(el.lista || el.conversa);
+  return {
+    ok: true, legivel: legivel, elementos: el,
+    codigo: legivel ? 'whatsapp-legivel' : 'whatsapp-nao-legivel',
+    erro: legivel ? '' : 'O WhatsApp Web não mostrou os elementos esperados. Confirme se ele está conectado.'
+  };
+}
 
 // formato antigo: o texto vira a legenda do primeiro arquivo, como antes
 function converterAntigo(p) {
@@ -55,14 +113,14 @@ function converterAntigo(p) {
 }
 
 async function enviar(p) {
-  if (!/^55\d{10,11}$/.test(p.telefone)) return { ok: false, semConta: true, erro: 'Número de celular inválido.' };
+  if (!/^55\d{10,11}$/.test(p.telefone)) return { ok: false, semConta: true, codigo: 'numero-invalido', erro: 'Número de celular inválido.' };
   await dormir(Math.min(Math.max(p.espera || 0, 0), 120) * 1000);
   const mensagens = Array.isArray(p.mensagens) ? p.mensagens : converterAntigo(p);
-  const pausa = [2, 4, 8].includes(p.pausa) ? p.pausa : 4;
+  const pausa = faixa(p.pausa, 0, 30) && p.pausa !== undefined ? p.pausa : 4;
   const url = 'https://web.whatsapp.com/send?phone=' + p.telefone;
   const aba = await abrir(url);
   const [r] = await chrome.scripting.executeScript({ target: { tabId: aba }, world: 'MAIN', func: enviarNaPagina, args: [mensagens, pausa] });
-  return (r && r.result) || { ok: false, erro: 'O WhatsApp Web não respondeu.' };
+  return (r && r.result) || { ok: false, codigo: 'sem-resposta', erro: 'O WhatsApp Web não respondeu.' };
 }
 
 // reaproveita a aba do WhatsApp, porque o WhatsApp Web só funciona em uma por vez
@@ -115,8 +173,8 @@ async function enviarNaPagina(mensagens, pausa) {
     alvo.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
   }
 
-  if (!(await esperar(() => caixa() || invalido(), 90))) return { ok: false, erro: 'A conversa não abriu. Confirme se o WhatsApp Web está conectado.' };
-  if (invalido()) return { ok: false, semConta: true, erro: 'Número sem WhatsApp.' };
+  if (!(await esperar(() => caixa() || invalido(), 90))) return { ok: false, codigo: 'conversa-nao-abriu', erro: 'A conversa não abriu. Confirme se o WhatsApp Web está conectado.' };
+  if (invalido()) return { ok: false, semConta: true, codigo: 'sem-whatsapp', erro: 'Número sem WhatsApp.' };
   await dormir(1500);
 
   const pendente = () => Array.from(document.querySelectorAll('#main [data-icon], #main svg title'))
@@ -128,8 +186,9 @@ async function enviarNaPagina(mensagens, pausa) {
     const msg = mensagens[n];
     const arquivo = msg.tipo === 'arquivo' ? msg.arquivo : null;
     const texto = msg.tipo === 'texto' ? msg.texto : (msg.legenda || '');
-    const falhar = (erro, incerto) => ({
+    const falhar = (erro, incerto, codigo) => ({
       ok: false,
+      codigo: codigo || 'falha-envio',
       incerto: !!incerto || n > 0,
       enviadas: n,
       erro: n > 0
@@ -149,40 +208,40 @@ async function enviarNaPagina(mensagens, pausa) {
       const ehVideo = tipo.indexOf('video/') === 0;
       colar(caixa(), dados);
       legenda = await esperar(() => campoLegenda() || (erroAnexo() ? 'erro' : null), ehVideo ? 60 : 12);
-      if (legenda === 'erro') return falhar(erroAnexo());
+      if (legenda === 'erro') return falhar(erroAnexo(), false, 'arquivo-recusado');
       if (!legenda && !ehVideo && caixa()) { colar(caixa(), dados); legenda = await esperar(campoLegenda, 25); }
-      if (!legenda) return falhar(ehVideo ? 'O vídeo não foi anexado. Confira o formato (MP4 ou MOV) e o tamanho.' : 'O arquivo não foi anexado.');
+      if (!legenda) return falhar(ehVideo ? 'O vídeo não foi anexado. Confira o formato (MP4 ou MOV) e o tamanho.' : 'O arquivo não foi anexado.', false, 'anexo-nao-confirmado');
       await dormir(1500);
       if (texto && !legenda.textContent.trim()) {
         const t = new DataTransfer();
         t.setData('text/plain', texto);
         colar(legenda, t);
         await dormir(700);
-        if (!legenda.textContent.trim()) return falhar('Não foi possível escrever a legenda.');
+        if (!legenda.textContent.trim()) return falhar('Não foi possível escrever a legenda.', false, 'legenda-nao-escrita');
       }
     } else {
       // mensagem de texto: cola na caixa da conversa
-      if (caixa().textContent.trim()) return falhar('A caixa de conversa não estava vazia: confira a conversa antes de reenviar.', true);
+      if (caixa().textContent.trim()) return falhar('A caixa de conversa não estava vazia: confira a conversa antes de reenviar.', true, 'caixa-ocupada');
       const t = new DataTransfer();
       t.setData('text/plain', texto);
       colar(caixa(), t);
       await dormir(700);
-      if (!caixa().textContent.trim()) return falhar('Não foi possível escrever a mensagem.');
+      if (!caixa().textContent.trim()) return falhar('Não foi possível escrever a mensagem.', false, 'texto-nao-escrito');
     }
 
     const ehVideo = arquivo && arquivo.dados.indexOf('data:video/') === 0;
     const botao = await esperar(botaoEnviar, ehVideo ? 60 : 20);
-    if (!botao) return falhar('O botão de enviar não foi encontrado.');
+    if (!botao) return falhar('O botão de enviar não foi encontrado.', false, 'botao-nao-encontrado');
     botao.click();
 
     const saiu = await esperar(() => {
       if (arquivo) return !legenda.isConnected || !legenda.getClientRects().length;
       return caixa() && !caixa().textContent.trim();
     }, ehVideo ? 60 : 30);
-    if (!saiu) return falhar('Envio não confirmado: confira a conversa.', true);
+    if (!saiu) return falhar('Envio não confirmado: confira a conversa.', true, 'envio-nao-confirmado');
     // aguarda o relógio de "enviando" sumir antes de seguir
     await dormir(arquivo ? 6000 : 2000);
-    if (!(await esperar(() => !pendente(), ehVideo ? 180 : 60))) return falhar('A mensagem ficou pendente: confira a conexão.', true);
+    if (!(await esperar(() => !pendente(), ehVideo ? 180 : 60))) return falhar('A mensagem ficou pendente: confira a conexão.', true, 'mensagem-pendente');
   }
   return { ok: true };
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'">
-<title>Disparo no WhatsApp — Faragacci Investimentos</title>
+<title>Disparo no WhatsApp: Faragacci Investimentos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js" integrity="sha384-DdGlNq+wVXAn83gXqwyeFHB7iyXy6L0rLrNzgDmhKWPjiJLg9vj6qosYmZmkMfQ+" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
@@ -65,6 +65,19 @@ label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
 .ruim{color:var(--red);}
 .bom{color:var(--green);}
 .alerta-ext{background:#FFFDF5;border:1.5px solid #F59E0B;}
+.convite-ext{background:#EFF4F8;border:1.5px solid #C3D3E0;}
+.convite-ext h2{color:#33566E;}
+.selo-ext{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 13px;line-height:1.35;margin-bottom:20px;}
+.selo-ext.azul{color:#33566E;background:#fff;border:1px solid #C3D3E0;}
+.selo-ext.verde{color:#166534;background:#F0FDF4;border:1px solid #BBF7D0;}
+.selo-ext.verde:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);}
+.selo-ext.ambar{color:#92400E;background:#FEF3C7;border:1px solid #FCD34D;}
+.capacidades{margin:4px 0 16px;}
+.capacidades .rot{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#78716C;margin-bottom:8px;}
+.selos{display:flex;flex-wrap:wrap;gap:7px;}
+.cap{font-size:12.5px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;}
+.cap.ok{border-color:#BBF7D0;background:#F0FDF4;color:#166534;}
+.cap.falta{border-color:#FCD34D;background:#FEF3C7;color:#92400E;}
 .alerta-ext h2{font-size:17px;}
 .versoes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;}
 .versao{background:var(--bg);border:1px solid #E7E5E4;border-radius:12px;padding:14px 16px;}
@@ -97,37 +110,54 @@ label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
 
   <div class="card" id="aviso-login" hidden>Entre na sua conta na <a href="index.html">página inicial</a> e abra esta tela novamente.</div>
 
-  <div class="card alerta-ext" id="aviso-versao" hidden>
-    <h2>Atualize a extensão</h2>
-    <p>A extensão instalada neste Chrome está desatualizada, por isso o <b>teste e o disparo ficam bloqueados</b>. Baixe a versão nova aqui mesmo, sem procurar pasta antiga. Leva cerca de 1 minuto.</p>
+  <div class="card convite-ext" id="aviso-versao" hidden>
+    <span class="selo-ext azul" style="margin-bottom:12px;">Sem pressa, nada bloqueado</span>
+    <h2>Nova extensão estável disponível, quando você quiser</h2>
+    <p id="convite-texto">Sua extensão atual já envia o disparo de hoje. O teste e o disparo estão liberados normalmente.</p>
+    <p>A versão estável <b class="versao-necessaria">?</b> é uma última atualização manual: depois dela, recurso novo entra só pelo site, que atualiza sozinho ao publicar. Você não precisa baixar arquivo a cada novidade.</p>
     <div class="versoes">
-      <div class="versao antiga">
-        <div class="versao-rot">Versão instalada</div>
+      <div class="versao">
+        <div class="versao-rot">Instalada neste Chrome</div>
         <div class="versao-num" id="versao-instalada">?</div>
-        <div class="versao-nota">Detectada neste Chrome</div>
+        <div class="versao-nota">Funcionando, sem bloqueio</div>
       </div>
       <div class="versao necessaria">
-        <div class="versao-rot">Versão necessária</div>
+        <div class="versao-rot">Extensão estável</div>
         <div class="versao-num versao-necessaria">?</div>
-        <div class="versao-nota">Com sequência de mensagens e vídeo</div>
+        <div class="versao-nota">Atualize uma vez e esqueça</div>
       </div>
+    </div>
+    <div class="capacidades">
+      <div class="rot">O que a sua extensão já sabe enviar</div>
+      <div class="selos" id="capacidades-instalada"></div>
     </div>
     <div class="linha" style="margin-top:0;">
       <button type="button" class="btn" id="baixar-extensao-versao">Baixar extensão (.zip)</button>
-      <span class="baixar-meta">Arquivo <code class="nome-zip">extensao-whatsapp.zip</code>, com os 3 arquivos da extensão.</span>
+      <button type="button" class="btn claro" id="convite-agora-nao">Agora não</button>
+      <span class="baixar-meta">Arquivo <code class="nome-zip">extensao-whatsapp.zip</code>, com os 3 arquivos da extensão. Leva cerca de 1 minuto: extraia por cima da pasta atual e recarregue em <code>chrome://extensions</code>.</span>
     </div>
     <div class="baixar-retorno" id="retorno-baixar-versao" role="status" hidden></div>
-    <ol class="passos">
-      <li><span class="num">1</span><span>Extraia o zip por cima da pasta <b>extensao-whatsapp</b> que você já usa, substituindo os 3 arquivos antigos. Se preferir, extraia em uma pasta nova e guarde o caminho dela.</span></li>
-      <li><span class="num">2</span><span>No Chrome, abra <code>chrome://extensions</code> e clique no ícone de recarregar no quadro da extensão. Confira se a versão virou <b class="versao-necessaria">?</b>.</span></li>
-      <li><span class="num">3</span><span>Volte aqui e recarregue esta página. O aviso some e os botões de teste e disparo liberam.</span></li>
-    </ol>
-    <div class="nota-rascunho"><b>Sua sequência montada fica salva neste navegador durante a atualização.</b> Os textos voltam ao recarregar a página, sem precisar copiar e colar. Só imagem ou vídeo anexado precisa ser anexado de novo.</div>
+  </div>
+
+  <div class="card alerta-ext" id="aviso-capacidade" hidden>
+    <span class="selo-ext ambar" style="margin-bottom:12px;">Só um recurso esperando</span>
+    <h2 id="capacidade-titulo">Só um recurso precisa da extensão nova</h2>
+    <p id="capacidade-texto"></p>
+    <div class="capacidades" style="margin-top:16px;">
+      <div class="rot">O que cada versão sabe enviar</div>
+      <div class="selos" id="capacidades-comparacao"></div>
+    </div>
+    <div class="linha" style="margin-top:0;">
+      <button type="button" class="btn" id="baixar-extensao-capacidade">Baixar extensão (.zip)</button>
+      <button type="button" class="btn claro" id="remover-sem-capacidade">Remover o bloco sem apoio</button>
+      <span class="baixar-meta">Arquivo <code class="nome-zip">extensao-whatsapp.zip</code>, com os 3 arquivos da extensão. Sua sequência fica salva no rascunho durante a atualização.</span>
+    </div>
+    <div class="baixar-retorno" id="retorno-baixar-capacidade" role="status" hidden></div>
   </div>
 
   <div class="card alerta-ext" id="aviso-extensao" hidden>
-    <h2>Instale a extensão (somente na primeira vez)</h2>
-    <p>Baixe a extensão aqui mesmo, na versão <b class="versao-necessaria">?</b>, e instale no Chrome. Leva cerca de 1 minuto.</p>
+    <h2>Instale a extensão, somente na primeira vez</h2>
+    <p>Baixe a extensão estável aqui mesmo, na versão <b class="versao-necessaria">?</b>, e instale no Chrome. Leva cerca de 1 minuto, e depois disso recurso novo entra só pelo site, sem baixar arquivo de novo.</p>
     <div class="linha">
       <button type="button" class="btn" id="baixar-extensao-instalar">Baixar extensão (.zip)</button>
       <span class="baixar-meta">Arquivo <code class="nome-zip">extensao-whatsapp.zip</code>, com os 3 arquivos da extensão.</span>
@@ -139,17 +169,18 @@ label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
       <li><span class="num">3</span><span>Clique em <b>Carregar sem compactação</b> e selecione a pasta extraída. Confira se a versão é <b class="versao-necessaria">?</b>.</span></li>
       <li><span class="num">4</span><span>Recarregue esta página e deixe o WhatsApp Web conectado no mesmo Chrome.</span></li>
     </ol>
-    <div class="nota-rascunho"><b>Sua sequência montada fica salva neste navegador durante a instalação.</b> Os textos voltam ao recarregar a página. Só imagem ou vídeo anexado precisa ser anexado de novo.</div>
+    <div class="nota-rascunho"><b>Sua sequência montada fica salva neste navegador durante a instalação.</b> Os textos voltam ao recarregar a página. Só imagem, vídeo ou áudio anexado precisa ser anexado de novo.</div>
   </div>
 
   <div id="tela" hidden>
+    <div><span class="selo-ext verde" id="selo-estavel" hidden>Extensão estável, tudo certo, nada para atualizar</span></div>
     <div class="card">
       <h2>1. Sequência de mensagens<span class="salvo-badge" id="rascunho-badge" hidden>Rascunho salvo neste navegador</span></h2>
       <p class="sub" style="margin:0;">Use &lt;&lt;nome&gt;&gt; em qualquer texto ou legenda para inserir o primeiro nome de cada cliente.</p>
       <div id="blocos"></div>
       <div class="add">
         <button type="button" class="btn claro add-bloco" id="add-texto">+ Adicionar texto</button>
-        <button type="button" class="btn claro add-bloco" id="add-midia">+ Adicionar imagem ou vídeo</button>
+        <button type="button" class="btn claro add-bloco" id="add-midia">+ Adicionar mídia</button>
         <span class="sub" style="margin:0;">Até 6 blocos por sequência.</span>
       </div>
       <div class="ordem" id="ordem"></div>
@@ -332,9 +363,15 @@ function novoBloco(tipo) {
 var blocos = [novoBloco('texto'), novoBloco('midia'), novoBloco('texto')];
 var $ = function (id) { return document.getElementById(id); };
 var CHAVE_ENVIOS = 'fi_whatsapp_envios';
-var VERSAO_EXTENSAO = '1.0.6';
+var VERSAO_EXTENSAO = '2.0.0';
 var CHAVE_RASCUNHO = 'fi_whatsapp_rascunho';
 var restaurandoRascunho = false, timerRascunho = null;
+// Extensão estável: a tela negocia capacidades, nunca bloqueia por versão.
+// extInfo null = ainda não respondeu; ausente = sem extensão neste Chrome.
+var extInfo = null;
+var ROTULOS_CAPACIDADE = { texto: 'Texto', imagem: 'Imagem', pdf: 'PDF', video: 'Vídeo', audio: 'Áudio',
+  gif: 'GIF', planilha: 'Planilha', documento: 'Documento', legenda: 'Legenda',
+  sequencia: 'Sequência de mensagens', verificar: 'Diagnóstico' };
 function rascunhoTemConteudo(dados) {
   return !!(dados && dados.blocos && dados.blocos.some(function (b) {
     return (b.texto && b.texto.trim()) || (b.legenda && b.legenda.trim()) || b.tinhaMidia;
@@ -376,7 +413,7 @@ function restaurarRascunho() {
   blocos = dados.blocos.slice(0, 6).map(function (b) {
     if (b.tipo === 'midia') {
       var m = novoBloco('midia');
-      m.midiaTipo = b.midiaTipo === 'imagem' ? 'imagem' : 'video';
+      m.midiaTipo = ['imagem', 'audio'].indexOf(b.midiaTipo) > -1 ? b.midiaTipo : 'video';
       m.legenda = String(b.legenda || '');
       m.precisaAnexar = !!b.tinhaMidia;
       return m;
@@ -475,14 +512,72 @@ function telefone(v) {
 function personalizar(texto, c) { return String(texto || '').split('<<nome>>').join(primeiroNome(c)).trim(); }
 function blocoAtivo(b) { return b.tipo === 'texto' ? !!b.texto.trim() : !!b.arquivo; }
 function blocosAtivos() { return blocos.filter(blocoAtivo); }
+function capacidadeDoArquivo(dados) {
+  var m = /^data:([^;]+);/.exec(dados || '');
+  var tipo = m ? m[1] : '';
+  if (tipo === 'image/gif') return 'gif';
+  if (tipo.indexOf('image/') === 0) return 'imagem';
+  if (tipo === 'application/pdf') return 'pdf';
+  if (tipo.indexOf('video/') === 0) return 'video';
+  if (tipo.indexOf('audio/') === 0) return 'audio';
+  if (tipo.indexOf('spreadsheetml') > -1) return 'planilha';
+  if (tipo.indexOf('wordprocessingml') > -1) return 'documento';
+  return 'arquivo';
+}
+function capacidadeDoBloco(b) {
+  if (b.tipo === 'texto') return 'texto';
+  return b.arquivo ? capacidadeDoArquivo(b.arquivo.dados) : b.midiaTipo;
+}
+function temCapacidade(cap) {
+  if (!extInfo || extInfo.ausente) return false;
+  return extInfo.capacidades.indexOf(cap) > -1;
+}
+function blocoCompativel(b) { return temCapacidade(capacidadeDoBloco(b)); }
+// capacidades que a sequência montada pede e a extensão instalada não tem
+function capacidadesFaltantes() {
+  if (!extInfo || extInfo.ausente) return [];
+  var faltam = [];
+  blocosAtivos().forEach(function (b) {
+    var cap = capacidadeDoBloco(b);
+    if (!temCapacidade(cap) && faltam.indexOf(cap) === -1) faltam.push(cap);
+  });
+  if (blocosAtivos().length > 1 && !temCapacidade('sequencia') && faltam.indexOf('sequencia') === -1) faltam.push('sequencia');
+  return faltam;
+}
+function selosCapacidades(caixa, faltantes) {
+  caixa.textContent = '';
+  var ordem = ['texto', 'imagem', 'pdf', 'video', 'audio', 'gif', 'planilha', 'documento', 'sequencia'];
+  ordem.forEach(function (cap) {
+    if (temCapacidade(cap)) caixa.appendChild(criar('span', ROTULOS_CAPACIDADE[cap], 'cap ok'));
+    else if (faltantes && faltantes.indexOf(cap) > -1) {
+      caixa.appendChild(criar('span', ROTULOS_CAPACIDADE[cap] + ', só na ' + VERSAO_EXTENSAO, 'cap falta'));
+    }
+  });
+}
+function atualizarAvisoCapacidade() {
+  var faltam = capacidadesFaltantes();
+  var card = $('aviso-capacidade');
+  if (!faltam.length) { card.hidden = true; return; }
+  var nomes = faltam.map(function (c) { return ROTULOS_CAPACIDADE[c].toLowerCase(); });
+  $('capacidade-titulo').textContent = 'Só ' + nomes.join(' e ') + ' precisa da extensão nova';
+  $('capacidade-texto').textContent = 'Sua sequência usa ' + nomes.join(' e ') +
+    ', e a extensão instalada, ' + (extInfo.versao || 'antiga') + ', ainda não sabe enviar isso. ' +
+    'Todo o resto continua funcionando e o disparo segue liberado sem esse recurso. ' +
+    'Você escolhe: atualizar uma vez para a estável ' + VERSAO_EXTENSAO +
+    ' e enviar completo, ou remover o bloco sem apoio e disparar agora mesmo.';
+  selosCapacidades($('capacidades-comparacao'), faltam);
+  card.hidden = false;
+}
 // sequência de um cliente: blocos comuns na ordem, arquivos individuais no fim
 function mensagensPara(c) {
-  var msgs = blocosAtivos().map(function (b) {
+  var msgs = blocosAtivos().filter(blocoCompativel).map(function (b) {
     return b.tipo === 'texto'
       ? { tipo: 'texto', texto: personalizar(b.texto, c) }
       : { tipo: 'arquivo', arquivo: { nome: b.arquivo.nome, dados: b.arquivo.dados }, legenda: personalizar(b.legenda, c) };
   });
-  return msgs.concat((c ? AnexosClientes.de(c.id) : []).map(function (a) {
+  return msgs.concat((c ? AnexosClientes.de(c.id) : []).filter(function (a) {
+    return temCapacidade(capacidadeDoArquivo(a.dados));
+  }).map(function (a) {
     return { tipo: 'arquivo', arquivo: { nome: a.nome, dados: a.dados }, legenda: '' };
   }));
 }
@@ -502,7 +597,7 @@ function estimativaTexto() {
 function desenharEstimativa() { $('estimativa').textContent = estimativaTexto(); }
 function rotuloBloco(b) {
   if (b.tipo === 'texto') return 'Texto personalizado';
-  return (b.arquivo && b.arquivo.ehVideo ? 'Vídeo' : (b.arquivo ? 'Imagem' : 'Imagem ou vídeo')) +
+  return (b.arquivo && b.arquivo.ehVideo ? 'Vídeo' : (b.midiaTipo === 'audio' ? 'Áudio' : (b.arquivo ? 'Imagem' : 'Mídia'))) +
     (b.legenda.trim() ? ' com legenda personalizada' : ' sem legenda');
 }
 function desenharOrdem() {
@@ -512,7 +607,9 @@ function desenharOrdem() {
   var lista = criar('ol');
   var ativos = blocosAtivos();
   if (!ativos.length && !AnexosClientes.ativo()) lista.appendChild(criar('li', 'Nenhum bloco preenchido ainda.'));
-  ativos.forEach(function (b) { lista.appendChild(criar('li', rotuloBloco(b))); });
+  ativos.forEach(function (b) {
+    lista.appendChild(criar('li', rotuloBloco(b) + (blocoCompativel(b) ? '' : ', aguardando a extensão ' + VERSAO_EXTENSAO)));
+  });
   if (AnexosClientes.ativo()) lista.appendChild(criar('li', 'Arquivos individuais do cliente, como o resumo da carteira'));
   caixa.appendChild(lista);
 }
@@ -525,7 +622,7 @@ function exibidos() {
   });
 }
 function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && telefone(c.celular) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
-function temConteudo() { return !!(blocosAtivos().length || AnexosClientes.ativo()); }
+function temConteudo() { return !!(blocosAtivos().filter(blocoCompativel).length || AnexosClientes.ativo()); }
 
 function desenharLista() {
   var lista = $('lista');
@@ -591,6 +688,18 @@ function travar(sim) {
 
 window.addEventListener('beforeunload', function (e) { if (enviando) { e.preventDefault(); e.returnValue = ''; } });
 
+// extensão antiga sem sequência recebe o formato antigo: texto único ou
+// arquivos com o texto como legenda do primeiro, como ela já sabe enviar
+function pedidoEnvio(telefone, mensagens, pausa, espera) {
+  if (temCapacidade('sequencia')) {
+    return { tipo: 'enviar', telefone: telefone, mensagens: mensagens, pausa: pausa, espera: espera };
+  }
+  var textos = mensagens.filter(function (m) { return m.tipo === 'texto'; });
+  var arquivos = mensagens.filter(function (m) { return m.tipo === 'arquivo'; });
+  var texto = textos.length ? textos[0].texto : (arquivos.length ? (arquivos[0].legenda || '') : '');
+  return { tipo: 'enviar', telefone: telefone, texto: texto,
+    arquivos: arquivos.map(function (m) { return m.arquivo; }), pausa: pausa, espera: espera };
+}
 async function testar() {
   var tel = telefone($('teste-numero').value);
   if (!tel) { crToast('info', 'Informe um celular com DDD.'); return; }
@@ -598,8 +707,8 @@ async function testar() {
   var exemplo = selecionados()[0] || { nome: 'Cliente' };
   travar(true); $('parar').hidden = true;
   $('situacao').textContent = 'Enviando o teste da sequência...';
-  var r = await extensao({ tipo: 'enviar', telefone: tel, mensagens: mensagensPara(exemplo.id ? exemplo : null),
-    pausa: Number($('pausa').value), espera: 0 }, (segundosPorCliente(exemplo.id ? exemplo : null) + 300) * 1000);
+  var r = await extensao(pedidoEnvio(tel, mensagensPara(exemplo.id ? exemplo : null),
+    Number($('pausa').value), 0), (segundosPorCliente(exemplo.id ? exemplo : null) + 300) * 1000);
   travar(false);
   $('situacao').textContent = r && r.ok ? 'Teste enviado. Confira a sequência na conversa do WhatsApp.'
     : 'O teste falhou: ' + ((r && r.erro) || 'a extensão não respondeu.');
@@ -628,7 +737,7 @@ async function disparar() {
   for (var i = 0; i < fila.length && !pararPedido; i++) {
     var c = fila[i], tel = telefone(c.celular), nome = contaENome(c).nome;
     $('situacao').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + ': ' + nome;
-    var r = await extensao({ tipo: 'enviar', telefone: tel, mensagens: mensagensPara(c), pausa: Number($('pausa').value), espera: i ? Number($('intervalo').value) : 0 }, (segundosPorCliente(c) + Number($('intervalo').value) + 300) * 1000);
+    var r = await extensao(pedidoEnvio(tel, mensagensPara(c), Number($('pausa').value), i ? Number($('intervalo').value) : 0), (segundosPorCliente(c) + Number($('intervalo').value) + 300) * 1000);
     if (r && r.ok) {
       enviados++; seguidas = 0;
       var chave = assinatura(c); envios[chave] = (envios[chave] || []).concat(tel); localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios)); localStorage.setItem(CHAVE_ENVIOS + '_quando', String(Date.now()));
@@ -654,7 +763,7 @@ function ajustarIntervaloPadrao() {
   var temVideo = blocos.some(function (b) { return b.arquivo && b.arquivo.ehVideo; });
   if ((temVideo || blocosAtivos().length >= 3) && Number($('intervalo').value) < 60) $('intervalo').value = '60';
 }
-function aoMudarBlocos() { desenharOrdem(); desenharPrevia(); desenharEstimativa(); agendarRascunho(); }
+function aoMudarBlocos() { desenharOrdem(); desenharPrevia(); desenharEstimativa(); atualizarAvisoCapacidade(); agendarRascunho(); }
 function moverBloco(indice, delta) {
   var destino = indice + delta;
   if (destino < 0 || destino >= blocos.length) return;
@@ -670,7 +779,13 @@ function removerBloco(indice) {
 function anexarMidia(bloco, arquivo) {
   if (!arquivo) return;
   var ehVideo = bloco.midiaTipo === 'video';
-  if (ehVideo) {
+  if (bloco.midiaTipo === 'audio') {
+    var tipoAudio = arquivo.type || (/\.m4a$/i.test(arquivo.name) ? 'audio/mp4' : (/\.ogg$/i.test(arquivo.name) ? 'audio/ogg' : 'audio/mpeg'));
+    if (['audio/mpeg', 'audio/ogg', 'audio/mp4', 'audio/x-m4a'].indexOf(tipoAudio) === -1) {
+      crToast('info', 'Use um áudio em MP3, OGG ou M4A.'); desenharBlocos(); return;
+    }
+    if (arquivo.size > 20 * 1024 * 1024) { crToast('info', 'Use um áudio de até 20 MB.'); desenharBlocos(); return; }
+  } else if (ehVideo) {
     var tipo = arquivo.type || (/\.mov$/i.test(arquivo.name) ? 'video/quicktime' : 'video/mp4');
     if (tipo !== 'video/mp4' && tipo !== 'video/quicktime') { crToast('info', 'Use um vídeo em MP4 ou MOV.'); desenharBlocos(); return; }
     if (arquivo.size > 20 * 1024 * 1024) {
@@ -686,7 +801,7 @@ function anexarMidia(bloco, arquivo) {
   bloco.specs = ''; bloco.aviso = '';
   var leitor = new FileReader();
   leitor.onload = function () {
-    bloco.arquivo = { nome: arquivo.name, dados: leitor.result, tamanho: arquivo.size, ehVideo: ehVideo };
+    bloco.arquivo = { nome: arquivo.name, dados: leitor.result, tamanho: arquivo.size, ehVideo: ehVideo, ehAudio: bloco.midiaTipo === 'audio' };
     ajustarIntervaloPadrao();
     desenharBlocos();
   };
@@ -721,7 +836,7 @@ function desenharBlocos() {
     var cab = criar('div', undefined, 'bloco-cab');
     cab.appendChild(criar('span', String(indice + 1), 'num'));
     cab.appendChild(criar('b', 'Mensagem ' + (indice + 1)));
-    cab.appendChild(criar('span', b.tipo === 'texto' ? 'Texto' : 'Imagem ou vídeo', 'tipo'));
+    cab.appendChild(criar('span', b.tipo === 'texto' ? 'Texto' : 'Mídia', 'tipo'));
     var acoes = criar('span', undefined, 'acoes');
     [['Subir', -1], ['Descer', 1]].forEach(function (par) {
       var botao = criar('button', par[0], 'mini');
@@ -747,7 +862,7 @@ function desenharBlocos() {
       bloco.appendChild(area);
     } else {
       var seg = criar('div', undefined, 'seg');
-      [['imagem', 'Imagem'], ['video', 'Vídeo']].forEach(function (par) {
+      [['imagem', 'Imagem'], ['video', 'Vídeo'], ['audio', 'Áudio']].forEach(function (par) {
         var botao = criar('button', par[1], b.midiaTipo === par[0] ? 'on' : '');
         botao.type = 'button';
         botao.disabled = enviando;
@@ -760,23 +875,28 @@ function desenharBlocos() {
         seg.appendChild(botao);
       });
       bloco.appendChild(seg);
-      var rotulo = criar('label', b.midiaTipo === 'video' ? 'Vídeo ' : 'Imagem ');
+      var rotulo = criar('label', (b.midiaTipo === 'video' ? 'Vídeo ' : (b.midiaTipo === 'audio' ? 'Áudio ' : 'Imagem ')));
       var entrada = criar('input');
       entrada.type = 'file';
-      entrada.accept = b.midiaTipo === 'video' ? 'video/mp4,video/quicktime,.mp4,.mov' : 'image/jpeg,image/png';
+      entrada.accept = b.midiaTipo === 'video' ? 'video/mp4,video/quicktime,.mp4,.mov' : (b.midiaTipo === 'audio' ? 'audio/mpeg,audio/ogg,audio/mp4,.mp3,.ogg,.m4a' : 'image/jpeg,image/png,image/gif,image/webp');
       entrada.disabled = enviando;
       entrada.onchange = function () { anexarMidia(b, entrada.files[0]); };
       rotulo.appendChild(entrada);
       bloco.appendChild(rotulo);
       bloco.appendChild(criar('p', b.midiaTipo === 'video'
         ? 'MP4 ou MOV, recomendado até 15 MB e cerca de 2 minutos.'
-        : 'JPEG ou PNG, até 5 MB.', 'sub'));
+        : (b.midiaTipo === 'audio' ? 'MP3, OGG ou M4A, até 20 MB. Precisa da extensão estável ' + VERSAO_EXTENSAO + '.'
+          : 'JPEG, PNG, GIF ou WebP, até 5 MB.'), 'sub'));
       if (b.precisaAnexar && !b.arquivo) {
         bloco.appendChild(criar('div', 'A mídia deste bloco estava no rascunho salvo e precisa ser anexada de novo.', 'midia-aviso'));
       }
       if (b.arquivo) {
         var cartao = criar('div', undefined, 'midia-cartao');
-        if (b.arquivo.ehVideo) {
+        if (b.arquivo.ehAudio) {
+          var previaAudio = criar('audio', undefined, 'midia-previa');
+          previaAudio.controls = true; previaAudio.preload = 'metadata'; previaAudio.src = b.url;
+          cartao.appendChild(previaAudio);
+        } else if (b.arquivo.ehVideo) {
           var previa = criar('video', undefined, 'midia-previa');
           previa.controls = true; previa.preload = 'metadata'; previa.src = b.url;
           cartao.appendChild(previa);
@@ -788,7 +908,7 @@ function desenharBlocos() {
         var meta = criar('div', undefined, 'midia-meta');
         meta.appendChild(criar('div', b.arquivo.nome, 'midia-nome'));
         meta.appendChild(criar('div', b.specs || ((b.arquivo.tamanho / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB'), 'midia-specs'));
-        var tirar = criar('button', b.arquivo.ehVideo ? 'Remover vídeo' : 'Remover imagem', 'btn claro');
+        var tirar = criar('button', b.arquivo.ehVideo ? 'Remover vídeo' : (b.arquivo.ehAudio ? 'Remover áudio' : 'Remover imagem'), 'btn claro');
         tirar.type = 'button';
         tirar.disabled = enviando;
         tirar.onclick = function () {
@@ -849,18 +969,46 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
   $('baixar-extensao-instalar').textContent = 'Baixar extensão ' + VERSAO_EXTENSAO + ' (.zip)';
   $('baixar-extensao-versao').onclick = function () { baixarExtensao(this, $('retorno-baixar-versao')); };
   $('baixar-extensao-instalar').onclick = function () { baixarExtensao(this, $('retorno-baixar-instalar')); };
+  $('baixar-extensao-capacidade').textContent = 'Baixar extensão ' + VERSAO_EXTENSAO + ' (.zip)';
+  $('baixar-extensao-capacidade').onclick = function () { baixarExtensao(this, $('retorno-baixar-capacidade')); };
+  $('convite-agora-nao').onclick = function () { $('aviso-versao').hidden = true; };
+  $('remover-sem-capacidade').onclick = function () {
+    blocos = blocos.filter(function (b) { return !blocoAtivo(b) || blocoCompativel(b); });
+    if (!blocos.length) blocos = [novoBloco('texto')];
+    desenharBlocos();
+  };
   $('tela').hidden = false;
   restaurarRascunho();
   desenharBlocos();
   desenharLista();
   await AnexosClientes.carregarFila();
   var presente = await extensao({ tipo: 'presente' }, 2000);
-  var atual = presente && presente.ok && presente.versao === VERSAO_EXTENSAO;
-  if (!atual) {
-    if (presente && presente.ok) $('versao-instalada').textContent = presente.versao || 'antiga';
-    $(presente && presente.ok ? 'aviso-versao' : 'aviso-extensao').hidden = false;
+  if (presente && presente.ok) {
+    // extensão estável declara protocolo e capacidades; a antiga é
+    // reconhecida pela versão, para o disparo básico seguir liberado
+    var caps = Array.isArray(presente.capacidades) ? presente.capacidades : null;
+    if (!caps) {
+      caps = ['texto', 'imagem', 'pdf', 'legenda'];
+      var partes = String(presente.versao || '0').split('.').map(Number);
+      var numero = (partes[0] || 0) * 10000 + (partes[1] || 0) * 100 + (partes[2] || 0);
+      if (numero >= 105) caps.push('video');
+      if (numero >= 106) caps.push('sequencia');
+    }
+    extInfo = { versao: presente.versao || '', protocolo: presente.protocolo || 0, capacidades: caps };
+    if (extInfo.protocolo >= 1) {
+      $('selo-estavel').textContent = 'Extensão estável ' + extInfo.versao + ', tudo certo, nada para atualizar';
+      $('selo-estavel').hidden = false;
+    } else {
+      $('versao-instalada').textContent = extInfo.versao || 'antiga';
+      selosCapacidades($('capacidades-instalada'), []);
+      $('aviso-versao').hidden = false;
+    }
+  } else {
+    extInfo = { ausente: true, capacidades: [] };
+    $('aviso-extensao').hidden = false;
     $('testar').disabled = true; $('disparar').disabled = true;
   }
+  desenharBlocos();
 })();
 </script>
 </body>
