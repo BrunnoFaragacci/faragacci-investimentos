@@ -95,6 +95,7 @@ input[type=email]{font-family:inherit;font-size:13.5px;}
   </div>
 </div>
 
+<script src="assets/comum.js"></script>
 <script src="envio-fila.js?v=3"></script>
 <script src="anexos-clientes.js?v=3"></script>
 <script src="resumo-lote.js?v=4"></script>
@@ -382,6 +383,12 @@ $('gerar').onclick = gerar;
 (async function () {
   var sessao = (await sb.auth.getSession()).data.session;
   if (!sessao) { $('aviso-login').hidden = false; return; }
+  var acesso = window.crCarregarPermissoes ? await crCarregarPermissoes(sb) : null;
+  if (acesso && !acesso.tem('email_massa')) {
+    $('aviso-login').hidden = false;
+    $('aviso-login').textContent = 'Seu usuário não tem permissão de e-mail em massa. Peça ao master para liberar em Gerenciar usuários.';
+    return;
+  }
   var res = await sb.from('clientes').select('id,nome,apelido,email,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
   if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
   clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });

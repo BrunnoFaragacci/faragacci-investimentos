@@ -339,8 +339,8 @@ function atualizarAuth(){
     renderizarFundos();
     return;
   }
-  sb.from('profiles').select('role').eq('id',sessao.user.id).single().then(function(r){
-    isMaster=!!(r.data&&r.data.role==='master');
+  sb.from('profiles').select('role,permissoes,ativo,convite_pendente,troca_senha_obrigatoria').eq('id',sessao.user.id).single().then(function(r){
+    isMaster = !!(r.data && r.data.ativo !== false && !r.data.convite_pendente && !r.data.troca_senha_obrigatoria && window.crNormalizarPermissoes && crNormalizarPermissoes(r.data.permissoes, r.data.role).carteira_recomendada);
     document.getElementById('btn-add').hidden=!isMaster;
     document.getElementById('btn-importar-excel').hidden=!isMaster;
     document.getElementById('btn-importar-proventos').hidden=!isMaster;

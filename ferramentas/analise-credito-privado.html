@@ -138,7 +138,7 @@ function carregarAnalises() {
   }).then(function(res) {
     var u = res && res.data && res.data.user;
     if (!u) throw new Error('sem usuário');
-    return sbCP.from('profiles').select('role').eq('id', u.id).single().then(function(x) { ehMasterCP = !!(x.data && x.data.role === 'master'); });
+    return sbCP.from('profiles').select('role,permissoes,ativo,convite_pendente,troca_senha_obrigatoria').eq('id', u.id).single().then(function(x) { ehMasterCP = !!(x.data && x.data.ativo !== false && !x.data.convite_pendente && !x.data.troca_senha_obrigatoria && window.crNormalizarPermissoes && crNormalizarPermissoes(x.data.permissoes, x.data.role).carteira_recomendada); });
   }).then(function() {
     return sbCP.from('criterios_credito').select('chave,nome,aprovado,observacao').eq('categoria', 'credito_privado');
   }).then(function(r) {

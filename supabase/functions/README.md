@@ -56,6 +56,7 @@ aqui, faça o deploy da função correspondente.
 | `fii-composicao-cvm-sync` | pg_cron segundas 07:00 UTC (`fii-composicao-cvm-sync-semanal`) | `x-cron-secret` (ou usuário logado) | false |
 | `credito-privado-sync` | Sem chamador conhecido (não está no site nem no pg_cron; provavelmente disparo manual) | `x-cron-secret` ou usuário logado | false |
 | `xp-multiplos-sync` | Sem chamador conhecido (não está no site nem no pg_cron; provavelmente disparo manual) | `x-cron-secret` ou usuário logado | true |
+| `admin-usuarios` | Site (Gerenciar usuários, só master) | Usuário logado com permissão `gerenciar_usuarios`, conferida no banco via `is_master()` | true |
 
 ## Observações
 
@@ -64,3 +65,13 @@ aqui, faça o deploy da função correspondente.
   cabeçalho `x-cron-secret` (ou um JWT de usuário), senão receberá `401`.
 - Para disparar uma sincronização manualmente pelo dashboard do Supabase,
   a chamada precisa de um JWT de usuário ou do cabeçalho `x-cron-secret`.
+
+## Administração de usuários (25/12/2026)
+
+`admin-usuarios` cria usuário por convite por e-mail ou senha temporária
+mostrada uma única vez, desativa, reativa e pede redefinição de senha por
+link. A chave administrativa do projeto só existe dentro da função, no
+servidor. Convite e redefinição dependem do serviço de e-mail do Supabase:
+sem servidor de e-mail próprio configurado no projeto, o envio pode ser
+recusado para destinatários fora da equipe do projeto, e nesse caso o
+caminho que funciona é a senha temporária.

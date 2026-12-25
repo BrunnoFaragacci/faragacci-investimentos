@@ -1,115 +1,581 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+"><link rel="stylesheet" href="../assets/comum.css"><script src="../assets/comum.js"></script><title>Gerenciar Usuários — Faragacci Investimentos</title><style>:root{--ink:#111111;--ink-soft:#5C5C5C;--bg:#f4f4f4;--bg-soft:#ffffff;--line:#e2e2e2;--accent:#111111;--radius:16px;--shadow:0 10px 28px rgba(0,0,0,.08);}*{box-sizing:border-box;}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:32px;}.wrap{max-width:760px;margin:0 auto;}h1{font-size:19px;margin:0 0 4px;}.sub{color:var(--ink-soft);font-size:13px;margin:0 0 24px;}.card{background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow);}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);}th{color:var(--ink-soft);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.02em;}.papel{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;}.papel-master{background:#fde7d1;color:#9a5b12;}.papel-comum{background:#e3e8f7;color:#3a4a75;}button{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;}button:hover{border-color:var(--accent);color:var(--accent);}button:disabled{opacity:.5;cursor:default;}.msg{font-size:12px;margin-top:12px;}.erro{color:#c0392b;} .sucesso{color:#1f8a4c;}.carregando{color:var(--ink-soft);font-size:13px;}.busca-wrap{position:relative;margin-bottom:16px;}.busca-icone{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink-soft);display:flex;}.busca-input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;color:var(--ink);background:#fff;}.busca-input:focus{outline:none;border-color:var(--accent);}.acoes-cel{display:flex;gap:6px;flex-wrap:wrap;}.btn-excluir{color:#c0392b;border-color:#f3cfc9;}.btn-excluir:hover{background:#fdf1ef;border-color:#c0392b;color:#c0392b;}</style></head><body><div class="wrap"><h1>Gerenciar Usuários</h1><p class="sub">Defina quais contas têm acesso master ao site.</p><div class="card"><div class="busca-wrap"><span class="busca-icone"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span><input type="text" class="busca-input" id="gu-busca" placeholder="Buscar por nome ou e-mail..." autocomplete="off"></div><div id="gu-conteudo"><p class="carregando">Carregando usuários...</p></div><p class="msg erro" id="gu-erro" hidden></p><p class="msg sucesso" id="gu-sucesso" hidden></p></div></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://segeufywrjmstfmfscdi.supabase.co https://apisidra.ibge.gov.br https://api.bcb.gov.br https://olinda.bcb.gov.br https://brapi.dev https://icons.brapi.dev https://brasilapi.com.br https://dados.cvm.gov.br https://api.alternative.me; worker-src 'self' blob:; frame-src 'self' blob: data:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2xpcFBhdGggaWQ9ImZpQ2xpcCI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjEiLz48L2NsaXBQYXRoPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIxIiBmaWxsPSIjMDAwIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iOTYiIGZpbGw9IiNCQzg2M0UiIGNsaXAtcGF0aD0idXJsKCNmaUNsaXApIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDI4aDMxdjEwSDQxdjhoMTd2OUg0MXYxN0gzMHpNNjggMjhoMTF2NDRINjh6Ii8+PC9zdmc+"><link rel="stylesheet" href="../assets/comum.css"><script src="../assets/comum.js"></script><title>Gerenciar usuários: Faragacci Investimentos</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#f4f4f4;color:#161616;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.45}
+  button,input,select{font:inherit}button{cursor:pointer}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 40px}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  h1{font-size:26px;line-height:1.15;margin:0 0 6px}.sub{margin:0;color:#5c5c5c;max-width:620px}
+  .btn{border:1px solid #161616;background:#161616;color:#fff;border-radius:10px;padding:10px 18px;font-weight:600;min-height:42px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .btn:hover{background:#2c2c2c}.btn.ghost{background:#fff;color:#161616;border-color:#d8d8d8}.btn.ghost:hover{background:#f0f0f0}
+  .btn.small{padding:7px 12px;min-height:36px;font-size:13.5px;border-radius:8px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.danger-ghost{background:#fff;color:#b3261e;border-color:#e3c2c0}.btn.danger-ghost:hover{background:#fdf1f0}
+  .notice{display:flex;gap:12px;align-items:flex-start;background:#161616;color:#f4f4f4;border-radius:16px;padding:16px 18px;margin-bottom:18px}
+  .notice p{margin:0}.notice strong{color:#fff}
+  .grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:start}
+  .card{background:#fff;border:1px solid #e6e6e6;border-radius:16px;padding:20px}
+  .card h2{font-size:17px;margin:0 0 4px}.card .hint{color:#6b6b6b;font-size:13.5px;margin:0 0 16px}
+  .search{width:100%;border:1px solid #d8d8d8;border-radius:10px;padding:10px 12px;min-height:42px;margin-bottom:14px;background:#fff}
+  .user{display:flex;gap:12px;padding:14px 12px;border:1px solid #ececec;border-radius:14px;margin-bottom:10px;background:#fff}
+  .user.selected{border-color:#161616;box-shadow:0 0 0 1px #161616 inset}.user.off{background:#fafafa}
+  .avatar{flex:none;width:42px;height:42px;border-radius:50%;background:#ececec;color:#333;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .user.off .avatar{color:#9a9a9a}.u-main{flex:1;min-width:0}
+  .u-name{font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .u-mail{color:#6b6b6b;font-size:13.5px;overflow-wrap:anywhere}
+  .u-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}
+  .badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid transparent}
+  .badge.master{background:#161616;color:#fff}.badge.operacional{background:#e8eef7;color:#274b73;border-color:#cfddef}
+  .badge.leitura{background:#f0f0f0;color:#4d4d4d;border-color:#dedede}.badge.personalizado{background:#fbf0d9;color:#7a5a12;border-color:#eed9a8}
+  .status{font-size:12.5px;color:#4d4d4d;display:inline-flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#2e9e5b;flex:none}
+  .status.off{color:#8a8a8a}.status.off .dot{background:#c4c4c4}
+  .status.pendente{color:#7a5a12}.status.pendente .dot{background:#d9a514}
+  .u-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .lock-note{font-size:12.5px;color:#8a8a8a;margin-top:9px}
+  .empty{text-align:center;color:#8a8a8a;padding:26px 10px}
+  .perm-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .perm-head .avatar{width:46px;height:46px;font-size:15px}.perm-head h2{margin:0}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 6px}
+  .preset{border:1px solid #d8d8d8;background:#fff;border-radius:12px;padding:11px 10px;text-align:left;min-height:64px}
+  .preset b{display:block;font-size:13.5px;margin-bottom:2px}.preset span{display:block;font-size:12px;color:#6b6b6b;line-height:1.35}
+  .preset.active{border-color:#161616;box-shadow:0 0 0 1px #161616 inset;background:#fafafa}
+  .preset-note{font-size:12.5px;color:#8a8a8a;margin:0 0 8px;min-height:18px}
+  .perm-row{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid #f0f0f0}
+  .perm-text{flex:1;min-width:0}.perm-text b{display:block;font-size:14.5px;font-weight:600}
+  .perm-text span{display:block;font-size:13px;color:#6b6b6b;margin-top:1px}
+  .switch{position:relative;flex:none;width:50px;height:30px}
+  .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .track{position:absolute;inset:0;border-radius:999px;background:#d4d4d4;transition:background .15s ease;pointer-events:none}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s ease}
+  .switch input:checked + .track{background:#161616}.switch input:checked + .track::after{transform:translateX(20px)}
+  .switch input:disabled{cursor:not-allowed}.switch input:disabled + .track{opacity:.45}
+  .warn{display:none;gap:10px;align-items:flex-start;background:#fdf6e3;border:1px solid #eed9a8;color:#6b5210;border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:14px}
+  .warn.show{display:flex}
+  .perm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid #f0f0f0}
+  .dirty{font-size:13px;color:#8a8a8a}.dirty.on{color:#7a5a12;font-weight:600}
+  .overlay{position:fixed;inset:0;background:rgba(20,20,20,.45);display:none;align-items:flex-start;justify-content:center;padding:22px 14px;overflow-y:auto;z-index:40}
+  .overlay.open{display:flex}
+  .modal{background:#fff;border-radius:16px;width:100%;max-width:540px;padding:24px;margin:auto 0}
+  .modal h2{font-size:20px;margin:0 0 4px}.modal .hint{color:#6b6b6b;font-size:13.5px;margin:0 0 18px}
+  .field{margin-bottom:15px}.field label,.field legend{display:block;font-weight:600;font-size:13.5px;margin-bottom:7px;padding:0}
+  .field input[type="text"],.field input[type="email"]{width:100%;border:1px solid #d8d8d8;border-radius:10px;padding:11px 12px;min-height:44px}
+  fieldset.field{border:none;margin:0 0 15px;padding:0}
+  .options{display:grid;gap:9px}.options.cols3{grid-template-columns:repeat(3,1fr)}
+  .opt{border:1px solid #d8d8d8;border-radius:12px;padding:11px 12px;display:flex;gap:9px;align-items:flex-start;cursor:pointer;min-height:44px}
+  .opt input{margin-top:2px;accent-color:#161616;width:17px;height:17px;flex:none}
+  .opt b{display:block;font-size:13.5px}.opt span{display:block;font-size:12px;color:#6b6b6b;line-height:1.35;margin-top:1px}
+  .form-notice{display:flex;gap:10px;align-items:flex-start;background:#f4f4f4;border:1px solid #e6e6e6;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#3d3d3d;margin-bottom:18px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+  .form-error{display:none;color:#b3261e;font-size:13.5px;font-weight:600;margin:0 0 12px}.form-error.show{display:block}
+  .senha-caixa{background:#161616;color:#fff;border-radius:12px;padding:16px;text-align:center;margin-bottom:16px}
+  .senha-caixa code{font-size:20px;font-weight:700;letter-spacing:.04em;overflow-wrap:anywhere}
+  .audit{margin-top:18px}.audit-item{display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-top:1px solid #f0f0f0;font-size:13.5px}
+  .audit-item small{display:block;color:#6b6b6b}.audit-quando{color:#8a8a8a;white-space:nowrap;font-size:12.5px}
+  .msg{font-size:13.5px;margin-top:12px}.erro{color:#b3261e}.sucesso{color:#1f8a4c}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}.wrap{padding:20px 14px 34px}.card{padding:17px 15px}.options.cols3{grid-template-columns:1fr}.top .btn{width:100%;justify-content:center}}
+  @media (max-width:430px){.presets{grid-template-columns:1fr}.preset{min-height:0}h1{font-size:23px}}
+</style></head><body>
+<main class="wrap">
+  <div class="top">
+    <div>
+      <h1>Gerenciar usuários</h1>
+      <p class="sub">Crie o acesso de outra pessoa e ajuste, item por item, o que ela pode fazer. Você pode mudar as permissões depois, a qualquer momento.</p>
+    </div>
+    <button class="btn" id="openCreate" type="button">+ Criar usuário</button>
+  </div>
+  <div class="notice" role="note">
+    <p><strong>Cada usuário enxerga só os próprios clientes e dados.</strong> O master administra as contas e as permissões, mas não enxerga os clientes dos outros usuários.</p>
+  </div>
+  <div id="conteudo">
+    <p class="msg" id="carregando">Carregando usuários...</p>
+    <div class="grid" id="grade" hidden>
+      <section class="card" aria-labelledby="listTitle">
+        <h2 id="listTitle">Usuários</h2>
+        <p class="hint" id="listCount"></p>
+        <input class="search" id="search" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário por nome ou e-mail">
+        <div id="userList"></div>
+      </section>
+      <section class="card" aria-labelledby="permTitle">
+        <div class="perm-head">
+          <div class="avatar" id="permAvatar" aria-hidden="true"></div>
+          <div><h2 id="permTitle">Permissões</h2><div class="u-mail" id="permWho"></div></div>
+        </div>
+        <p class="hint" style="margin-top:10px">Comece por um conjunto pronto e ajuste os interruptores como quiser. As permissões valem só dentro da base desse usuário.</p>
+        <div class="presets" role="group" aria-label="Conjuntos prontos de permissões">
+          <button class="preset" type="button" data-preset="leitura"><b>Somente leitura</b><span>Vê os próprios clientes, sem editar nem disparar.</span></button>
+          <button class="preset" type="button" data-preset="operacional"><b>Operacional</b><span>Trabalha na base própria, sem excluir nem gerenciar usuários.</span></button>
+          <button class="preset" type="button" data-preset="master"><b>Master</b><span>Tudo liberado, incluindo criar e editar usuários.</span></button>
+        </div>
+        <p class="preset-note" id="presetNote"></p>
+        <div id="permRows"></div>
+        <div class="warn" id="masterWarn" role="alert"><span>Este é o <strong>último master</strong> ativo. Ele não pode ser rebaixado nem desativado, para o sistema nunca ficar sem quem administre as contas. Crie outro master antes, se precisar trocar.</span></div>
+        <div class="perm-foot">
+          <span class="dirty" id="dirtyLabel">Nenhuma alteração pendente</span>
+          <button class="btn" id="savePerms" type="button" disabled>Salvar permissões</button>
+        </div>
+        <p class="msg erro" id="permErro" hidden></p>
+        <p class="msg sucesso" id="permSucesso" hidden></p>
+      </section>
+    </div>
+    <section class="card audit" id="auditCard" hidden>
+      <h2>Registro de alterações</h2>
+      <p class="hint">Quem criou, alterou permissão, desativou ou pediu redefinição de senha. Visível só para master.</p>
+      <div id="auditList"></div>
+    </section>
+    <p class="msg erro" id="erroGeral" hidden></p>
+  </div>
+</main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+  <form class="modal" id="createForm" novalidate>
+    <h2 id="createTitle">Criar usuário</h2>
+    <p class="hint">A pessoa entra com a base dela, separada da sua. Depois de criar, você pode editar as permissões dela na lista.</p>
+    <div class="field"><label for="newName">Nome</label><input type="text" id="newName" autocomplete="off" placeholder="Ex.: Marina Costa"></div>
+    <div class="field"><label for="newEmail">E-mail de acesso</label><input type="email" id="newEmail" autocomplete="off" placeholder="Ex.: marina@empresa.com.br"></div>
+    <fieldset class="field"><legend>Conjunto inicial de permissões</legend>
+      <div class="options cols3">
+        <label class="opt"><input type="radio" name="preset" value="leitura"><span><b>Somente leitura</b><span>Só consulta a base própria.</span></span></label>
+        <label class="opt"><input type="radio" name="preset" value="operacional" checked><span><b>Operacional</b><span>Uso do dia a dia, sem excluir.</span></span></label>
+        <label class="opt"><input type="radio" name="preset" value="master"><span><b>Master</b><span>Tudo, incluindo usuários.</span></span></label>
+      </div>
+    </fieldset>
+    <fieldset class="field"><legend>Forma de acesso</legend>
+      <div class="options">
+        <label class="opt"><input type="radio" name="access" value="convite" checked><span><b>Convite por e-mail</b><span>A pessoa recebe um link e cria a própria senha.</span></span></label>
+        <label class="opt"><input type="radio" name="access" value="senha"><span><b>Senha temporária</b><span>Você recebe uma senha provisória para passar para ela, com troca obrigatória no primeiro acesso.</span></span></label>
+      </div>
+    </fieldset>
+    <div class="form-notice"><span>O usuário novo <strong>começa com a base dele vazia</strong> e cadastra os próprios clientes. Ele não tem acesso aos seus clientes, e você não enxerga os clientes dele.</span></div>
+    <p class="form-error" id="formError"></p>
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" id="cancelCreate">Cancelar</button>
+      <button class="btn" type="submit" id="confirmCreate">Confirmar criação</button>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="senhaOverlay" role="dialog" aria-modal="true" aria-labelledby="senhaTitle">
+  <div class="modal">
+    <h2 id="senhaTitle">Senha temporária criada</h2>
+    <p class="hint">Passe esta senha para a pessoa por um canal seguro. Ela aparece só agora e a troca é obrigatória no primeiro acesso.</p>
+    <div class="senha-caixa"><code id="senhaValor"></code></div>
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" id="copiarSenha">Copiar senha</button>
+      <button class="btn" type="button" id="fecharSenha">Entendi, fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
-// Fatiamento (lote 6): página própria; sessão lida do navegador (mesma
-// origem, sem token embutido ou repassado). As travas são as mesmas de
-// antes e uma a mais: além de a home só abrir para master, esta página
-// confere o papel da sessão atual antes de listar qualquer usuário; as
-// funções administrativas no banco (definir_papel_usuario/excluir_usuario)
-// continuam conferindo o papel master internamente.
-var doc = document;
-var novaJanela = window;
-var sessaoAtual = null;
+// Usuarios e permissoes editaveis, aprovados pelo Brunno em 25/12/2026.
+// A trava real fica no banco e na funcao de servidor admin-usuarios:
+// esta tela apenas mostra e pede. Sessao lida do navegador, mesma origem,
+// sem token embutido.
 var sb = supabase.createClient('https://segeufywrjmstfmfscdi.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI', { auth: { detectSessionInUrl: false } });
-var _usuariosCache = [];
+if (window.crInstalarAuthFetch) crInstalarAuthFetch(sb);
 
-function renderizarLinhas(lista) {
-  var cont = doc.getElementById('gu-conteudo');
-  var termo = (doc.getElementById('gu-busca').value || '').trim().toLowerCase();
-  var filtrada = !termo ? lista : lista.filter(function(u) {
-    return (u.nome || '').toLowerCase().indexOf(termo) !== -1 || (u.email || '').toLowerCase().indexOf(termo) !== -1;
+var PERMS = [
+  { id: 'ver_clientes', nome: 'Ver meus clientes', desc: 'Consultar a própria base de clientes.' },
+  { id: 'editar_clientes', nome: 'Editar meus clientes', desc: 'Cadastrar e alterar clientes da própria base.' },
+  { id: 'consolidacao', nome: 'Consolidação', desc: 'Importar e consolidar posições dos próprios clientes.' },
+  { id: 'disparo_whatsapp', nome: 'Disparo WhatsApp', desc: 'Enviar mensagens para os próprios clientes.' },
+  { id: 'email_massa', nome: 'E-mail em massa', desc: 'Enviar e-mail para vários clientes próprios de uma vez.' },
+  { id: 'analises_ferramentas', nome: 'Análises e ferramentas', desc: 'Calculadoras, comparativos e estudos.' },
+  { id: 'carteira_recomendada', nome: 'Carteira recomendada', desc: 'Editar a carteira e os cadastros compartilhados.' },
+  { id: 'excluir_lixeira', nome: 'Excluir e lixeira', desc: 'Excluir registros e mexer na lixeira da própria base.' },
+  { id: 'gerenciar_usuarios', nome: 'Gerenciar usuários', desc: 'Criar usuários e editar permissões. Não dá acesso aos clientes de ninguém.' }
+];
+var PRESETS = {
+  leitura: { label: 'Somente leitura', badge: 'leitura', perms: ['ver_clientes', 'analises_ferramentas'] },
+  operacional: { label: 'Operacional', badge: 'operacional', perms: ['ver_clientes', 'editar_clientes', 'consolidacao', 'disparo_whatsapp', 'email_massa', 'analises_ferramentas'] },
+  master: { label: 'Master', badge: 'master', perms: PERMS.map(function (p) { return p.id; }) }
+};
+
+var sessaoAtual = null;
+var usuarios = [];
+var selectedId = null;
+var draft = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(t) { return window.crEscHtml ? crEscHtml(t) : String(t == null ? '' : t); }
+function permSet(lista) {
+  var s = {};
+  PERMS.forEach(function (p) { s[p.id] = lista.indexOf(p.id) !== -1; });
+  return s;
+}
+function normalizar(permissoes) {
+  var s = {};
+  PERMS.forEach(function (p) { s[p.id] = !!(permissoes && permissoes[p.id]); });
+  if (s.editar_clientes) s.ver_clientes = true;
+  return s;
+}
+function presetOf(permissoes) {
+  for (var key in PRESETS) {
+    var lista = PRESETS[key].perms;
+    var igual = PERMS.every(function (p) { return !!permissoes[p.id] === (lista.indexOf(p.id) !== -1); });
+    if (igual) return key;
+  }
+  return 'personalizado';
+}
+function iniciais(nome, email) {
+  var base = String(nome || email || '?').trim();
+  var partes = base.split(/\s+/);
+  return (((partes[0] || '')[0] || '?') + (partes.length > 1 ? (partes[partes.length - 1][0] || '') : '')).toUpperCase();
+}
+function selecionado() {
+  return usuarios.filter(function (u) { return u.id === selectedId; })[0] || null;
+}
+function mastersAtivos() {
+  return usuarios.filter(function (u) { return u.ativo && u.permissoes.gerenciar_usuarios; }).length;
+}
+function ultimoMaster(u) {
+  return !!(u && u.ativo && u.permissoes.gerenciar_usuarios && mastersAtivos() === 1);
+}
+function mostrarErro(el, texto) {
+  el.textContent = texto || '';
+  el.hidden = !texto;
+}
+
+function renderList() {
+  var q = ($('search').value || '').trim().toLowerCase();
+  var ativos = usuarios.filter(function (u) { return u.ativo; }).length;
+  $('listCount').textContent = usuarios.length + ' usuários cadastrados, ' + ativos + ' ativos.';
+  var shown = usuarios.filter(function (u) {
+    return !q || String(u.nome || '').toLowerCase().indexOf(q) !== -1 ||
+      String(u.email || '').toLowerCase().indexOf(q) !== -1;
   });
-  // nome e e-mail são informados por quem cria a conta: nunca inserir como HTML
-  var limpo = function(t) { return String(t === undefined || t === null ? '' : t).split('&').join('&amp;').split('"').join('&quot;').split('<').join('&lt;').split('>').join('&gt;'); };
-  var linhas = filtrada.map(function(u) {
-    var ehMaster = u.role === 'master';
-    var proprioUsuario = sessaoAtual && u.id === sessaoAtual.user.id;
-    return '<tr>' +
-      '<td>' + limpo(u.nome || '—') + '</td>' +
-      '<td>' + limpo(u.email) + '</td>' +
-      '<td><span class="papel ' + (ehMaster ? 'papel-master' : 'papel-comum') + '">' + (ehMaster ? 'MASTER' : 'COMUM') + '</span></td>' +
-      '<td><div class="acoes-cel">' +
-      '<button type="button" data-acao="papel" data-email="' + limpo(u.email) + '" data-papel="' + (ehMaster ? 'comum' : 'master') + '"' +
-      (proprioUsuario ? ' disabled title="Não é possível alterar o próprio papel."' : '') + '>' +
-      (ehMaster ? 'Tornar comum' : 'Tornar master') + '</button>' +
-      '<button type="button" class="btn-excluir" data-acao="excluir" data-email="' + limpo(u.email) + '"' +
-      (proprioUsuario ? ' disabled title="Não é possível excluir a própria conta."' : '') + '>Excluir</button>' +
-      '</div></td>' +
-      '</tr>';
+  if (!shown.length) {
+    $('userList').innerHTML = '<div class="empty">Nenhum usuário encontrado para essa busca.</div>';
+    return;
+  }
+  $('userList').innerHTML = shown.map(function (u) {
+    var key = presetOf(u.permissoes);
+    var badge = key === 'personalizado'
+      ? '<span class="badge personalizado">Personalizado</span>'
+      : '<span class="badge ' + PRESETS[key].badge + '">' + PRESETS[key].label + '</span>';
+    var status = !u.ativo
+      ? '<span class="status off"><span class="dot"></span>Desativado</span>'
+      : u.convite_pendente
+        ? '<span class="status pendente"><span class="dot"></span>Convite pendente</span>'
+        : '<span class="status"><span class="dot"></span>Ativo</span>';
+    var voce = sessaoAtual && u.id === sessaoAtual.user.id;
+    var last = ultimoMaster(u);
+    var acoes = '<button class="btn ghost small" type="button" data-act="perms" data-id="' + esc(u.id) + '">Editar permissões</button>' +
+      '<button class="btn ghost small" type="button" data-act="senha" data-id="' + esc(u.id) + '">Redefinir senha</button>';
+    if (u.ativo) {
+      acoes += '<button class="btn danger-ghost small" type="button" data-act="off" data-id="' + esc(u.id) + '"' +
+        ((last || voce) ? ' disabled' : '') + '>Desativar</button>';
+    } else {
+      acoes += '<button class="btn ghost small" type="button" data-act="on" data-id="' + esc(u.id) + '">Reativar</button>';
+    }
+    return '<article class="user' + (u.id === selectedId ? ' selected' : '') + (u.ativo ? '' : ' off') + '">' +
+      '<div class="avatar" aria-hidden="true">' + esc(iniciais(u.nome, u.email)) + '</div>' +
+      '<div class="u-main"><div class="u-name">' + esc(u.nome || 'Sem nome') +
+      (voce ? ' <span class="status">(você)</span>' : '') + '</div>' +
+      '<div class="u-mail">' + esc(u.email || '') + '</div>' +
+      '<div class="u-meta">' + badge + status + '</div>' +
+      '<div class="u-actions">' + acoes + '</div>' +
+      (last ? '<p class="lock-note">Último master ativo: não pode ser rebaixado nem desativado.</p>' : '') +
+      '</div></article>';
   }).join('');
-  cont.innerHTML = '<table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Ações</th></tr></thead><tbody>' +
-    (linhas || '<tr><td colspan="4">Nenhum usuário encontrado.</td></tr>') + '</tbody></table>';
+}
 
-  Array.prototype.forEach.call(cont.querySelectorAll('button[data-acao="papel"]'), function(btn) {
-    btn.addEventListener('click', function() {
-      var email = btn.getAttribute('data-email');
-      var papel = btn.getAttribute('data-papel');
-      var elErro = doc.getElementById('gu-erro');
-      var elSucesso = doc.getElementById('gu-sucesso');
-      elErro.hidden = true; elSucesso.hidden = true;
-      btn.disabled = true;
-      sb.rpc('definir_papel_usuario', { alvo_email: email, novo_papel: papel }).then(function(res) {
-        if (res.error) throw res.error;
-        elSucesso.textContent = '✓ ' + email + ' agora é ' + (papel === 'master' ? 'MASTER' : 'COMUM') + '.';
-        elSucesso.hidden = false;
-        carregarLista();
-      }).catch(function(e) {
-        elErro.textContent = 'Erro: ' + (e && e.message ? e.message : String(e));
-        elErro.hidden = false;
-        btn.disabled = false;
-      });
-    });
+function renderPanel() {
+  var u = selecionado();
+  if (!u || !draft) return;
+  $('permAvatar').textContent = iniciais(u.nome, u.email);
+  $('permWho').textContent = (u.nome || 'Sem nome') + ' · ' + (u.email || '') + (u.ativo ? '' : ' · desativado');
+  var key = presetOf(draft);
+  document.querySelectorAll('.preset').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-preset') === key);
   });
+  $('presetNote').textContent = key === 'personalizado'
+    ? 'Conjunto personalizado: os interruptores não seguem nenhum conjunto pronto.'
+    : 'Conjunto atual: ' + PRESETS[key].label + '. Toque em outro conjunto para aplicar de uma vez.';
+  var voce = sessaoAtual && u.id === sessaoAtual.user.id;
+  var last = ultimoMaster(u);
+  $('permRows').innerHTML = PERMS.map(function (p) {
+    var travado = voce || (last && p.id === 'gerenciar_usuarios');
+    return '<div class="perm-row"><div class="perm-text"><b>' + esc(p.nome) + '</b><span>' + esc(p.desc) +
+      (voce ? ' Você não altera as próprias permissões.' : '') +
+      (!voce && last && p.id === 'gerenciar_usuarios' ? ' Travado enquanto for o último master.' : '') +
+      '</span></div><label class="switch"><input type="checkbox" data-perm="' + p.id + '"' +
+      (draft[p.id] ? ' checked' : '') + (travado ? ' disabled' : '') +
+      ' aria-label="' + esc(p.nome) + '"><span class="track"></span></label></div>';
+  }).join('');
+  $('masterWarn').classList.toggle('show', last);
+  var dirty = PERMS.some(function (p) { return draft[p.id] !== u.permissoes[p.id]; });
+  $('savePerms').disabled = !dirty || voce;
+  $('dirtyLabel').textContent = voce ? 'Suas permissões só outro master altera'
+    : dirty ? 'Alterações ainda não salvas' : 'Nenhuma alteração pendente';
+  $('dirtyLabel').classList.toggle('on', dirty && !voce);
+}
 
-  Array.prototype.forEach.call(cont.querySelectorAll('button[data-acao="excluir"]'), function(btn) {
-    btn.addEventListener('click', function() {
-      var email = btn.getAttribute('data-email');
-      var elErro = doc.getElementById('gu-erro');
-      var elSucesso = doc.getElementById('gu-sucesso');
-      elErro.hidden = true; elSucesso.hidden = true;
-      if (!novaJanela.confirm('Excluir definitivamente a conta ' + email + '? Esta ação não pode ser desfeita.')) return;
-      btn.disabled = true;
-      sb.rpc('excluir_usuario', { alvo_email: email }).then(function(res) {
-        if (res.error) throw res.error;
-        elSucesso.textContent = '✓ ' + email + ' foi excluído.';
-        elSucesso.hidden = false;
-        carregarLista();
-      }).catch(function(e) {
-        elErro.textContent = 'Erro: ' + (e && e.message ? e.message : String(e));
-        elErro.hidden = false;
-        btn.disabled = false;
-      });
-    });
+function selectUser(id, rolar) {
+  selectedId = id;
+  var u = selecionado();
+  draft = u ? Object.assign({}, u.permissoes) : null;
+  mostrarErro($('permErro'), '');
+  $('permSucesso').hidden = true;
+  renderList();
+  renderPanel();
+  if (rolar && window.innerWidth <= 860) {
+    $('permTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function chamarAdmin(corpo) {
+  return sb.functions.invoke('admin-usuarios', { body: corpo }).then(function (r) {
+    if (r.error) {
+      var msg = 'Não foi possível concluir. Tente de novo.';
+      if (r.error.context && r.error.context.json) {
+        return r.error.context.json().then(function (j) {
+          throw new Error((j && j.error) || msg);
+        }).catch(function (e) {
+          throw (e instanceof Error && e.message !== msg) ? e : new Error(msg);
+        });
+      }
+      throw new Error(msg);
+    }
+    if (r.data && r.data.error) throw new Error(r.data.error);
+    return r.data;
   });
 }
 
-function carregarLista() {
-  sb.from('profiles').select('id,email,nome,role').order('email', { ascending: true }).then(function(r) {
-    if (r.error) {
-      doc.getElementById('gu-conteudo').innerHTML = '<p class="msg erro">Erro ao carregar usuários: ' + (r.error.message || '') + '</p>';
+function carregarAuditoria() {
+  sb.from('auditoria_usuarios')
+    .select('criado_em,ator_email,alvo_email,acao')
+    .order('criado_em', { ascending: false })
+    .limit(30)
+    .then(function (r) {
+      if (r.error || !r.data || !r.data.length) { $('auditCard').hidden = true; return; }
+      var rotulos = {
+        usuario_criado: 'Usuário criado',
+        permissoes_alteradas: 'Permissões alteradas',
+        usuario_desativado: 'Usuário desativado',
+        usuario_reativado: 'Usuário reativado',
+        senha_redefinicao_solicitada: 'Redefinição de senha solicitada',
+        usuario_excluido: 'Usuário excluído'
+      };
+      $('auditList').innerHTML = r.data.map(function (a) {
+        var quando = new Date(a.criado_em).toLocaleString('pt-BR');
+        return '<div class="audit-item"><div><strong>' + esc(rotulos[a.acao] || a.acao) + '</strong>' +
+          '<small>' + esc(a.alvo_email || '') + ' · por ' + esc(a.ator_email || '') + '</small></div>' +
+          '<span class="audit-quando">' + esc(quando) + '</span></div>';
+      }).join('');
+      $('auditCard').hidden = false;
+    });
+}
+
+function carregarLista(manterSelecao) {
+  return sb.from('profiles')
+    .select('id,email,nome,role,permissoes,conjunto,ativo,convite_pendente')
+    .order('email', { ascending: true })
+    .then(function (r) {
+      if (r.error) throw r.error;
+      usuarios = (r.data || []).map(function (u) {
+        u.permissoes = normalizar(u.permissoes || (u.role === 'master'
+          ? permSet(PRESETS.master.perms) : permSet(PRESETS.operacional.perms)));
+        u.ativo = u.ativo !== false;
+        return u;
+      });
+      if (!manterSelecao || !selecionado()) {
+        var outro = usuarios.filter(function (u) {
+          return !sessaoAtual || u.id !== sessaoAtual.user.id;
+        })[0] || usuarios[0];
+        selectedId = outro ? outro.id : null;
+      }
+      var u = selecionado();
+      draft = u ? Object.assign({}, u.permissoes) : null;
+      renderList();
+      renderPanel();
+      carregarAuditoria();
+    });
+}
+
+$('userList').addEventListener('click', function (ev) {
+  var btn = ev.target.closest('button[data-act]');
+  if (!btn || btn.disabled) return;
+  var id = btn.getAttribute('data-id');
+  var u = usuarios.filter(function (x) { return x.id === id; })[0];
+  var act = btn.getAttribute('data-act');
+  if (act === 'perms') { selectUser(id, true); return; }
+  if (act === 'senha') {
+    if (!window.confirm('Enviar o link de redefinição de senha para ' + u.email + '?')) return;
+    btn.disabled = true;
+    chamarAdmin({ acao: 'redefinir_senha', alvo_id: id }).then(function () {
+      if (window.crToast) crToast('ok', 'Link enviado', 'A pessoa define a nova senha pelo e-mail dela.');
+      carregarAuditoria();
+    }).catch(function (e) {
+      mostrarErro($('erroGeral'), e.message);
+    }).finally(function () { btn.disabled = false; });
+    return;
+  }
+  if (act === 'off' || act === 'on') {
+    var desativar = act === 'off';
+    if (desativar && !window.confirm('Desativar ' + (u.nome || u.email) + '? O acesso fica bloqueado na hora, sem apagar a base dele.')) return;
+    btn.disabled = true;
+    chamarAdmin({ acao: desativar ? 'desativar' : 'reativar', alvo_id: id }).then(function () {
+      if (window.crToast) crToast('ok', desativar ? 'Usuário desativado' : 'Usuário reativado',
+        desativar ? 'O acesso fica bloqueado, sem apagar a base dele.' : 'Ele volta a acessar a própria base.');
+      return carregarLista(true);
+    }).catch(function (e) {
+      mostrarErro($('erroGeral'), e.message);
+      btn.disabled = false;
+    });
+  }
+});
+
+$('search').addEventListener('input', renderList);
+
+document.querySelectorAll('.preset').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var u = selecionado();
+    if (!u) return;
+    if (sessaoAtual && u.id === sessaoAtual.user.id) return;
+    var key = btn.getAttribute('data-preset');
+    if (ultimoMaster(u) && key !== 'master') {
+      mostrarErro($('permErro'), 'O último master não pode ser rebaixado. Crie outro master antes.');
       return;
     }
-    _usuariosCache = r.data || [];
-    renderizarLinhas(_usuariosCache);
+    draft = permSet(PRESETS[key].perms);
+    renderPanel();
   });
-}
+});
 
-function iniciarGerenciarUsuarios() {
-  sb.auth.getSession().then(function(r) {
+$('permRows').addEventListener('change', function (ev) {
+  var input = ev.target.closest('input[data-perm]');
+  if (!input || !draft) return;
+  var id = input.getAttribute('data-perm');
+  draft[id] = input.checked;
+  if (id === 'editar_clientes' && input.checked) draft.ver_clientes = true;
+  if (id === 'ver_clientes' && !input.checked) draft.editar_clientes = false;
+  renderPanel();
+});
+
+$('savePerms').addEventListener('click', function () {
+  var u = selecionado();
+  if (!u || !draft) return;
+  var btn = $('savePerms');
+  btn.disabled = true;
+  mostrarErro($('permErro'), '');
+  $('permSucesso').hidden = true;
+  sb.rpc('definir_permissoes_usuario', { p_alvo_id: u.id, p_permissoes: draft })
+    .then(function (r) {
+      if (r.error) throw r.error;
+      $('permSucesso').textContent = 'Permissões de ' + (u.nome || u.email) + ' salvas. Valem no próximo acesso dele.';
+      $('permSucesso').hidden = false;
+      return carregarLista(true);
+    })
+    .catch(function (e) {
+      mostrarErro($('permErro'), 'Erro: ' + (e && e.message ? e.message : String(e)));
+      renderPanel();
+    });
+});
+
+/* Criar usuário */
+var overlay = $('overlay');
+var form = $('createForm');
+function fecharModal() { overlay.classList.remove('open'); }
+$('openCreate').addEventListener('click', function () {
+  $('formError').classList.remove('show');
+  overlay.classList.add('open');
+  setTimeout(function () { $('newName').focus(); }, 30);
+});
+$('cancelCreate').addEventListener('click', fecharModal);
+overlay.addEventListener('click', function (ev) { if (ev.target === overlay) fecharModal(); });
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') { fecharModal(); $('senhaOverlay').classList.remove('open'); }
+});
+
+form.addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var nome = $('newName').value.trim();
+  var email = $('newEmail').value.trim();
+  var conjunto = form.querySelector('input[name="preset"]:checked').value;
+  var forma = form.querySelector('input[name="access"]:checked').value;
+  var erro = $('formError');
+  erro.classList.remove('show');
+  if (!nome || email.indexOf('@') === -1) {
+    erro.textContent = 'Preencha o nome e um e-mail válido para criar o usuário.';
+    erro.classList.add('show');
+    return;
+  }
+  if (usuarios.some(function (u) { return String(u.email || '').toLowerCase() === email.toLowerCase(); })) {
+    erro.textContent = 'Já existe um usuário com esse e-mail.';
+    erro.classList.add('show');
+    return;
+  }
+  var btn = $('confirmCreate');
+  btn.disabled = true;
+  btn.textContent = 'Criando...';
+  chamarAdmin({ acao: 'criar', nome: nome, email: email, conjunto: conjunto, forma: forma })
+    .then(function (dados) {
+      form.reset();
+      form.querySelector('input[name="preset"][value="operacional"]').checked = true;
+      form.querySelector('input[name="access"][value="convite"]').checked = true;
+      fecharModal();
+      if (dados && dados.senha_temporaria) {
+        $('senhaValor').textContent = dados.senha_temporaria;
+        $('senhaOverlay').classList.add('open');
+      } else if (window.crToast) {
+        crToast('ok', 'Usuário criado', 'O convite vai para ' + email + ' e a base dele começa vazia.');
+      }
+      return carregarLista(false).then(function () {
+        if (dados && dados.id) selectUser(dados.id, false);
+      });
+    })
+    .catch(function (e) {
+      erro.textContent = e.message;
+      erro.classList.add('show');
+    })
+    .finally(function () {
+      btn.disabled = false;
+      btn.textContent = 'Confirmar criação';
+    });
+});
+
+$('fecharSenha').addEventListener('click', function () {
+  $('senhaValor').textContent = '';
+  $('senhaOverlay').classList.remove('open');
+});
+$('copiarSenha').addEventListener('click', function () {
+  var valor = $('senhaValor').textContent;
+  if (navigator.clipboard && valor) {
+    navigator.clipboard.writeText(valor).then(function () {
+      if (window.crToast) crToast('ok', 'Senha copiada', 'Passe por um canal seguro e feche esta tela.');
+    });
+  }
+});
+
+function iniciar() {
+  sb.auth.getSession().then(function (r) {
     sessaoAtual = (r && r.data && r.data.session) || null;
     if (!sessaoAtual) {
-      doc.getElementById('gu-conteudo').innerHTML = '<p class="msg erro">Acesso restrito a contas master. Faça login na página principal e tente novamente.</p>';
+      $('carregando').textContent = 'Acesso restrito a contas master. Faça login na página principal e tente novamente.';
+      $('carregando').className = 'msg erro';
       return;
     }
-    sb.from('profiles').select('role').eq('id', sessaoAtual.user.id).single().then(function(p) {
-      if (!p.data || p.data.role !== 'master') {
-        doc.getElementById('gu-conteudo').innerHTML = '<p class="msg erro">Acesso restrito a contas master.</p>';
-        return;
-      }
-      doc.getElementById('gu-busca').addEventListener('input', function() { renderizarLinhas(_usuariosCache); });
-      carregarLista();
-    });
+    sb.from('profiles').select('role,permissoes,ativo').eq('id', sessaoAtual.user.id).single()
+      .then(function (p) {
+        var permissoes = normalizar(p.data && p.data.permissoes);
+        var ehMaster = !!(p.data && p.data.ativo !== false && permissoes.gerenciar_usuarios);
+        if (!ehMaster) {
+          $('carregando').textContent = 'Acesso restrito a contas master.';
+          $('carregando').className = 'msg erro';
+          return;
+        }
+        $('carregando').hidden = true;
+        $('grade').hidden = false;
+        return carregarLista(false);
+      })
+      .catch(function (e) {
+        $('carregando').textContent = 'Erro ao carregar usuários: ' + (e && e.message ? e.message : String(e));
+        $('carregando').className = 'msg erro';
+      });
   });
 }
-iniciarGerenciarUsuarios();
+iniciar();
 </script>
 </body></html>

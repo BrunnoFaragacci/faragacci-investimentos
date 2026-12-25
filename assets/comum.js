@@ -261,3 +261,58 @@ function crToast(tipo, titulo, detalhe, opcoes) {
   return montar();
 }
 window.crToast = crToast;
+
+// Permissoes editaveis do usuario logado, aprovadas em 25/12/2026.
+// A trava real fica no banco. Aqui a tela apenas esconde o que o usuario
+// nao pode usar e mostra aviso claro quando abre uma tela sem permissao.
+var CR_PERMISSOES_TODAS = [
+  'ver_clientes', 'editar_clientes', 'consolidacao', 'disparo_whatsapp',
+  'email_massa', 'analises_ferramentas', 'carteira_recomendada',
+  'excluir_lixeira', 'gerenciar_usuarios'
+];
+function crNormalizarPermissoes(permissoes, role) {
+  var saida = {};
+  var temMapa = permissoes && typeof permissoes === 'object';
+  CR_PERMISSOES_TODAS.forEach(function (k) {
+    saida[k] = temMapa ? !!permissoes[k] : role === 'master';
+  });
+  if (!temMapa && role !== 'master') {
+    // Antes da migration, comum usava o dia a dia sem cadastros compartilhados.
+    ['ver_clientes', 'editar_clientes', 'consolidacao', 'disparo_whatsapp',
+     'email_massa', 'analises_ferramentas'].forEach(function (k) { saida[k] = true; });
+  }
+  if (saida.editar_clientes) saida.ver_clientes = true;
+  return saida;
+}
+function crCarregarPermissoes(sb) {
+  if (!sb) return Promise.resolve(null);
+  return sb.auth.getSession().then(function (r) {
+    var sessao = r && r.data && r.data.session;
+    if (!sessao) return null;
+    return sb.from('profiles')
+      .select('role,permissoes,conjunto,ativo,convite_pendente,troca_senha_obrigatoria,nome')
+      .eq('id', sessao.user.id).single()
+      .then(function (p) {
+        if (!p.data) return null;
+        var ativo = p.data.ativo !== false && !p.data.convite_pendente &&
+          !p.data.troca_senha_obrigatoria;
+        var permissoes = crNormalizarPermissoes(p.data.permissoes, p.data.role);
+        if (!ativo) {
+          CR_PERMISSOES_TODAS.forEach(function (k) { permissoes[k] = false; });
+        }
+        return {
+          sessao: sessao,
+          nome: p.data.nome || '',
+          role: p.data.role,
+          conjunto: p.data.conjunto || '',
+          ativo: p.data.ativo !== false,
+          convitePendente: !!p.data.convite_pendente,
+          trocaSenhaObrigatoria: !!p.data.troca_senha_obrigatoria,
+          permissoes: permissoes,
+          tem: function (chave) { return !!permissoes[chave]; }
+        };
+      });
+  }).catch(function () { return null; });
+}
+window.crNormalizarPermissoes = crNormalizarPermissoes;
+window.crCarregarPermissoes = crCarregarPermissoes;

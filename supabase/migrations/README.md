@@ -31,3 +31,21 @@ Também faz `clientes_do_usuario()`, `liberar_acesso_cliente()` e
 `situacao_acesso_clientes()` ignorarem clientes na lixeira. Aplicada no
 Supabase em 18/12/2026, exatamente como versionada aqui. Reversível com
 `alter table public.clientes drop column if exists excluido_em;`.
+
+## Apelido do cliente (23/12/2026)
+
+`20261223180000_apelido_clientes.sql` adiciona `clientes.apelido`, opcional,
+usado pelo marcador `<<apelido>>` no WhatsApp e no e-mail, com reserva para
+o primeiro nome quando vazio. Aplicada no Supabase em 23/12/2026.
+
+## Usuários e permissões editáveis (25/12/2026)
+
+`20261225120000_usuarios_permissoes.sql` adiciona permissões por área ao
+perfil (`profiles.permissoes`, conjunto, ativo, convite pendente e troca de
+senha obrigatória), a função `tem_permissao()`, policies novas combinando
+dono e permissão, auditoria de alterações de usuário visível só para
+master e proteção do último master ativo. Contas atuais mantêm o acesso:
+master vira conjunto Master, comum vira Operacional só com os próprios
+clientes. Ninguém foi marcado como protegido sem confirmação de quem são
+as contas atuais. Aplicada no Supabase em 25/12/2026, exatamente como
+versionada aqui, depois de teste completo em transação com rollback.
