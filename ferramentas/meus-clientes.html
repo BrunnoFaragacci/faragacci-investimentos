@@ -147,6 +147,19 @@ function sincronizarSessaoDoOpener() {
 }
 
 var clientesCache = [];
+var ACESSO = null;
+function temPerm(chave) { return !ACESSO || ACESSO.tem(chave); }
+function aplicarPermissoesClientes() {
+  var novo = document.getElementById('btn-novo');
+  if (novo) novo.hidden = !temPerm('editar_clientes');
+  var lix = document.getElementById('btn-lixeira');
+  if (lix) lix.hidden = !temPerm('excluir_lixeira');
+  document.querySelectorAll('a[href="../whatsapp.html"]').forEach(function(a) { a.hidden = !temPerm('disparo_whatsapp'); });
+  document.querySelectorAll('a[href="../email.html"]').forEach(function(a) { a.hidden = !temPerm('email_massa'); });
+  document.querySelectorAll('[data-acao="excluir"]').forEach(function(b) { b.hidden = !temPerm('excluir_lixeira'); });
+  document.querySelectorAll('[data-acao="liberar"],[data-acao="revogar"]').forEach(function(b) { b.hidden = !temPerm('editar_clientes'); });
+  document.querySelectorAll('[data-acao="editar"]').forEach(function(b) { b.disabled = !temPerm('editar_clientes'); });
+}
 var editandoId = null;
 var CAMPOS = ['cliente-novo-nome', 'cliente-novo-apelido', 'cliente-novo-celular', 'cliente-novo-email', 'cliente-novo-curva', 'cliente-novo-nascimento', 'cliente-novo-conjuge', 'cliente-novo-conjuge-nascimento'];
 
@@ -376,11 +389,13 @@ function carregarClientes() {
     if (r.error) { cont.innerHTML = '<p class="vazio">Erro ao carregar clientes: ' + r.error.message + '</p>'; return; }
     clientesCache = r.data || [];
     renderizarLista();
+    aplicarPermissoesClientes();
     if (!clientesCache.some(function(c) { return c.email; })) return;
     sb.rpc('situacao_acesso_clientes').then(function(x) {
       acessoCache = {};
       ((x && !x.error && x.data) || []).forEach(function(a) { acessoCache[a.cliente_id] = a; });
       renderizarLista();
+      aplicarPermissoesClientes();
     });
   });
 }
@@ -519,7 +534,13 @@ CAMPOS.forEach(function(id) {
 });
 
 sincronizarSessaoDoOpener().then(function() {
-  carregarClientes();
+  var promessa = window.crCarregarPermissoes ? crCarregarPermissoes(sb) : Promise.resolve(null);
+  return promessa.then(function(acesso) {
+    ACESSO = acesso;
+    aplicarPermissoesClientes();
+    carregarClientes();
+  });
+}).then(function() {
   try {
     var abrirEm = Number(localStorage.getItem('cr_abrir_lixeira') || 0);
     if (abrirEm && Date.now() - abrirEm < 60000) { localStorage.removeItem('cr_abrir_lixeira'); alternarLixeira(true); }

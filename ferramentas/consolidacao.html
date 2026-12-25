@@ -842,6 +842,10 @@ var SB_URL = 'https://segeufywrjmstfmfscdi.supabase.co';
 var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI';
 var sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 var logado = false, ehMaster = false, msgCrit = '';
+// ehMaster aqui significa poder editar cadastros compartilhados
+// (permissao carteira_recomendada). Base propria e outra coisa: quem
+// tem clientes proprios nao cai na visao de conta de cliente.
+var TEM_BASE_PROPRIA = false, PODE_CONSOLIDAR = false;
 var CRIT = { seg: ['S1', 'S2', 'S3'], limite: null, bancos: {}, privado: {} };
 var SEGMENTOS = [
   ['S1', 'Maior porte: ativos totais a partir de 10% do PIB ou atividade internacional relevante'],
@@ -972,7 +976,15 @@ function iniciarCriterios() {
   }).then(function (res) {
     var u = res && res.data && res.data.user;
     if (!u) return false;
-    return sb.from('profiles').select('role').eq('id', u.id).single().then(function (x) { return !!(x.data && x.data.role === 'master'); });
+    return sb.from('profiles').select('role,permissoes,ativo,convite_pendente,troca_senha_obrigatoria').eq('id', u.id).single().then(function (x) {
+      var permissoes = window.crNormalizarPermissoes ? crNormalizarPermissoes(x.data && x.data.permissoes, x.data && x.data.role) : {};
+      if (x.data && (x.data.ativo === false || x.data.convite_pendente || x.data.troca_senha_obrigatoria)) {
+        Object.keys(permissoes).forEach(function (k) { permissoes[k] = false; });
+      }
+      TEM_BASE_PROPRIA = !!(permissoes.ver_clientes || permissoes.consolidacao);
+      PODE_CONSOLIDAR = !!permissoes.consolidacao;
+      return !!permissoes.carteira_recomendada;
+    });
   }).then(function (m) { ehMaster = !!m; return Promise.all([carregarCriterios(), carregarClientes(), carregarSalvas()]); }).then(function () { massaIniciar(); return carregarMinhaCarteira(); })
     .catch(function () { logado = false; })
     .then(function () { aposAlterarCriterios(); window.LOTE_PRONTO = LOTE && logado; });
@@ -984,7 +996,7 @@ function renderCriterios() {
   if (!el) return;
   var dis = ehMaster ? '' : ' disabled';
   var perm = !logado ? 'Entre no site com a sua conta para consultar e atualizar os critérios (esta janela deve ser aberta a partir do site autenticado).'
-    : (ehMaster ? 'Você é master: as alterações são gravadas na hora e valem para todos os usuários.' : 'Somente o usuário master altera os critérios; você pode consultá-los.');
+    : (ehMaster ? 'Você pode editar os cadastros compartilhados: as alterações são gravadas na hora e valem para todos os usuários.' : 'Somente quem tem a permissão de carteira recomendada altera os critérios; você pode consultá-los.');
   var segs = SEGMENTOS.map(function (s) {
     var on = CRIT.seg.indexOf(s[0]) !== -1;
     return '<button type="button" class="seg-chip' + (on ? ' on' : '') + '" data-cseg="' + s[0] + '"' + dis + ' title="' + esc(s[1]) + '">' + s[0] + '</button>';
@@ -3501,7 +3513,7 @@ function renderFaixaCliente() {
   }
   var row = MINHAS[MINHA_IDX] || {};
   var sel = MINHAS.length > 1 ? '<div style="margin-top:10px;"><select id="sel-minha">' + MINHAS.map(function (m, i) { return '<option value="' + i + '"' + (i === MINHA_IDX ? ' selected' : '') + '>' + esc(m.cliente_nome || 'Carteira') + ' (atualizada em ' + dataHoraBR(m.updated_at) + ')</option>'; }).join('') + '</select></div>' : '';
-  var sair = ehMaster ? '<div style="margin-top:10px;"><button type="button" class="btn btn-peq" data-sair-cliente="1">Sair da visão do cliente</button></div>' : '';
+  var sair = TEM_BASE_PROPRIA ? '<div style="margin-top:10px;"><button type="button" class="btn btn-peq" data-sair-cliente="1">Sair da visão do cliente</button></div>' : '';
   el.hidden = false;
   el.innerHTML = '<div class="card-titulo">Minha carteira' + (row.cliente_nome ? ' · ' + esc(row.cliente_nome) : '') + '</div><p class="card-sub">Visualização somente para leitura da carteira acompanhada pelo seu assessor. Dados atualizados pelo assessor em ' + esc(dataHoraBR(row.updated_at)) + '. As cotações de ações, fundos imobiliários e ETFs são atualizadas automaticamente; os demais valores correspondem à data-base dos arquivos.</p>' + sel + sair;
 }
@@ -3532,13 +3544,13 @@ function sairModoCliente() {
 var EMAIL_CONTA = '', MINHAS_OK = false;
 function carregarMinhaCarteira() {
   if (!sb || !logado) return Promise.resolve();
-  if (!ehMaster) { MODO_CLIENTE = true; document.body.classList.add('modo-cliente'); renderFaixaCliente(); }
+  if (!TEM_BASE_PROPRIA) { MODO_CLIENTE = true; document.body.classList.add('modo-cliente'); renderFaixaCliente(); }
   return Promise.resolve(sb.auth.getUser()).then(function (res) { EMAIL_CONTA = (res && res.data && res.data.user && res.data.user.email) || ''; }).catch(function () {})
     .then(function () { return sb.rpc('minha_consolidacao'); })
     .then(function (r) {
       MINHAS_OK = !!r && !r.error;
       MINHAS = MINHAS_OK && Array.isArray(r.data) ? r.data.filter(function (m) { return m && m.dados && m.dados.D; }) : [];
-      if (MINHAS.length && !ehMaster && !D) entrarModoCliente(MINHAS[0]);
+      if (MINHAS.length && !TEM_BASE_PROPRIA && !D) entrarModoCliente(MINHAS[0]);
       renderFaixaCliente();
     }).catch(function () { renderFaixaCliente(); });
 }
@@ -3617,7 +3629,7 @@ function retomarUltimoCliente() {
   // filtrada por RLS). O sinal e de uso unico: consumido aqui.
   var idExplicito = '';
   try { idExplicito = localStorage.getItem('cr_abrir_cliente') || ''; if (idExplicito) localStorage.removeItem('cr_abrir_cliente'); } catch (e) {}
-  if (!ehMaster && !idExplicito) return;
+  if (!TEM_BASE_PROPRIA && !idExplicito) return;
   var id = idExplicito;
   if (!id) { try { id = localStorage.getItem('cons_ultimo_cliente') || ''; } catch (e) {} }
   var c = CLIENTES.filter(function (x) { return x.id === id; })[0];

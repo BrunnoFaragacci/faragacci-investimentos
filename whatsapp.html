@@ -239,6 +239,7 @@ label.rot{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
   </div>
 </div>
 
+<script src="assets/comum.js"></script>
 <script src="envio-fila.js?v=3"></script>
 <script src="anexos-clientes.js?v=3"></script>
 <script src="resumo-lote.js?v=4"></script>
@@ -1057,6 +1058,12 @@ $('parar').onclick = function () { pararPedido = true; this.hidden = true; };
 (async function () {
   var sessao = (await sb.auth.getSession()).data.session;
   if (!sessao) { $('aviso-login').hidden = false; return; }
+  var acesso = window.crCarregarPermissoes ? await crCarregarPermissoes(sb) : null;
+  if (acesso && !acesso.tem('disparo_whatsapp')) {
+    $('aviso-login').hidden = false;
+    $('aviso-login').textContent = 'Seu usuário não tem permissão de disparo de WhatsApp. Peça ao master para liberar em Gerenciar usuários.';
+    return;
+  }
   var res = await sb.from('clientes').select('id,nome,apelido,celular,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
   if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
   clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });

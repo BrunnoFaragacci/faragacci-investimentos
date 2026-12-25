@@ -536,7 +536,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       </div>
       <div class="cetip-field">
         <label>Senha</label>
-        <input type="password" id="auth-criar-senha" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+        <input type="password" id="auth-criar-senha" placeholder="Mínimo 12 caracteres" autocomplete="new-password">
       </div>
       <div class="cetip-field">
         <label>Confirmar senha</label>
@@ -567,10 +567,11 @@ h2{font-size:32px;letter-spacing:-.02em;}
 
       <hr style="border:none;border-top:1px solid var(--line);margin:18px 0;">
 
+      <p id="conta-senha-aviso" style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;" hidden></p>
       <p style="font-weight:600;font-size:13px;color:var(--ink);margin-bottom:10px;">Alterar senha</p>
       <div class="cetip-field">
         <label>Nova senha</label>
-        <input type="password" id="conta-nova-senha" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+        <input type="password" id="conta-nova-senha" placeholder="Mínimo 12 caracteres" autocomplete="new-password">
       </div>
       <div class="cetip-field">
         <label>Confirmar nova senha</label>
@@ -2216,6 +2217,40 @@ h2{font-size:32px;letter-spacing:-.02em;}
 
   var sessaoAtual = null;
   var isMasterAtual = false;
+  var permissoesAtual = null;
+  function temPermissaoAtual(chave) {
+    return !!(permissoesAtual && permissoesAtual[chave]);
+  }
+  function aplicarPermissoesUI() {
+    var logado = !!sessaoAtual;
+    var mapa = {
+      'dd-gerenciar-usuarios': temPermissaoAtual('gerenciar_usuarios'),
+      'dd-meus-clientes': !logado || temPermissaoAtual('ver_clientes'),
+      'dd-lixeira': !logado || temPermissaoAtual('excluir_lixeira'),
+      'btn-nav-consolidacao': !logado || temPermissaoAtual('ver_clientes') || temPermissaoAtual('consolidacao'),
+      'btn-nav-carteira-rec': !logado || temPermissaoAtual('analises_ferramentas') || temPermissaoAtual('carteira_recomendada'),
+      'btn-nav-simuladores': !logado || temPermissaoAtual('analises_ferramentas'),
+      'btn-nav-renda-variavel': !logado || temPermissaoAtual('analises_ferramentas'),
+      'btn-nav-cripto': !logado || temPermissaoAtual('analises_ferramentas'),
+      'btn-nav-renda-fixa': !logado || temPermissaoAtual('analises_ferramentas'),
+      'btn-nav-pesquisa': logado && temPermissaoAtual('analises_ferramentas')
+    };
+    Object.keys(mapa).forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = !mapa[id];
+    });
+    document.querySelectorAll('[data-painel-atalho]').forEach(function(el) {
+      var alvo = el.getAttribute('data-painel-atalho');
+      var ok = true;
+      if (alvo === 'btn-nav-consolidacao') ok = temPermissaoAtual('ver_clientes') || temPermissaoAtual('consolidacao');
+      if (alvo === 'dd-meus-clientes') ok = temPermissaoAtual('ver_clientes');
+      if (alvo === 'btn-nav-mapa-calor') ok = temPermissaoAtual('analises_ferramentas');
+      el.hidden = logado && !ok;
+    });
+    document.querySelectorAll('a.painel-atalho[href="whatsapp.html"]').forEach(function(el) {
+      el.hidden = logado && !temPermissaoAtual('disparo_whatsapp');
+    });
+  }
 
   // Funções auxiliares de visibilidade (evitam conflito CSS display:flex vs hidden)
   function mostrar(el) { if (el) { el.removeAttribute('hidden'); el.style.removeProperty('display'); } }
@@ -2237,11 +2272,27 @@ h2{font-size:32px;letter-spacing:-.02em;}
       var elNome = document.getElementById('auth-nome-exibido');
       if (elNome) elNome.textContent = sessaoAtual.user.email;
       if (supabaseClient) {
-        supabaseClient.from('profiles').select('role,nome').eq('id', sessaoAtual.user.id).single().then(function(r) {
-          isMasterAtual = !!(r.data && r.data.role === 'master');
+        supabaseClient.from('profiles').select('role,nome,permissoes,ativo,convite_pendente,troca_senha_obrigatoria').eq('id', sessaoAtual.user.id).single().then(function(r) {
+          permissoesAtual = window.crNormalizarPermissoes
+            ? crNormalizarPermissoes(r.data && r.data.permissoes, r.data && r.data.role) : null;
+          if (r.data && (r.data.ativo === false || r.data.convite_pendente || r.data.troca_senha_obrigatoria)) {
+            Object.keys(permissoesAtual || {}).forEach(function(k) { permissoesAtual[k] = false; });
+          }
+          isMasterAtual = temPermissaoAtual('gerenciar_usuarios');
           if (elNome) elNome.textContent = (r.data && r.data.nome) ? r.data.nome : sessaoAtual.user.email;
-          var itemGerenciar = document.getElementById('dd-gerenciar-usuarios');
-          if (itemGerenciar) itemGerenciar.hidden = !isMasterAtual;
+          aplicarPermissoesUI();
+          var tipoLink = (window.location.hash || '').indexOf('type=invite') !== -1 ? 'invite'
+            : (window.location.hash || '').indexOf('type=recovery') !== -1 ? 'recovery' : '';
+          if (r.data && (r.data.troca_senha_obrigatoria || r.data.convite_pendente || tipoLink)) {
+            abrirPainelConta();
+            var aviso = document.getElementById('conta-senha-aviso');
+            if (aviso) {
+              aviso.textContent = tipoLink === 'recovery'
+                ? 'Defina a nova senha para concluir a redefinição.'
+                : 'Primeiro acesso: defina a sua senha para liberar o sistema.';
+              aviso.hidden = false;
+            }
+          }
           var btnMapa = document.getElementById('btn-nav-mapa-mental');
           if (btnMapa) btnMapa.hidden = !(sessaoAtual && sessaoAtual.user && sessaoAtual.user.id === '7319b875-622f-4e7c-91bc-96d22ea484a8');
           var nomePainel = (r.data && r.data.nome) ? r.data.nome : '';
@@ -2256,6 +2307,8 @@ h2{font-size:32px;letter-spacing:-.02em;}
       esconderId('auth-logado');
       esconderId('user-dropdown');
       isMasterAtual = false;
+      permissoesAtual = null;
+      aplicarPermissoesUI();
       var btnMapaOff = document.getElementById('btn-nav-mapa-mental');
       if (btnMapaOff) btnMapaOff.hidden = true;
       document.body.classList.remove('conta-cliente');
@@ -2557,7 +2610,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     esconder(elErro); esconder(elSucesso);
 
     if (!novaSenha || !novaSenha2) { elErro.textContent = 'Preencha os dois campos de senha.'; mostrar(elErro); return; }
-    if (novaSenha.length < 6) { elErro.textContent = 'A senha deve ter pelo menos 6 caracteres.'; mostrar(elErro); return; }
+    if (novaSenha.length < 12) { elErro.textContent = 'A senha deve ter pelo menos 12 caracteres.'; mostrar(elErro); return; }
     if (novaSenha !== novaSenha2) { elErro.textContent = 'As senhas não coincidem.'; mostrar(elErro); return; }
     if (!supabaseClient) { elErro.textContent = 'SDK do Supabase não carregado.'; mostrar(elErro); return; }
 
@@ -2565,6 +2618,12 @@ h2{font-size:32px;letter-spacing:-.02em;}
     supabaseClient.auth.updateUser({ password: novaSenha })
       .then(function(res) {
         if (res.error) throw res.error;
+        return Promise.all([
+          supabaseClient.rpc('concluir_troca_senha'),
+          supabaseClient.rpc('confirmar_acesso')
+        ]).then(function() { atualizarUIAuth(); });
+      })
+      .then(function() {
         elSucesso.textContent = '✓ Senha alterada com sucesso.';
         crToast('ok', 'Senha alterada', 'Sua nova senha já está valendo.');
         mostrar(elSucesso);

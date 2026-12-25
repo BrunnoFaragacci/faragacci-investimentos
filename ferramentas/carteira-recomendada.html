@@ -310,8 +310,8 @@ function sincronizarSessaoDoOpener(){
 }
 function atualizarPapel(sessaoObj){
   if(!sessaoObj){isMaster=false;atualizarUI();return Promise.resolve();}
-  return sb.from('profiles').select('role').eq('id',sessaoObj.user.id).single().then(function(r){
-    isMaster=!!(r.data&&r.data.role==='master');
+  return sb.from('profiles').select('role,permissoes,ativo,convite_pendente,troca_senha_obrigatoria').eq('id',sessaoObj.user.id).single().then(function(r){
+    isMaster = !!(r.data && r.data.ativo !== false && !r.data.convite_pendente && !r.data.troca_senha_obrigatoria && window.crNormalizarPermissoes && crNormalizarPermissoes(r.data.permissoes, r.data.role).carteira_recomendada);
     atualizarUI();
   });
 }
