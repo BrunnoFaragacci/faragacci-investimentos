@@ -65,7 +65,44 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
 .calc-tabela tr:last-child td{border-bottom:none;}
 .calc-tabela tr.calc-melhor td{background:var(--bg-soft);font-weight:700;}
 @media(max-width:860px){.calc-shell{flex-direction:column;}.calc-sidebar{width:100%;position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:14px;gap:6px;}.calc-side-btn{width:auto;white-space:nowrap;margin-bottom:0;}.calc-sidebar-title{display:none;}.calc-content{padding:22px 18px 60px;max-width:none;}}
-@media(max-width:640px){.calc-grid{grid-template-columns:1fr;}}
+
+.eq-segmented{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#efefef;border-radius:12px;padding:5px;margin-bottom:20px;}
+.eq-segmented button{border:0;background:transparent;border-radius:9px;padding:12px 10px;min-height:48px;font-family:inherit;font-size:13.5px;font-weight:600;color:#555;line-height:1.35;cursor:pointer;}
+.eq-segmented button[aria-pressed="true"]{background:#111;color:#fff;}
+.eq-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;}
+.eq-presets button{border:1px solid #ddd;background:#fff;border-radius:999px;padding:7px 13px;font-family:inherit;font-size:12.5px;font-weight:600;color:#444;min-height:34px;cursor:pointer;}
+.eq-presets button.on{background:#111;border-color:#111;color:#fff;}
+.eq-help{font-size:12px;color:var(--ink-soft);line-height:1.5;}
+.eq-aliquota{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line);font-size:13.5px;}
+.eq-chip{background:#faf3e8;border:1px solid #ecd9bd;color:#7a551f;font-weight:700;padding:7px 14px;border-radius:999px;}
+.eq-formula{color:var(--ink-soft);font-size:12.5px;}
+.eq-versus{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);align-items:stretch;margin-top:20px;}
+.eq-side{border:1.5px solid var(--line);border-radius:16px;padding:20px;text-align:center;background:#fff;}
+.eq-side.destaque{border-color:#BC863E;background:#faf3e8;}
+.eq-tag{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;}
+.eq-side.destaque .eq-tag{color:#BC863E;}
+.eq-name{font-size:14px;font-weight:600;margin-bottom:12px;line-height:1.4;}
+.eq-big{font-size:clamp(38px,6vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1;}
+.eq-big small{font-size:.42em;font-weight:700;}
+.eq-of{color:var(--ink-soft);font-size:13px;margin-top:6px;font-weight:500;}
+.eq-side dl{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:9px;text-align:left;}
+.eq-side dl div{display:flex;justify-content:space-between;gap:12px;font-size:13px;}
+.eq-side dt{color:var(--ink-soft);}
+.eq-side dd{margin:0;font-weight:700;text-align:right;white-space:nowrap;}
+.eq-equals{display:flex;align-items:center;justify-content:center;}
+.eq-equals span{width:40px;height:40px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;}
+.eq-verdict{margin-top:18px;background:#111;color:#fff;border-radius:14px;padding:18px 20px;font-size:15px;line-height:1.65;}
+.eq-verdict strong{color:#e8c88f;}
+.eq-verdict .eq-money{display:block;margin-top:8px;font-size:13.5px;color:#cfcfcf;}
+.eq-verdict .eq-money strong{color:#fff;}
+.eq-titulo{font-size:16px;font-weight:700;margin:26px 0 6px;}
+.eq-warnings{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:14px;}
+.eq-warning{display:flex;gap:11px;font-size:13px;line-height:1.6;color:#444;}
+.eq-warning .eq-dot{flex:none;width:25px;height:25px;border-radius:50%;background:#faf3e8;border:1px solid #ecd9bd;color:#BC863E;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.eq-here{display:inline-block;background:#BC863E;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:8px;}
+.eq-ref{display:block;color:var(--ink-soft);font-size:11.5px;margin-top:2px;}
+@media(max-width:640px){.calc-grid{grid-template-columns:1fr;}.eq-segmented{grid-template-columns:1fr;}.eq-versus{grid-template-columns:1fr;gap:12px;}.eq-equals span{transform:rotate(90deg);}.eq-warnings{grid-template-columns:1fr;}}
+
 </style>
 </head>
 <body>
@@ -83,6 +120,7 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
     <button type="button" class="calc-side-btn" data-alvo="p-renda-fixa">Comparador de Renda Fixa</button>
     <button type="button" class="calc-side-btn" data-alvo="p-cdb">Calculadora de CDB</button>
     <button type="button" class="calc-side-btn" data-alvo="p-cdb-lca-mensal">CDB/LCA com Juros Mensais</button>
+    <button type="button" class="calc-side-btn" data-alvo="p-equivalencia-cdi">Equivalência do CDI</button>
     <button type="button" class="calc-side-btn" data-alvo="p-poupanca-selic">Poupança x Selic</button>
     <button type="button" class="calc-side-btn" data-alvo="p-marcacao-mercado">Marcação a Mercado</button>
     <button type="button" class="calc-side-btn" data-alvo="p-aposentadoria">Aposentadoria</button>
@@ -173,9 +211,9 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
         <div class="calc-grid">
           <div class="calc-field"><label for="rf-valor">Valor investido (R$)</label><input type="number" id="rf-valor" value="10000" min="0" step="100"></div>
           <div class="calc-field"><label for="rf-prazo">Prazo (dias corridos)</label><input type="number" id="rf-prazo" value="720" min="1" step="1"></div>
-          <div class="calc-field"><label for="rf-cdi">CDI atual (% ao ano)</label><input type="number" id="rf-cdi" value="14.65" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="rf-cdi">CDI atual (% ao ano)</label><input type="number" id="rf-cdi" value="13.65" data-taxa-bcb="cdi" min="0" step="0.01"></div>
           <div class="calc-field"><label for="rf-cdb">CDB — % do CDI oferecido</label><input type="number" id="rf-cdb" value="110" min="0" step="1"></div>
-          <div class="calc-field"><label for="rf-selic">Tesouro Selic (% ao ano)</label><input type="number" id="rf-selic" value="14.75" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="rf-selic">Tesouro Selic (% ao ano)</label><input type="number" id="rf-selic" value="13.75" data-taxa-bcb="selic" min="0" step="0.01"></div>
           <div class="calc-field"><label for="rf-pre">Tesouro Prefixado (% ao ano)</label><input type="number" id="rf-pre" value="13.2" min="0" step="0.01"></div>
         </div>
         <div class="calc-actions"><button type="button" class="btn btn-primary" id="rf-calcular">Comparar</button></div>
@@ -195,7 +233,7 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
         <div class="calc-grid">
           <div class="calc-field"><label for="cdb-inicial">Investimento inicial (R$)</label><input type="number" id="cdb-inicial" value="10000" min="0" step="100"></div>
           <div class="calc-field"><label for="cdb-mensal">Investimento mensal (R$)</label><input type="number" id="cdb-mensal" value="500" min="0" step="50"></div>
-          <div class="calc-field"><label for="cdb-cdi">CDI atual (% ao ano)</label><input type="number" id="cdb-cdi" value="14.65" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="cdb-cdi">CDI atual (% ao ano)</label><input type="number" id="cdb-cdi" value="13.65" data-taxa-bcb="cdi" min="0" step="0.01"></div>
           <div class="calc-field"><label for="cdb-pct">Percentual do CDI (%)</label><input type="number" id="cdb-pct" value="110" min="0" step="1"></div>
           <div class="calc-field"><label for="cdb-prazo">Prazo (meses)</label><input type="number" id="cdb-prazo" value="24" min="1" step="1"></div>
         </div>
@@ -223,7 +261,7 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
           <div class="calc-field"><label for="cml-forma">A rentabilidade está em</label>
             <select id="cml-forma"><option value="cdi">% do CDI</option><option value="pre">Taxa prefixada (% ao ano)</option></select>
           </div>
-          <div class="calc-field" id="cml-campo-cdi-taxa"><label for="cml-cdi">CDI atual (% ao ano)</label><input type="number" id="cml-cdi" value="14.65" min="0" step="0.01"></div>
+          <div class="calc-field" id="cml-campo-cdi-taxa"><label for="cml-cdi">CDI atual (% ao ano)</label><input type="number" id="cml-cdi" value="13.65" data-taxa-bcb="cdi" min="0" step="0.01"></div>
           <div class="calc-field" id="cml-campo-cdi-pct"><label for="cml-pct-cdi">Percentual do CDI (%)</label><input type="number" id="cml-pct-cdi" value="100" min="0" step="1"></div>
           <div class="calc-field" id="cml-campo-pre" hidden><label for="cml-pre">Taxa prefixada (% ao ano)</label><input type="number" id="cml-pre" value="12" min="0" step="0.1"></div>
           <div class="calc-field"><label for="cml-prazo">Prazo total (meses)</label><input type="number" id="cml-prazo" value="24" min="1" step="1"></div>
@@ -244,6 +282,106 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
       </div>
     </div>
 
+
+    <div class="calc-panel" id="p-equivalencia-cdi">
+      <div class="calc-panel-titulo">Equivalência do CDI</div>
+      <p class="calc-panel-sub">Um investimento isento de imposto de renda, como LCI, LCA, CRI e CRA, rende mais do que o número parece. Descubra a quanto ele equivale em um tributado, como um CDB, e o caminho contrário também.</p>
+      <div class="calc-card">
+        <div class="eq-segmented" role="group" aria-label="Sentido da conta">
+          <button type="button" id="eq-dir-isento" aria-pressed="true">Tenho um isento, quero o tributado equivalente</button>
+          <button type="button" id="eq-dir-trib" aria-pressed="false">Tenho um tributado, quero o isento equivalente</button>
+        </div>
+        <div class="calc-grid">
+          <div class="calc-field">
+            <label for="eq-pct" id="eq-pct-label">O isento paga quanto do CDI? (% do CDI)</label>
+            <input type="text" inputmode="decimal" id="eq-pct" value="90" autocomplete="off">
+            <div class="eq-presets" id="eq-pct-presets">
+              <button type="button" data-pct="85">85%</button>
+              <button type="button" data-pct="90" class="on">90%</button>
+              <button type="button" data-pct="95">95%</button>
+              <button type="button" data-pct="100">100%</button>
+              <button type="button" data-pct="110">110%</button>
+            </div>
+          </div>
+          <div class="calc-field">
+            <label for="eq-prazo">Por quanto tempo o dinheiro fica aplicado?</label>
+            <div class="calc-field-combo">
+              <input type="text" inputmode="decimal" id="eq-prazo" value="730" autocomplete="off">
+              <select id="eq-unidade" aria-label="Unidade do prazo"><option value="dias" selected>dias</option><option value="meses">meses</option></select>
+            </div>
+            <div class="eq-presets" id="eq-prazo-presets">
+              <button type="button" data-dias="180">6 meses</button>
+              <button type="button" data-dias="360">1 ano</button>
+              <button type="button" data-dias="720">2 anos</button>
+              <button type="button" data-dias="1080">3 anos</button>
+            </div>
+          </div>
+          <div class="calc-field">
+            <label for="eq-cdi">CDI ao ano (%)</label>
+            <input type="text" inputmode="decimal" id="eq-cdi" value="13,65" data-taxa-bcb="cdi" autocomplete="off">
+            <p class="eq-help" id="eq-cdi-fonte">Buscando o CDI no Banco Central. Reserva de 13,65% ao ano, conferida em 25/12/2026. Pode editar.</p>
+          </div>
+          <div class="calc-field">
+            <label for="eq-valor">Valor aplicado (R$, opcional)</label>
+            <input type="text" inputmode="decimal" id="eq-valor" value="100.000" autocomplete="off">
+            <p class="eq-help">Serve para mostrar o rendimento em reais. Apague o valor se quiser ver só os percentuais.</p>
+          </div>
+        </div>
+        <div class="eq-aliquota">
+          <span>Alíquota do imposto neste prazo:</span>
+          <span class="eq-chip" id="eq-aliquota-chip">15% sobre o rendimento</span>
+          <span class="eq-formula" id="eq-formula">Tributado equivalente = isento / (1 - alíquota)</span>
+        </div>
+
+        <div class="eq-versus">
+          <div class="eq-side">
+            <p class="eq-tag">Você tem</p>
+            <p class="eq-name" id="eq-left-name">Isento de imposto de renda</p>
+            <div class="eq-big"><span id="eq-left-big">90,0</span><small>%</small></div>
+            <p class="eq-of">do CDI</p>
+            <dl>
+              <div><dt>Taxa bruta ao ano</dt><dd id="eq-left-gross">12,29%</dd></div>
+              <div><dt>Taxa líquida ao ano</dt><dd id="eq-left-net">12,29%</dd></div>
+              <div class="eq-money-row"><dt>Rendimento líquido no prazo</dt><dd id="eq-left-money">R$ 24.570</dd></div>
+            </dl>
+          </div>
+          <div class="eq-equals" aria-hidden="true"><span>=</span></div>
+          <div class="eq-side destaque">
+            <p class="eq-tag">Equivale a</p>
+            <p class="eq-name" id="eq-right-name">Tributado, com imposto de renda</p>
+            <div class="eq-big"><span id="eq-right-big">105,9</span><small>%</small></div>
+            <p class="eq-of">do CDI</p>
+            <dl>
+              <div><dt>Taxa bruta ao ano</dt><dd id="eq-right-gross">14,45%</dd></div>
+              <div><dt>Taxa líquida ao ano</dt><dd id="eq-right-net">12,29%</dd></div>
+              <div class="eq-money-row"><dt>Rendimento líquido no prazo</dt><dd id="eq-right-money">R$ 24.570</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="eq-verdict" id="eq-verdict" aria-live="polite"></div>
+
+        <div class="eq-titulo">O mesmo exemplo em cada prazo</div>
+        <p class="calc-panel-sub" style="margin-bottom:12px;">Quanto mais tempo o dinheiro fica, menor o imposto do tributado, e menor a vantagem do isento. A linha destacada é a do prazo escolhido acima.</p>
+        <div class="calc-tabela-wrap" style="max-height:none;margin-top:0;">
+          <table class="calc-tabela">
+            <thead><tr><th>Prazo</th><th>Imposto</th><th id="eq-th-equiv">Tributado equivalente</th><th class="eq-money-col">Rendimento líquido do exemplo</th></tr></thead>
+            <tbody id="eq-table-body"></tbody>
+          </table>
+        </div>
+        <p class="calc-nota" id="eq-table-note"></p>
+
+        <div class="eq-titulo">Antes de decidir só pelo número</div>
+        <div class="eq-warnings">
+          <div class="eq-warning"><span class="eq-dot">!</span><p><strong>IOF nos primeiros 30 dias.</strong> Resgate antes de 30 dias paga IOF sobre o rendimento, e esta conta não inclui esse desconto.</p></div>
+          <div class="eq-warning"><span class="eq-dot">!</span><p><strong>Risco de quem emite.</strong> Taxa maior pode significar emissor mais arriscado. Compare também a qualidade de quem promete pagar.</p></div>
+          <div class="eq-warning"><span class="eq-dot">!</span><p><strong>Liquidez e vencimento.</strong> Muitos isentos só devolvem o dinheiro no vencimento. Confira se o prazo combina com o objetivo.</p></div>
+          <div class="eq-warning"><span class="eq-dot">!</span><p><strong>Garantia.</strong> LCI, LCA e CDB costumam ter cobertura do FGC dentro dos limites. CRI, CRA e debêntures incentivadas não têm essa garantia.</p></div>
+          <div class="eq-warning"><span class="eq-dot">!</span><p><strong>Come-cotas em fundos.</strong> Fundo tributado paga imposto antecipado a cada semestre, o que reduz o efeito dos juros compostos. Esta conta não simula esse desconto.</p></div>
+          <div class="eq-warning"><span class="eq-dot">!</span><p><strong>Conta simplificada.</strong> O rendimento em reais é uma estimativa proporcional à taxa líquida equivalente e ao prazo, sem taxas, sem IOF e supondo o CDI constante no período.</p></div>
+        </div>
+      </div>
+    </div>
+
     <div class="calc-panel" id="p-poupanca-selic">
       <div class="calc-panel-titulo">Poupança x Tesouro Selic</div>
       <p class="calc-panel-sub">Compare o rendimento líquido da poupança com o do Tesouro Selic para o mesmo valor e prazo de aplicação.</p>
@@ -252,7 +390,7 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
           <div class="calc-field"><label for="pxs-inicial">Valor inicial (R$)</label><input type="number" id="pxs-inicial" value="5000" min="0" step="100"></div>
           <div class="calc-field"><label for="pxs-mensal">Valor mensal (R$)</label><input type="number" id="pxs-mensal" value="300" min="0" step="50"></div>
           <div class="calc-field"><label for="pxs-periodo">Período (anos)</label><input type="number" id="pxs-periodo" value="5" min="0" step="1"></div>
-          <div class="calc-field"><label for="pxs-selic">Taxa Selic atual (% ao ano)</label><input type="number" id="pxs-selic" value="14.75" min="0" step="0.01"></div>
+          <div class="calc-field"><label for="pxs-selic">Taxa Selic atual (% ao ano)</label><input type="number" id="pxs-selic" value="13.75" data-taxa-bcb="selic" min="0" step="0.01"></div>
         </div>
         <div class="calc-actions"><button type="button" class="btn btn-primary" id="pxs-calcular">Calcular</button></div>
         <div class="calc-resultado" id="pxs-resultado">
@@ -579,6 +717,11 @@ function fMeses(m){
   var anos = Math.floor(m / 12), resto = m % 12;
   var texto = (anos > 0 ? anos + ' ano' + (anos > 1 ? 's' : '') : '') + (anos > 0 && resto > 0 ? ' e ' : '') + (resto > 0 ? resto + (resto > 1 ? ' meses' : ' mês') : '');
   return texto || '0 meses';
+}
+
+/* Alíquota regressiva do IR em renda fixa, usada por todas as calculadoras. */
+function aliquotaIRRegressiva(dias){
+  return dias <= 180 ? 0.225 : dias <= 360 ? 0.20 : dias <= 720 ? 0.175 : 0.15;
 }
 
 /* Navegação lateral */
@@ -912,7 +1055,7 @@ document.getElementById('rf-calcular').addEventListener('click', function(){
   var percCDB = parseFloat(document.getElementById('rf-cdb').value) || 0;
   var selicAnual = parseFloat(document.getElementById('rf-selic').value) || 0;
   var preAnual = parseFloat(document.getElementById('rf-pre').value) || 0;
-  var aliquotaIR = prazoDias <= 180 ? 0.225 : prazoDias <= 360 ? 0.20 : prazoDias <= 720 ? 0.175 : 0.15;
+  var aliquotaIR = aliquotaIRRegressiva(prazoDias);
   function retornoComposto(taxaAnualPct){ return Math.pow(1 + taxaAnualPct / 100, prazoDias / 365) - 1; }
   var opcoes = [
     { nome: 'CDB (' + percCDB.toLocaleString('pt-BR') + '% do CDI)', taxaAnual: cdiAnual * (percCDB / 100) },
@@ -946,7 +1089,7 @@ document.getElementById('cdb-calcular').addEventListener('click', function(){
   var bruto = fv1 + fv2;
   var investido = inicial + mensal * prazoMeses;
   var prazoDias = prazoMeses * 30;
-  var aliquota = prazoDias <= 180 ? 0.225 : prazoDias <= 360 ? 0.20 : prazoDias <= 720 ? 0.175 : 0.15;
+  var aliquota = aliquotaIRRegressiva(prazoDias);
   var liquido = investido + (bruto - investido) * (1 - aliquota);
   document.getElementById('cdb-bruto').textContent = fBRL(bruto);
   document.getElementById('cdb-ir').textContent = fPct(aliquota * 100);
@@ -982,7 +1125,7 @@ document.getElementById('cml-calcular').addEventListener('click', function(){
   var liquidaInicial = null, liquidaFinal = null;
   for (var m = 1; m <= prazoMeses; m++) {
     var dias = m * 30;
-    var aliquota = isento ? 0 : (dias <= 180 ? 0.225 : dias <= 360 ? 0.20 : dias <= 720 ? 0.175 : 0.15);
+    var aliquota = isento ? 0 : aliquotaIRRegressiva(dias);
     var liquida = rendaBruta * (1 - aliquota);
     totalLiquido += liquida;
     if (m === 1) liquidaInicial = liquida;
@@ -998,6 +1141,196 @@ document.getElementById('cml-calcular').addEventListener('click', function(){
 });
 cmlAtualizarCampos();
 
+
+/* 5c) Equivalência do CDI: isento e tributado */
+var eqDirecao = 'isento';
+var eqUltimaUnidade = 'dias';
+function eqParseNumero(texto){
+  if (texto === null || texto === undefined) return NaN;
+  var t = String(texto).trim().replace(/\s/g, '').replace(/^R\$/, '');
+  if (t.indexOf(',') > -1) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return parseFloat(t);
+}
+function eqFmtNumero(v, casas){
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+}
+function eqFmtPct(v, casas){ return eqFmtNumero(v, casas) + '%'; }
+function eqFmtAliquota(aliq){
+  var pct = aliq * 100;
+  return eqFmtPct(pct, pct % 1 === 0 ? 0 : 1);
+}
+function eqRendimentoLiquido(valor, taxaLiquidaAnual, dias){
+  return valor * taxaLiquidaAnual * dias / 365;
+}
+function eqEquivalente(pct, aliq, direcao){
+  return direcao === 'isento' ? pct / (1 - aliq) : pct * (1 - aliq);
+}
+function eqAtualizar(){
+  var pct = eqParseNumero(document.getElementById('eq-pct').value);
+  var prazo = eqParseNumero(document.getElementById('eq-prazo').value);
+  var unidade = document.getElementById('eq-unidade').value;
+  var cdi = eqParseNumero(document.getElementById('eq-cdi').value);
+  var valor = eqParseNumero(document.getElementById('eq-valor').value);
+  var temValor = isFinite(valor) && valor > 0;
+  var dias = unidade === 'meses' ? prazo * 30 : prazo;
+  document.querySelectorAll('#eq-pct-presets button').forEach(function(b){
+    b.classList.toggle('on', parseFloat(b.dataset.pct) === pct);
+  });
+  document.querySelectorAll('#eq-prazo-presets button').forEach(function(b){
+    b.classList.toggle('on', parseFloat(b.dataset.dias) === dias);
+  });
+  var verdict = document.getElementById('eq-verdict');
+  if (!isFinite(pct) || pct <= 0 || !isFinite(dias) || dias <= 0 || !isFinite(cdi) || cdi <= 0) {
+    verdict.textContent = 'Preencha o percentual do CDI, o prazo e o CDI para ver o resultado.';
+    document.getElementById('eq-table-body').innerHTML = '';
+    document.getElementById('eq-table-note').textContent = '';
+    return;
+  }
+  var aliq = aliquotaIRRegressiva(dias);
+  document.getElementById('eq-aliquota-chip').textContent = eqFmtAliquota(aliq) + ' sobre o rendimento';
+  var equiv = eqEquivalente(pct, aliq, eqDirecao);
+  var taxaBrutaEsq = (pct / 100) * (cdi / 100);
+  var taxaBrutaDir = (equiv / 100) * (cdi / 100);
+  var taxaLiquidaEsq = eqDirecao === 'isento' ? taxaBrutaEsq : taxaBrutaEsq * (1 - aliq);
+  var taxaLiquidaDir = eqDirecao === 'isento' ? taxaBrutaDir * (1 - aliq) : taxaBrutaDir;
+  document.getElementById('eq-left-big').textContent = eqFmtNumero(pct, 1);
+  document.getElementById('eq-right-big').textContent = eqFmtNumero(equiv, 1);
+  document.getElementById('eq-left-gross').textContent = eqFmtPct(taxaBrutaEsq * 100, 2);
+  document.getElementById('eq-right-gross').textContent = eqFmtPct(taxaBrutaDir * 100, 2);
+  document.getElementById('eq-left-net').textContent = eqFmtPct(taxaLiquidaEsq * 100, 2);
+  document.getElementById('eq-right-net').textContent = eqFmtPct(taxaLiquidaDir * 100, 2);
+  document.querySelectorAll('.eq-money-row, .eq-money-col').forEach(function(n){
+    n.style.display = temValor ? '' : 'none';
+  });
+  var ganho = temValor ? eqRendimentoLiquido(valor, taxaLiquidaEsq, dias) : 0;
+  if (temValor) {
+    document.getElementById('eq-left-money').textContent = fBRL(ganho);
+    document.getElementById('eq-right-money').textContent = fBRL(eqRendimentoLiquido(valor, taxaLiquidaDir, dias));
+  }
+  var prazoTxt = unidade === 'meses'
+    ? eqFmtNumero(prazo, prazo % 1 === 0 ? 0 : 1) + ' meses (cerca de ' + eqFmtNumero(dias, 0) + ' dias)'
+    : eqFmtNumero(dias, 0) + ' dias';
+  var dinheiro = temValor
+    ? '<span class="eq-money">Com ' + fBRL(valor) + ' aplicados, os dois lados rendem cerca de <strong>' + fBRL(ganho) + ' líquidos</strong> no período, já descontado o imposto do tributado.</span>'
+    : '';
+  if (eqDirecao === 'isento') {
+    verdict.innerHTML = 'Um isento a <strong>' + eqFmtPct(pct, 1) + ' do CDI</strong> equivale a um tributado a <strong>' +
+      eqFmtPct(equiv, 1) + ' do CDI</strong> em ' + prazoTxt + ', com imposto de ' + eqFmtAliquota(aliq) +
+      ' sobre o rendimento do tributado. Ou seja: um CDB precisa pagar mais do que ' + eqFmtPct(equiv, 1) +
+      ' do CDI para ganhar desse isento.' + dinheiro;
+  } else {
+    verdict.innerHTML = 'Um tributado a <strong>' + eqFmtPct(pct, 1) + ' do CDI</strong> equivale a um isento a <strong>' +
+      eqFmtPct(equiv, 1) + ' do CDI</strong> em ' + prazoTxt + ', com imposto de ' + eqFmtAliquota(aliq) +
+      ' sobre o rendimento do tributado. Ou seja: um isento que pague mais do que ' + eqFmtPct(equiv, 1) +
+      ' do CDI ganha desse tributado.' + dinheiro;
+  }
+  var faixas = [
+    { rotulo: 'Até 180 dias', refDias: 180, refRotulo: 'referência: 180 dias', aliq: 0.225 },
+    { rotulo: 'De 181 a 360 dias', refDias: 360, refRotulo: 'referência: 360 dias', aliq: 0.20 },
+    { rotulo: 'De 361 a 720 dias', refDias: 720, refRotulo: 'referência: 720 dias', aliq: 0.175 },
+    { rotulo: 'Acima de 720 dias', refDias: 1080, refRotulo: 'referência: 1.080 dias', aliq: 0.15 }
+  ];
+  var faixaAtual = dias <= 180 ? 0 : dias <= 360 ? 1 : dias <= 720 ? 2 : 3;
+  document.getElementById('eq-table-body').innerHTML = faixas.map(function(f, i){
+    var eq = eqEquivalente(pct, f.aliq, eqDirecao);
+    var taxaLiquida = eqDirecao === 'isento' ? taxaBrutaEsq : taxaBrutaEsq * (1 - f.aliq);
+    var g = temValor ? eqRendimentoLiquido(valor, taxaLiquida, f.refDias) : 0;
+    return '<tr' + (i === faixaAtual ? ' class="calc-melhor"' : '') + '><td>' + f.rotulo +
+      (i === faixaAtual ? '<span class="eq-here">Seu prazo</span>' : '') +
+      '<span class="eq-ref">' + f.refRotulo + '</span></td><td>' + eqFmtAliquota(f.aliq) +
+      '</td><td><strong>' + eqFmtPct(eq, 1) + ' do CDI</strong></td>' +
+      (temValor ? '<td class="eq-money-col">' + fBRL(g) + '</td>' : '') + '</tr>';
+  }).join('');
+  document.getElementById('eq-table-note').textContent = temValor
+    ? 'Exemplo com ' + fBRL(valor) + ' aplicados e CDI de ' + eqFmtPct(cdi, 2) + ' ao ano constante. O rendimento líquido de cada linha usa o prazo de referência indicado, para comparar o efeito do imposto em cada faixa.'
+    : 'Informe um valor aplicado para ver também o rendimento líquido do exemplo em cada prazo. O CDI considerado é o do campo acima, constante no período.';
+}
+function eqDefinirDirecao(direcao){
+  eqDirecao = direcao;
+  document.getElementById('eq-dir-isento').setAttribute('aria-pressed', direcao === 'isento' ? 'true' : 'false');
+  document.getElementById('eq-dir-trib').setAttribute('aria-pressed', direcao === 'trib' ? 'true' : 'false');
+  if (direcao === 'isento') {
+    document.getElementById('eq-pct-label').textContent = 'O isento paga quanto do CDI? (% do CDI)';
+    document.getElementById('eq-left-name').textContent = 'Isento de imposto de renda';
+    document.getElementById('eq-right-name').textContent = 'Tributado, com imposto de renda';
+    document.getElementById('eq-formula').textContent = 'Tributado equivalente = isento / (1 - alíquota)';
+    document.getElementById('eq-th-equiv').textContent = 'Tributado equivalente';
+  } else {
+    document.getElementById('eq-pct-label').textContent = 'O tributado paga quanto do CDI? (% do CDI)';
+    document.getElementById('eq-left-name').textContent = 'Tributado, com imposto de renda';
+    document.getElementById('eq-right-name').textContent = 'Isento de imposto de renda';
+    document.getElementById('eq-formula').textContent = 'Isento equivalente = tributado x (1 - alíquota)';
+    document.getElementById('eq-th-equiv').textContent = 'Isento equivalente';
+  }
+  eqAtualizar();
+}
+document.getElementById('eq-dir-isento').addEventListener('click', function(){ eqDefinirDirecao('isento'); });
+document.getElementById('eq-dir-trib').addEventListener('click', function(){ eqDefinirDirecao('trib'); });
+['eq-pct', 'eq-prazo', 'eq-cdi', 'eq-valor'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', eqAtualizar);
+});
+document.getElementById('eq-unidade').addEventListener('change', function(){
+  var unidade = document.getElementById('eq-unidade').value;
+  var v = eqParseNumero(document.getElementById('eq-prazo').value);
+  if (isFinite(v) && v > 0) {
+    if (unidade === 'meses' && eqUltimaUnidade === 'dias') {
+      document.getElementById('eq-prazo').value = eqFmtNumero(Math.round(v / 30 * 10) / 10, v % 30 === 0 ? 0 : 1);
+    } else if (unidade === 'dias' && eqUltimaUnidade === 'meses') {
+      document.getElementById('eq-prazo').value = String(Math.round(v * 30));
+    }
+  }
+  eqUltimaUnidade = unidade;
+  eqAtualizar();
+});
+document.querySelectorAll('#eq-pct-presets button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.getElementById('eq-pct').value = b.dataset.pct;
+    eqAtualizar();
+  });
+});
+document.querySelectorAll('#eq-prazo-presets button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.getElementById('eq-prazo').value = document.getElementById('eq-unidade').value === 'meses'
+      ? String(parseFloat(b.dataset.dias) / 30) : b.dataset.dias;
+    eqAtualizar();
+  });
+});
+eqAtualizar();
+
+/* Taxas atuais do Banco Central, com reserva conferida em 25/12/2026. */
+var TAXAS_BCB_RESERVA = { cdi: 13.65, selic: 13.75 };
+function aplicarTaxaBCB(tipo, valor){
+  document.querySelectorAll('[data-taxa-bcb="' + tipo + '"]').forEach(function(campo){
+    if (campo.dataset.editadoPeloUsuario === '1') return;
+    campo.value = campo.id === 'eq-cdi' ? eqFmtNumero(valor, 2) : valor.toFixed(2);
+  });
+}
+document.querySelectorAll('[data-taxa-bcb]').forEach(function(campo){
+  campo.addEventListener('input', function(){ campo.dataset.editadoPeloUsuario = '1'; });
+});
+function buscarTaxaBCB(serie){
+  return fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.' + serie + '/dados/ultimos/1?formato=json')
+    .then(function(r){ if (!r.ok) throw new Error('BCB ' + r.status); return r.json(); })
+    .then(function(dados){
+      var item = dados && dados[dados.length - 1];
+      var valor = item ? parseFloat(String(item.valor).replace(',', '.')) : NaN;
+      if (!isFinite(valor) || valor <= 0 || valor > 100) throw new Error('Valor inválido do BCB');
+      return { valor: valor, data: item.data || '' };
+    });
+}
+Promise.allSettled([buscarTaxaBCB(4389), buscarTaxaBCB(432)]).then(function(resultados){
+  var fonte = document.getElementById('eq-cdi-fonte');
+  if (resultados[0].status === 'fulfilled') {
+    aplicarTaxaBCB('cdi', resultados[0].value.valor);
+    if (fonte) fonte.textContent = 'CDI do Banco Central, referência de ' + resultados[0].value.data + '. Pode editar quando o CDI mudar.';
+  } else if (fonte) {
+    fonte.textContent = 'Não consegui buscar o CDI agora. Vale a reserva de 13,65% ao ano, conferida em 25/12/2026. Pode editar.';
+  }
+  if (resultados[1].status === 'fulfilled') aplicarTaxaBCB('selic', resultados[1].value.valor);
+  eqAtualizar();
+});
+
 /* 6) Poupança x Selic */
 document.getElementById('pxs-calcular').addEventListener('click', function(){
   var inicial = parseFloat(document.getElementById('pxs-inicial').value) || 0;
@@ -1012,7 +1345,7 @@ document.getElementById('pxs-calcular').addEventListener('click', function(){
   var fvSelicBruto = fvComAportes(iSelic);
   var investido = inicial + mensal * meses;
   var prazoDias = meses * 30;
-  var aliquota = prazoDias <= 180 ? 0.225 : prazoDias <= 360 ? 0.20 : prazoDias <= 720 ? 0.175 : 0.15;
+  var aliquota = aliquotaIRRegressiva(prazoDias);
   var fvSelicLiquido = investido + (fvSelicBruto - investido) * (1 - aliquota);
   document.getElementById('pxs-poupanca').textContent = fBRL(fvPoup);
   document.getElementById('pxs-selic-liquido').textContent = fBRL(fvSelicLiquido);
@@ -1036,7 +1369,7 @@ document.getElementById('mm-calcular').addEventListener('click', function(){
   var diasCorridos = Math.max((hoje - dataAplicacao) / MS_DIA, 1);
   var vfMantido = valorInvestido * Math.pow(1 + taxaContratada / 100, prazoTotalAnos);
   var vfMantidoLiquido = isento ? vfMantido : vfMantido - (vfMantido - valorInvestido) * 0.15;
-  var aliquotaHoje = diasCorridos <= 180 ? 0.225 : diasCorridos <= 360 ? 0.20 : diasCorridos <= 720 ? 0.175 : 0.15;
+  var aliquotaHoje = aliquotaIRRegressiva(diasCorridos);
   var valorVendaLiquido = isento ? valorAtual : valorAtual - (valorAtual - valorInvestido) * aliquotaHoje;
   var tir = prazoRestanteAnos > 0 && valorVendaLiquido > 0 ? (Math.pow(vfMantidoLiquido / valorVendaLiquido, 1 / prazoRestanteAnos) - 1) * 100 : 0;
   document.getElementById('mm-venda-liquida').textContent = fBRL(valorVendaLiquido);
