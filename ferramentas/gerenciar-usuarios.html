@@ -139,12 +139,7 @@
         <label class="opt"><input type="radio" name="preset" value="master"><span><b>Master</b><span>Tudo, incluindo usuários.</span></span></label>
       </div>
     </fieldset>
-    <fieldset class="field"><legend>Forma de acesso</legend>
-      <div class="options">
-        <label class="opt"><input type="radio" name="access" value="convite" checked><span><b>Convite por e-mail</b><span>A pessoa recebe um link e cria a própria senha.</span></span></label>
-        <label class="opt"><input type="radio" name="access" value="senha"><span><b>Senha temporária</b><span>Você recebe uma senha provisória para passar para ela, com troca obrigatória no primeiro acesso.</span></span></label>
-      </div>
-    </fieldset>
+    <div class="form-notice"><span><strong>Senha temporária:</strong> ao confirmar, você recebe uma senha provisória para passar para a pessoa, com troca obrigatória no primeiro acesso.</span></div>
     <div class="form-notice"><span>O usuário novo <strong>começa com a base dele vazia</strong> e cadastra os próprios clientes. Ele não tem acesso aos seus clientes, e você não enxerga os clientes dele.</span></div>
     <p class="form-error" id="formError"></p>
     <div class="modal-actions">
@@ -257,7 +252,7 @@ function renderList() {
     var status = !u.ativo
       ? '<span class="status off"><span class="dot"></span>Desativado</span>'
       : u.convite_pendente
-        ? '<span class="status pendente"><span class="dot"></span>Convite pendente</span>'
+        ? '<span class="status pendente"><span class="dot"></span>Aguardando primeiro acesso</span>'
         : '<span class="status"><span class="dot"></span>Ativo</span>';
     var voce = sessaoAtual && u.id === sessaoAtual.user.id;
     var last = ultimoMaster(u);
@@ -494,7 +489,6 @@ form.addEventListener('submit', function (ev) {
   var nome = $('newName').value.trim();
   var email = $('newEmail').value.trim();
   var conjunto = form.querySelector('input[name="preset"]:checked').value;
-  var forma = form.querySelector('input[name="access"]:checked').value;
   var erro = $('formError');
   erro.classList.remove('show');
   if (!nome || email.indexOf('@') === -1) {
@@ -510,17 +504,16 @@ form.addEventListener('submit', function (ev) {
   var btn = $('confirmCreate');
   btn.disabled = true;
   btn.textContent = 'Criando...';
-  chamarAdmin({ acao: 'criar', nome: nome, email: email, conjunto: conjunto, forma: forma })
+  chamarAdmin({ acao: 'criar', nome: nome, email: email, conjunto: conjunto, forma: 'senha' })
     .then(function (dados) {
       form.reset();
       form.querySelector('input[name="preset"][value="operacional"]').checked = true;
-      form.querySelector('input[name="access"][value="convite"]').checked = true;
       fecharModal();
       if (dados && dados.senha_temporaria) {
         $('senhaValor').textContent = dados.senha_temporaria;
         $('senhaOverlay').classList.add('open');
       } else if (window.crToast) {
-        crToast('ok', 'Usuário criado', 'O convite vai para ' + email + ' e a base dele começa vazia.');
+        crToast('ok', 'Usuário criado', 'A base dele começa vazia.');
       }
       return carregarLista(false).then(function () {
         if (dados && dados.id) selectUser(dados.id, false);
