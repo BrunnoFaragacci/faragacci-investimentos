@@ -142,6 +142,27 @@ table.ff-tab a:hover{text-decoration:underline;}
 .ff-bw{flex:1;height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden;}
 .ff-bf{height:100%;background:#111;border-radius:5px;}
 .ff-bv{font-size:12px;color:var(--ink-soft);white-space:nowrap;min-width:170px;text-align:right;}
+.ff-aviso{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff7e0;border:1px solid #f0d488;border-radius:14px;padding:14px 18px;margin:0 0 22px;font-size:14px;line-height:1.5;color:#6b5510;max-width:980px;}
+.ff-aviso strong{color:#54420a;}
+.ff-aviso .ff-aviso-txt{flex:1 1 320px;}
+.ff-mostrar-todos{background:#fff;border:1px solid #d9b84a;color:#6b5510;border-radius:9px;padding:9px 16px;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;min-height:40px;}
+.ff-mostrar-todos:hover{background:#fff3cf;}
+.ff-mostrar-todos:disabled{opacity:.55;cursor:default;}
+.ff-selo{display:inline-block;margin-top:7px;background:#fff3cf;border:1px solid #ecd27e;color:#6b5510;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;}
+table.ff-tab tr.ff-oculto td:not(.ff-toggle-cel){opacity:.42;}
+table.ff-tab tr.ff-oculto td.n a,table.ff-tab tr.ff-oculto td.n .ff-nome{text-decoration:line-through;text-decoration-thickness:1px;}
+.ff-toggle{display:inline-flex;align-items:center;gap:9px;background:none;border:0;padding:8px 4px;min-height:40px;border-radius:10px;font-family:inherit;cursor:pointer;}
+.ff-toggle:disabled{cursor:default;}
+.ff-toggle:focus-visible,.ff-mostrar-todos:focus-visible{outline:3px solid #9ec5ff;outline-offset:2px;}
+.ff-switch{width:46px;height:26px;border-radius:999px;background:#12805c;position:relative;flex:none;transition:background .2s ease;}
+.ff-switch::after{content:"";position:absolute;top:3px;left:23px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s ease;}
+.ff-toggle[aria-checked="false"] .ff-switch{background:#c3c7cd;}
+.ff-toggle[aria-checked="false"] .ff-switch::after{left:3px;}
+.ff-toggle-txt{font-size:13px;font-weight:700;color:#12805c;white-space:nowrap;}
+.ff-toggle[aria-checked="false"] .ff-toggle-txt{color:#8a8f98;}
+.ff-qtd-sub{display:block;font-size:12.5px;font-weight:500;color:var(--ink-soft);margin-top:2px;}
+.ff-bl.ff-zero .ff-bn,.ff-bl.ff-zero .ff-bv{color:#a3a8b0;}
+.ff-sem-calculo{font-size:13.5px;color:var(--ink-soft);margin:0 0 22px;}
 @media(max-width:1100px){.ff-cards{grid-template-columns:repeat(2,1fr);}}
 table.tb.tb-fii{font-size:11.5px;}
 table.tb.tb-fii th,table.tb.tb-fii td{padding-left:5px;padding-right:5px;}
@@ -323,6 +344,36 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
 
 <script>
 var D = null, R = null, perfilSel = null;
+// Fundos fechados fora do cálculo da seção (escolha por cliente, salva no pacote da consolidação)
+var FF_OCULTOS = [], FF_OCULTOS_DONO = '';
+function ffNormalizarOcultos(lista) {
+  var saida = [], vistos = {};
+  (Array.isArray(lista) ? lista : []).forEach(function (x) {
+    var id = '', nome = '';
+    if (typeof x === 'string') nome = compacto(x);
+    else if (x && typeof x === 'object') { id = String(x.id || ''); nome = compacto(x.nome || ''); }
+    if (!id && !nome) return;
+    var k = id + '|' + nome;
+    if (vistos[k]) return;
+    vistos[k] = 1;
+    saida.push({ id: id, nome: nome });
+  });
+  return saida;
+}
+function ffDefinirOcultos(lista, dono) { FF_OCULTOS = ffNormalizarOcultos(lista); FF_OCULTOS_DONO = dono || ''; }
+function ffOcultosDados(id) {
+  if (FF_OCULTOS_DONO && id && FF_OCULTOS_DONO !== id) return [];
+  return FF_OCULTOS.map(function (x) { return { id: x.id, nome: x.nome }; });
+}
+function ffEstaOculto(c, p) {
+  var id = c && c.id ? String(c.id) : '';
+  var nomes = [compacto(c && c.nome), compacto(p && p.nome)];
+  return FF_OCULTOS.some(function (x) {
+    if (x.id && id && x.id === id) return true;
+    return !!x.nome && nomes.indexOf(x.nome) !== -1;
+  });
+}
+function ffPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
 var OUTRAS = [];   // extratos de outras instituições: [{ inst, arquivos, itens: [{ nome, estrategia, instr, valor }] }]
 
 // ── Utilitários ──
@@ -1347,7 +1398,7 @@ function salvarCarteira() {
     cliente_id: CLI.id || null, cliente_nome: nomeClienteAtual() || null, conta: D.cab.conta || null, data_ref: iso,
     patrimonio: D.kpi.patrimonio, patrimonio_outras: outrasTot,
     rent_ano: D.kpi.per.ano ? D.kpi.per.ano.rent : null, rent_12m: D.kpi.per.m12 ? D.kpi.per.m12.rent : null,
-    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV }
+    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(CLI.id) }
   };
   dizer('Salvando...', false);
   var busca = iso ? sb.from('consolidacao_carteiras').select('id').eq('conta', D.cab.conta || '').eq('data_ref', iso) : null;
@@ -1371,7 +1422,7 @@ function abrirRegistro(id) {
   sb.from('consolidacao_carteiras').select('dados,cliente_id,cliente_nome,data_ref').eq('id', id).single().then(function (r) {
     var dd = r && r.data && r.data.dados;
     if (!r || r.error || !dd || !dd.D) { crToast('erro', 'Não foi possível abrir o registro' + (r && r.error ? ': ' + r.error.message : '.')); return; }
-    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; msgInst = { t: '', erro: false };
+    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, r.data.cliente_id || ''); msgInst = { t: '', erro: false };
     D.inst = D.inst || INST_PADRAO;
     CLI = r.data.cliente_id ? { id: r.data.cliente_id, nome: r.data.cliente_nome || '' } : { id: '', nome: '' };
     DONO = CLI.id;
@@ -2763,14 +2814,14 @@ function dgSlides(d) {
     for (var pgFF = 0; pgFF < nFF; pgFF++) {
       var tabFF = '<table class="tab-dg tab-cp-dg" style="font-size:7pt"><thead><tr><th class="e">Fundo</th><th>Data da aplicação</th><th>Qtd. cotas</th><th>Valor da cota</th><th>Valor aplicado</th><th>Valorização</th><th>Valor líquido</th><th>Dia pag. rendimento</th><th>Último dividendo pago</th><th>Yield (mês)</th></tr></thead><tbody>' +
         TF.linhas.slice(pgFF * 9, (pgFF + 1) * 9).map(function (x) {
-          return '<tr><td class="e">' + esc(x.p.nome) + (x.ipca ? ' <span style="font-size:5.5pt;border:1px solid #BC863E;border-radius:6px;padding:0 1.2mm;color:#BC863E;">IPCA+</span>' : '') + '</td><td>' + ffDataBR(x.c.dataInicio) + '</td><td>' + (x.qtdTxt || (typeof x.p.qtd === 'number' ? Math.round(x.p.qtd).toLocaleString('pt-BR') : '—')) + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td>' +
+          return '<tr' + (x.oculto ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.p.nome) + (x.ipca ? ' <span style="font-size:5.5pt;border:1px solid #BC863E;border-radius:6px;padding:0 1.2mm;color:#BC863E;">IPCA+</span>' : '') + (x.oculto ? '<br><span style="display:inline-block;margin-top:1mm;font-size:5.5pt;font-weight:700;border:1px solid #ecd27e;border-radius:6px;padding:0 1.2mm;background:#fff3cf;color:#6b5510;">Fora do cálculo</span>' : '') + '</td><td>' + ffDataBR(x.c.dataInicio) + '</td><td>' + (x.qtdTxt || (typeof x.p.qtd === 'number' ? Math.round(x.p.qtd).toLocaleString('pt-BR') : '—')) + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td>' +
             (x.ganho === null ? '<td>—</td>' : '<td class="' + (x.ganho >= 0 ? 'pos-dg' : 'neg-dg') + '">' + (x.ganhoP >= 0 ? '+' : '-') + dgPct(Math.abs(x.ganhoP), 2) + '<br>' + ffSinal(x.ganho) + '</td>') +
             '<td>' + fmtBRL(x.p.saldo) + '</td><td>' + (x.c.diaPagamento ? x.c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (x.dTot !== null ? fmtBRL(x.dTot) : '—') + '</td><td' + (x.y !== null ? ' class="pos-dg"' : '') + '>' + (x.y !== null ? dgPct(x.y, 2) : '—') + '</td></tr>';
         }).join('') + '</tbody></table>';
-      var kpFF = pgFF === 0 ? dgKpis([{ r: 'Total em fundos fechados', v: fmtRS(TF.tot), s: dgPct(tot > 0 ? TF.tot / tot * 100 : 0, 1) + ' da carteira' }, { r: 'Quantidade de ativos', v: String(TF.linhas.length), s: '' }, { r: 'Valorização total', v: ffSinal(TF.val).replace(/,[0-9]{2}$/, ''), s: (TF.apl > 0 ? (TF.val >= 0 ? '+' : '-') + dgPct(Math.abs(TF.val / TF.apl * 100), 2) + ' · ' : '') + 'sobre o valor aplicado de ' + fmtRS(TF.apl) }, { r: 'Dividendos do último mês', v: fmtRS(TF.div), s: TF.tot > 0 ? dgPct(TF.div / TF.tot * 100, 2) + ' do total em fundos fechados' : '' }]) : '';
+      var kpFF = pgFF === 0 ? dgKpis([{ r: 'Total em fundos fechados', v: fmtRS(TF.tot), s: dgPct(tot > 0 ? TF.tot / tot * 100 : 0, 1) + ' da carteira' }, { r: 'Quantidade de ativos', v: String(TF.nAtivos), s: TF.nOcultos ? TF.nOcultos + ' fora do cálculo' : '' }, { r: 'Valorização total', v: ffSinal(TF.val).replace(/,[0-9]{2}$/, ''), s: (TF.apl > 0 ? (TF.val >= 0 ? '+' : '-') + dgPct(Math.abs(TF.val / TF.apl * 100), 2) + ' · ' : '') + 'sobre o valor aplicado de ' + fmtRS(TF.apl) }, { r: 'Dividendos do último mês', v: fmtRS(TF.div), s: TF.tot > 0 ? dgPct(TF.div / TF.tot * 100, 2) + ' do total em fundos fechados' : '' }]) : '';
       add('FUNDOS FECHADOS' + (nFF > 1 ? ' · ' + (pgFF + 1) + ' DE ' + nFF : ''),
-        TF.linhas.length + (TF.linhas.length === 1 ? ' fundo fechado soma ' : ' fundos fechados somam ') + fmtRS(TF.tot) + ', com dividendos de ' + fmtRS(TF.div) + ' no último mês.',
-        kpFF + tabFF + (pgFF === nFF - 1 ? '<p class="nt">Valor aplicado: quantidade de cotas multiplicada pela base da cota (100 ou 10). Último dividendo: evento mais recente do cadastro de fundos fechados multiplicado pela quantidade de cotas. O selo IPCA+ indica fundo que rende a variação do IPCA além do dividendo.</p>' : ''), '-');
+        TF.nAtivos + (TF.nAtivos === 1 ? ' fundo fechado no cálculo soma ' : ' fundos fechados no cálculo somam ') + fmtRS(TF.tot) + ', com dividendos de ' + fmtRS(TF.div) + ' no último mês.' + (TF.nOcultos ? ' ' + TF.nOcultos + (TF.nOcultos === 1 ? ' fundo está fora do cálculo desta seção, e os totais estão sem ele.' : ' fundos estão fora do cálculo desta seção, e os totais estão sem eles.') + ' O patrimônio total da carteira não muda.' : ''),
+        kpFF + tabFF + (pgFF === nFF - 1 ? '<p class="nt">' + (TF.nOcultos ? 'Fundo com o selo Fora do cálculo continua na carteira e no patrimônio total; só os totais desta seção estão sem ele. ' : '') + 'Valor aplicado: quantidade de cotas multiplicada pela base da cota (100 ou 10). Último dividendo: evento mais recente do cadastro de fundos fechados multiplicado pela quantidade de cotas. O selo IPCA+ indica fundo que rende a variação do IPCA além do dividendo.</p>' : ''), '-');
     }
   }
 
@@ -3532,7 +3583,7 @@ function entrarModoCliente(row) {
 function sairModoCliente() {
   MODO_CLIENTE = false;
   document.body.classList.remove('modo-cliente');
-  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; CLI = { id: '', nome: '' };
+  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; ffDefinirOcultos([], ''); CLI = { id: '', nome: '' };
   zerarPerfis('');
   document.getElementById('in-cliente').value = '';
   document.getElementById('painel').hidden = true;
@@ -3569,7 +3620,7 @@ function atualizarRotuloCarregar() {
 }
 function limparCarteira() {
   clearTimeout(tGravar);
-  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; IMPDIV = {};
+  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; ffDefinirOcultos([], '');
   zerarPerfis('');
   msgInst = { t: '', erro: false }; ESTADO_GRAV = { t: '', erro: false };
   document.getElementById('painel').hidden = true;
@@ -3597,7 +3648,7 @@ function gravarConsolidacao() {
   var id = CLI.id, nome = CLI.nome;
   DONO = id;
   return Promise.resolve().then(function () {
-    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
+    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(id) }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
   }).then(function (r) {
     ESTADO_GRAV = r.error ? { t: 'Não foi possível salvar a consolidação: ' + r.error.message, erro: true } : { t: 'Dados salvos no site para ' + nome + ' em ' + dataHoraBR(new Date().toISOString()) + '. Os arquivos enviados não são armazenados.', erro: false };
     atualizarIndicadorGravacao();
@@ -3613,7 +3664,7 @@ function gerarResumoDe(id, nome) {
     var dd = r.data && r.data.dados;
     if (!dd || !dd.D) return null;
     MODO_CLIENTE = true; CLI = { id: '', nome: nome }; DONO = '';
-    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {};
+    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, '');
     if (!D.vazia) D.inst = D.inst || INST_PADRAO;
     if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else zerarPerfis('');
     ST.cambio = dd.cambio || '';
@@ -3641,7 +3692,7 @@ function retomarUltimoCliente() {
   carregarConsolidacaoCliente(c.id, true);
 }
 function restaurarConsolidacao(dd) {
-  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; DONO = CLI.id || ''; msgInst = { t: '', erro: false };
+  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, CLI.id || ''); DONO = CLI.id || ''; msgInst = { t: '', erro: false };
   if (!D.vazia) D.inst = D.inst || INST_PADRAO;
   if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else { zerarPerfis(CLI.id); if (CLI.id) carregarPerfilCliente(CLI.id); }
   if (dd.cambio) ST.cambio = dd.cambio;
@@ -3660,7 +3711,7 @@ function carregarConsolidacaoCliente(id, silencioso) {
     var st = document.getElementById('status');
     if (!dd || !dd.D) {
       carregarPerfilCliente(id);
-      if (temDados) { DONO = id; agendarGravacao(); agendarSalvarPerfil(); st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '.'; }
+      if (temDados) { if (FF_OCULTOS_DONO && FF_OCULTOS_DONO !== id) ffDefinirOcultos([], id); DONO = id; agendarGravacao(); agendarSalvarPerfil(); st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '.'; }
       else { st.style.color = 'var(--ink-soft)'; st.textContent = 'Nenhuma consolidação salva para ' + CLI.nome + '. Carregue os arquivos do cliente.'; }
       atualizarRotuloCarregar();
       return;
@@ -3668,6 +3719,8 @@ function carregarConsolidacaoCliente(id, silencioso) {
     if (temDados) {
       // arquivos enviados antes de escolher o cliente: atualizam a consolidação salva dele, sem pergunta
       if (silencioso) return;
+      // reimportar não desfaz a ocultação salva deste cliente
+      if (!FF_OCULTOS.length || (FF_OCULTOS_DONO && FF_OCULTOS_DONO !== id)) ffDefinirOcultos(dd.fundosFechadosOcultos, id);
       DONO = id; agendarGravacao(); agendarSalvarPerfil();
       st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '; a consolidação salva foi atualizada.';
       atualizarRotuloCarregar();
@@ -5260,7 +5313,7 @@ function massaRegistro(cli, dd) {
   var d = dd.D, k = d.kpi || { per: {} }, per = k.per || {}, iso = dataRefISO(d);
   return { cliente_id: cli.id, cliente_nome: cli.nome, conta: (d.cab && d.cab.conta) || null, data_ref: iso, patrimonio: k.patrimonio, patrimonio_outras: massaValorOutras(dd.outras),
     rent_ano: per.ano ? per.ano.rent : null, rent_12m: per.m12 ? per.m12.rent : null,
-    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {} } };
+    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {}, fundosFechadosOcultos: ffNormalizarOcultos(dd.fundosFechadosOcultos) } };
 }
 function massaHistorico(cli, dd, substituir) {
   var iso = dataRefISO(dd.D);
@@ -5283,7 +5336,7 @@ function massaAplicar(cli, item) {
     if (antigo) ['sucessao', 'tesouro', 'tesouroItens', 'cupons'].forEach(function (k) { if (antigo[k] !== undefined && novo[k] === undefined) novo[k] = antigo[k]; });
     var conta = novo.cab.conta;
     var dd = { versao: 2, D: novo, outras: ((velho && velho.outras) || []).filter(function (o) { return o.conta !== conta; }), perfis: velho ? velho.perfis : undefined,
-      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {} };
+      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {}, fundosFechadosOcultos: ffNormalizarOcultos(velho && velho.fundosFechadosOcultos) };
     var guardarAnterior = antigo && !antigo.vazia ? massaHistorico(cli, velho, false) : Promise.resolve();
     return guardarAnterior.then(function () {
       return sb.from('consolidacao_atual').upsert({ cliente_id: cli.id, dados: dd, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
@@ -6625,6 +6678,7 @@ function ffLinhas() {
     if (l.aplicado !== null) g.aplicado = (g.aplicado || 0) + l.aplicado;
     if (l.dTot !== null) g.dTot = (g.dTot || 0) + l.dTot;
   });
+  var tipos = [], nAtivos = 0;
   linhas.forEach(function (g) {
     if (g.juntas) {
       g.ganho = g.aplicado !== null ? g.p.saldo - g.aplicado : null;
@@ -6632,40 +6686,77 @@ function ffLinhas() {
       g.y = g.dTot !== null && g.p.saldo > 0 ? g.dTot / g.p.saldo * 100 : null;
       g.qtdTxt = g.juntas.map(function (q) { return typeof q === 'number' ? Math.round(q).toLocaleString('pt-BR') : '—'; }).join(' + ');
     }
-    tot += g.p.saldo; if (g.dTot !== null) div += g.dTot; if (g.aplicado !== null) { apl += g.aplicado; val += g.ganho; }
+    g.oculto = ffEstaOculto(g.c, g.p);
+    g.chave = g.c.id ? 'id:' + g.c.id : 'nome:' + compacto(g.c.nome || g.p.nome);
     var tp = String(g.c.tipo || '').trim() || 'Não informado';
+    if (tipos.indexOf(tp) === -1) tipos.push(tp);
+    if (g.oculto) return;
+    nAtivos++;
+    tot += g.p.saldo; if (g.dTot !== null) div += g.dTot; if (g.aplicado !== null) { apl += g.aplicado; val += g.ganho; }
     porTipo[tp] = (porTipo[tp] || 0) + g.p.saldo;
   });
-  return { linhas: linhas, tot: tot, div: div, apl: apl, val: val, porTipo: porTipo };
+  return { linhas: linhas, tot: tot, div: div, apl: apl, val: val, porTipo: porTipo, tipos: tipos, nAtivos: nAtivos, nOcultos: linhas.length - nAtivos };
 }
 function ffSinal(v) { return (v >= 0 ? '+' : '-') + fmtBRL(Math.abs(v)); }
 PAGINAS.fechados = function () {
   ffIniciar();
   if (!FF.lista.length) return '<div class="tiles">' + tile('t12', 'Fundos fechados', '<p class="resumo">' + (FF.carregando ? 'Consultando o cadastro de fundos fechados...' : 'Nenhum fundo fechado identificado na carteira.') + '</p>') + '</div>';
-  var T = ffLinhas(), tot = T.tot, div = T.div, linhas = '';
+  var T = ffLinhas(), tot = T.tot, div = T.div, linhas = '', podeEditar = ffPodeEditar();
   T.linhas.forEach(function (x) {
     var p = x.p, c = x.c;
-    var nome = c.laminaUrl ? '<a href="' + esc(c.laminaUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(p.nome) + '</a>' : esc(p.nome);
+    var nome = c.laminaUrl ? '<a href="' + esc(c.laminaUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(p.nome) + '</a>' : '<span class="ff-nome">' + esc(p.nome) + '</span>';
     if (x.ipca) nome += '<span class="ff-ipca">IPCA+</span>';
+    if (x.oculto) nome += '<br><span class="ff-selo">Fora do cálculo</span>';
     var val = x.ganho === null ? '—' : '<span class="' + (x.ganho >= 0 ? 'pos' : 'neg') + '" style="font-weight:400">' + (x.ganhoP >= 0 ? '+' : '-') + fmtP(Math.abs(x.ganhoP)) + '<span style="display:block;font-size:11.5px">' + ffSinal(x.ganho) + '</span></span>';
-    linhas += '<tr><td class="n">' + nome + '</td><td>' + ffDataBR(c.dataInicio) + '</td><td>' + (x.qtdTxt || (typeof p.qtd === 'number' ? Math.round(p.qtd).toLocaleString('pt-BR') : '—')) + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td><td>' + val + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + (c.diaPagamento ? c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (x.dTot !== null ? fmtBRL(x.dTot) : '—') + '</td><td' + (x.y !== null ? ' class="pos" style="font-weight:400"' : '') + '>' + (x.y !== null ? fmtP(x.y) : '—') + '</td></tr>';
+    var interruptor = '<button type="button" class="ff-toggle" role="switch" aria-checked="' + (x.oculto ? 'false' : 'true') + '" data-ff-ocultar="' + esc(x.chave) + '" aria-label="' + (x.oculto ? 'Incluir ' : 'Ocultar ') + esc(p.nome) + (x.oculto ? ' no cálculo' : ' do cálculo') + '"' + (podeEditar ? '' : ' disabled') + '><span class="ff-switch" aria-hidden="true"></span><span class="ff-toggle-txt">' + (x.oculto ? 'Oculto' : 'No cálculo') + '</span></button>';
+    linhas += '<tr' + (x.oculto ? ' class="ff-oculto"' : '') + '><td class="n">' + nome + '</td><td>' + ffDataBR(c.dataInicio) + '</td><td>' + (x.qtdTxt || (typeof p.qtd === 'number' ? Math.round(p.qtd).toLocaleString('pt-BR') : '—')) + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td><td>' + val + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + (c.diaPagamento ? c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (x.dTot !== null ? fmtBRL(x.dTot) : '—') + '</td><td' + (x.y !== null ? ' class="pos" style="font-weight:400"' : '') + '>' + (x.y !== null ? fmtP(x.y) : '—') + '</td><td class="ff-toggle-cel">' + interruptor + '</td></tr>';
   });
   var cards = '<div class="ff-cards">' +
     '<div class="ff-card"><span class="ff-rot">Total em fundos fechados</span><span class="ff-val">' + fmtBRL(tot) + '</span></div>' +
-    '<div class="ff-card"><span class="ff-rot">Quantidade de ativos</span><span class="ff-val">' + T.linhas.length + '</span></div>' +
+    '<div class="ff-card"><span class="ff-rot">Quantidade de ativos</span><span class="ff-val">' + T.nAtivos + '</span><span class="ff-qtd-sub">' + (T.nOcultos ? T.nOcultos + ' fora do cálculo' : 'todos no cálculo') + '</span></div>' +
     '<div class="ff-card"><span class="ff-rot">Valorização total (R$)</span><span class="ff-val ' + (T.val >= 0 ? 'v' : 'r') + '">' + ffSinal(T.val) + '</span>' + (T.apl > 0 ? '<span class="ff-pct ' + (T.val >= 0 ? 'v' : 'r') + '">' + (T.val >= 0 ? '+' : '-') + fmtP(Math.abs(T.val / T.apl * 100)) + '</span>' : '') + '</div>' +
     '<div class="ff-card verde"><span class="ff-rot">Dividendos pagos no último mês (R$)</span><span class="ff-val v">' + fmtBRL(div) + '</span></div>' +
     '<div class="ff-card verde"><span class="ff-rot">Dividendos pagos no último mês (%)</span><span class="ff-val v">' + (tot > 0 ? fmtP(div / tot * 100) : '—') + '</span></div></div>';
-  var barras = Object.keys(T.porTipo).sort(function (a, b) { return T.porTipo[b] - T.porTipo[a]; }).map(function (k) {
-    var pc = tot ? T.porTipo[k] / tot * 100 : 0;
-    return '<div class="ff-bl"><span class="ff-bn">' + esc(k) + '</span><div class="ff-bw"><div class="ff-bf" style="width:' + pc.toFixed(1) + '%"></div></div><span class="ff-bv">' + fmtP(pc, 1) + ' <b>(' + fmtBRL(T.porTipo[k]) + ')</b></span></div>';
+  var barras = T.tipos.slice().sort(function (a, b) { return (T.porTipo[b] || 0) - (T.porTipo[a] || 0) || a.localeCompare(b, 'pt-BR'); }).map(function (k) {
+    var v = T.porTipo[k] || 0, pc = tot ? v / tot * 100 : 0;
+    return '<div class="ff-bl' + (v ? '' : ' ff-zero') + '"><span class="ff-bn">' + esc(k) + '</span><div class="ff-bw"><div class="ff-bf" style="width:' + pc.toFixed(1) + '%"></div></div><span class="ff-bv">' + fmtP(pc, 1) + ' <b>(' + fmtBRL(v) + ')</b></span></div>';
   }).join('');
-  var cab = ['Fundo', 'Data da aplicação', 'Qtd. cotas', 'Valor da cota', 'Valor aplicado', 'Valorização', 'Valor líquido', 'Dia pag. rendimento', 'Último dividendo pago', 'Yield (mês)'].map(function (t) { return '<th>' + t + '</th>'; }).join('');
+  var aviso = T.nOcultos ? '<div class="ff-aviso" role="alert"><span class="ff-aviso-txt"><strong>' + T.nOcultos + (T.nOcultos === 1 ? ' fundo fora do cálculo.</strong> Os totais desta seção estão sem ele.' : ' fundos fora do cálculo.</strong> Os totais desta seção estão sem eles.') + ' O patrimônio total da carteira não muda.</span><button type="button" class="ff-mostrar-todos" data-ff-mostrar-todos="1"' + (podeEditar ? '' : ' disabled') + '>Mostrar todos</button></div>' : '';
+  var semCalculo = T.nAtivos ? '' : '<p class="ff-sem-calculo">Nenhum fundo no cálculo: os totais desta seção estão zerados. Use o interruptor de um fundo, ou Mostrar todos, para incluir de volta.</p>';
+  var cab = ['Fundo', 'Data da aplicação', 'Qtd. cotas', 'Valor da cota', 'Valor aplicado', 'Valorização', 'Valor líquido', 'Dia pag. rendimento', 'Último dividendo pago', 'Yield (mês)', 'No cálculo'].map(function (t) { return '<th>' + t + '</th>'; }).join('');
   var temIpca = T.linhas.some(function (x) { return x.ipca; });
-  return '<div id="ff-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="ff-captura">📷 Tirar print</button></div><div class="ff-barras">' + barras + '</div>' +
+  return '<div id="ff-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="ff-captura">📷 Tirar print</button></div>' + aviso + semCalculo + '<div class="ff-barras">' + barras + '</div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     (temIpca ? '<div class="ff-leg"><span class="ff-ipca">IPCA+</span> fundos com este selo rendem a variação do IPCA todo mês, além do pagamento do dividendo.</div>' : '') + '</div>';
 };
+// Ocultar fundo do cálculo da seção: a escolha fica salva no pacote da consolidação do cliente.
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t || !t.closest || !ffPodeEditar()) return;
+  var mostrar = t.closest('[data-ff-mostrar-todos]');
+  if (mostrar) {
+    if (!FF_OCULTOS.length) return;
+    FF_OCULTOS = [];
+    FF_OCULTOS_DONO = CLI.id || FF_OCULTOS_DONO;
+    render();
+    if (CLI.id) agendarGravacao();
+    return;
+  }
+  var b = t.closest('[data-ff-ocultar]');
+  if (!b) return;
+  var chave = b.getAttribute('data-ff-ocultar');
+  var linha = ffLinhas().linhas.filter(function (x) { return x.chave === chave; })[0];
+  if (!linha) return;
+  if (linha.oculto) {
+    FF_OCULTOS = FF_OCULTOS.filter(function (x) { return !((x.id && linha.c.id && x.id === String(linha.c.id)) || (x.nome && (x.nome === compacto(linha.c.nome) || x.nome === compacto(linha.p.nome)))); });
+  } else {
+    FF_OCULTOS.push({ id: linha.c.id ? String(linha.c.id) : '', nome: compacto(linha.c.nome || linha.p.nome) });
+    FF_OCULTOS = ffNormalizarOcultos(FF_OCULTOS);
+  }
+  FF_OCULTOS_DONO = CLI.id || FF_OCULTOS_DONO;
+  render();
+  if (CLI.id) agendarGravacao();
+});
 // "Tirar print": copia o quadro (quadrantes, classe e tabela) como imagem para a área de transferência, como na análise de fundos fechados do site.
 document.addEventListener('click', function (ev) {
   var b = ev.target && ev.target.closest ? ev.target.closest('[data-ff-print]') : null;
@@ -6680,6 +6771,7 @@ document.addEventListener('click', function (ev) {
   cap.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:28px;width:max-content;min-width:1100px;font-family:' + getComputedStyle(document.body).fontFamily + ';';
   var cl = alvo.cloneNode(true);
   var bt = cl.querySelector('[data-ff-print]'); if (bt) bt.remove();
+  var mt = cl.querySelector('[data-ff-mostrar-todos]'); if (mt) mt.remove();
   var w = cl.querySelector('.ff-wrap'); if (w) w.style.overflow = 'visible';
   cap.appendChild(cl); document.body.appendChild(cap);
   var L = cap.scrollWidth, A = cap.scrollHeight;
