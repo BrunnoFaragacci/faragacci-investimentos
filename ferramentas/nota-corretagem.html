@@ -533,7 +533,7 @@ function configurarSelecaoPrint() {
     var captura = document.createElement('div');
     captura.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:24px;width:max-content;font-family:' + getComputedStyle(document.body).fontFamily + ';';
 
-    var wrapClone = wrapOriginal.cloneNode(true); if(window.crOcultarLimparClone)crOcultarLimparClone(wrapClone);
+    var wrapClone = wrapOriginal.cloneNode(true); if(window.crOcultarPrepararPrintClone && !crOcultarPrepararPrintClone(wrapClone)){btnPrint.disabled=false;btnPrint.textContent=textoOriginal;crToast('info','A tabela está recolhida. Expanda a tabela para tirar o print.');return;}
     var tabelaClone = wrapClone.querySelector('table');
     var linhasClone = Array.prototype.slice.call(tabelaClone.querySelectorAll('tbody tr'));
     linhasClone.forEach(function (trClone, i) {

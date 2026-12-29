@@ -6,8 +6,8 @@
 *{box-sizing:border-box;margin:0;padding:0;}
 
 /* Ocultar e exibir tabelas e quadrantes (aprovado em 29/12/2026).
-   So exibicao na tela: documento gerado continua completo e a
-   impressao direta mostra apenas o que esta visivel. */
+   Print e impressao direta mostram apenas o que nao esta oculto, em
+   todo o site. Documento gerado dos dados continua completo. */
 .cr-oc-card{position:relative;}
 .cr-oc-olho{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border:none;border-radius:50%;background:transparent;color:#8A8A8A;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.55;}
 .cr-oc-olho:hover,.cr-oc-olho:focus-visible{opacity:1;background:rgba(0,0,0,.06);color:#111;outline:2px solid #B8863E;outline-offset:1px;}
@@ -25,4 +25,4 @@
 .cr-oc-barra button:focus-visible{outline:2px solid #E8C98A;outline-offset:2px;}
 .cr-oc-barra .cr-oc-ocultos{color:#E8C98A;font-weight:700;white-space:nowrap;padding:0 2px;}
 @media (max-width:640px){.cr-oc-barra{left:8px;bottom:8px;right:8px;max-width:none;}.cr-oc-barra .cr-oc-rot{display:none;}}
-@media print{.cr-oc-olho,.cr-oc-tab-barra,.cr-oc-barra{display:none!important;}}
+@media print{.cr-oc-olho,.cr-oc-barra{display:none!important;}.cr-oc-tab-barra{display:none!important;}.cr-oc-tab-barra.cr-oc-recolhida{display:flex!important;}.cr-oc-tab-barra.cr-oc-recolhida .cr-oc-seta{display:none!important;}.cr-oc-tab-barra.cr-oc-recolhida .cr-oc-tab-btn{cursor:default;}}

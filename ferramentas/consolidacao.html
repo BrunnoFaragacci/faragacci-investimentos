@@ -7034,7 +7034,7 @@ document.addEventListener('click', function (ev) {
   cap.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:28px;width:max-content;min-width:1100px;font-family:' + getComputedStyle(document.body).fontFamily + ';';
   var cl = alvo.cloneNode(true);
   var bt = cl.querySelector('[data-ff-print]'); if (bt) bt.remove();
-  if (window.crOcultarLimparClone) crOcultarLimparClone(cl);
+  if (window.crOcultarPrepararPrintClone) crOcultarPrepararPrintClone(cl);
   var mt = cl.querySelector('[data-ff-mostrar-todos]'); if (mt) mt.remove();
   var w = cl.querySelector('.ff-wrap'); if (w) w.style.overflow = 'visible';
   cap.appendChild(cl); document.body.appendChild(cap);
