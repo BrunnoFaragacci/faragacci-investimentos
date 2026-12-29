@@ -1398,7 +1398,7 @@ function salvarCarteira() {
     cliente_id: CLI.id || null, cliente_nome: nomeClienteAtual() || null, conta: D.cab.conta || null, data_ref: iso,
     patrimonio: D.kpi.patrimonio, patrimonio_outras: outrasTot,
     rent_ano: D.kpi.per.ano ? D.kpi.per.ano.rent : null, rent_12m: D.kpi.per.m12 ? D.kpi.per.m12.rent : null,
-    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(CLI.id) }
+    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(CLI.id), darfPrejuizo: darfPrejDados(CLI.id) }
   };
   dizer('Salvando...', false);
   var busca = iso ? sb.from('consolidacao_carteiras').select('id').eq('conta', D.cab.conta || '').eq('data_ref', iso) : null;
@@ -1422,7 +1422,7 @@ function abrirRegistro(id) {
   sb.from('consolidacao_carteiras').select('dados,cliente_id,cliente_nome,data_ref').eq('id', id).single().then(function (r) {
     var dd = r && r.data && r.data.dados;
     if (!r || r.error || !dd || !dd.D) { crToast('erro', 'Não foi possível abrir o registro' + (r && r.error ? ': ' + r.error.message : '.')); return; }
-    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, r.data.cliente_id || ''); msgInst = { t: '', erro: false };
+    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, r.data.cliente_id || ''); darfDefinirPrej(dd.darfPrejuizo, r.data.cliente_id || ''); msgInst = { t: '', erro: false };
     D.inst = D.inst || INST_PADRAO;
     CLI = r.data.cliente_id ? { id: r.data.cliente_id, nome: r.data.cliente_nome || '' } : { id: '', nome: '' };
     DONO = CLI.id;
@@ -3579,7 +3579,7 @@ function entrarModoCliente(row) {
 function sairModoCliente() {
   MODO_CLIENTE = false;
   document.body.classList.remove('modo-cliente');
-  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; ffDefinirOcultos([], ''); CLI = { id: '', nome: '' };
+  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ffDefinirOcultos([], ''); CLI = { id: '', nome: '' };
   zerarPerfis('');
   document.getElementById('in-cliente').value = '';
   document.getElementById('painel').hidden = true;
@@ -3616,7 +3616,7 @@ function atualizarRotuloCarregar() {
 }
 function limparCarteira() {
   clearTimeout(tGravar);
-  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; ffDefinirOcultos([], '');
+  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ffDefinirOcultos([], '');
   zerarPerfis('');
   msgInst = { t: '', erro: false }; ESTADO_GRAV = { t: '', erro: false };
   document.getElementById('painel').hidden = true;
@@ -3644,7 +3644,7 @@ function gravarConsolidacao() {
   var id = CLI.id, nome = CLI.nome;
   DONO = id;
   return Promise.resolve().then(function () {
-    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(id) }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
+    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(id), darfPrejuizo: darfPrejDados(id) }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
   }).then(function (r) {
     ESTADO_GRAV = r.error ? { t: 'Não foi possível salvar a consolidação: ' + r.error.message, erro: true } : { t: 'Dados salvos no site para ' + nome + ' em ' + dataHoraBR(new Date().toISOString()) + '. Os arquivos enviados não são armazenados.', erro: false };
     atualizarIndicadorGravacao();
@@ -3660,7 +3660,7 @@ function gerarResumoDe(id, nome) {
     var dd = r.data && r.data.dados;
     if (!dd || !dd.D) return null;
     MODO_CLIENTE = true; CLI = { id: '', nome: nome }; DONO = '';
-    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, '');
+    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, ''); darfDefinirPrej(dd.darfPrejuizo, '');
     if (!D.vazia) D.inst = D.inst || INST_PADRAO;
     if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else zerarPerfis('');
     ST.cambio = dd.cambio || '';
@@ -3688,7 +3688,7 @@ function retomarUltimoCliente() {
   carregarConsolidacaoCliente(c.id, true);
 }
 function restaurarConsolidacao(dd) {
-  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, CLI.id || ''); DONO = CLI.id || ''; msgInst = { t: '', erro: false };
+  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, CLI.id || ''); darfDefinirPrej(dd.darfPrejuizo, CLI.id || ''); DONO = CLI.id || ''; msgInst = { t: '', erro: false };
   if (!D.vazia) D.inst = D.inst || INST_PADRAO;
   if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else { zerarPerfis(CLI.id); if (CLI.id) carregarPerfilCliente(CLI.id); }
   if (dd.cambio) ST.cambio = dd.cambio;
@@ -3834,7 +3834,7 @@ if (window.setInterval) window.setInterval(function () { if (D && R && D.cotacoe
 // ── Estado, filtros cruzados e dimensões ──
 // Cada dimensão pode ter vários valores selecionados (união dentro da dimensão, interseção entre dimensões).
 // Os gráficos de uma dimensão mostram o cruzamento das DEMAIS dimensões e destacam os valores selecionados.
-var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['rvacoes', 'Ações'], ['rvsite', 'FIIs'], ['analise', 'Análise de ativos'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito'], ['fechados', 'Fundos fechados'], ['sucessao', 'Sucessão']];
+var ABAS = [['geral', 'Visão geral'], ['alertas', 'Pontos de atenção'], ['rentab', 'Rentabilidade'], ['backtest', 'Backtest'], ['alocacao', 'Alocação e perfis'], ['inst', 'Instituições'], ['posicoes', 'Posições'], ['rv', 'Renda variável'], ['rvacoes', 'Ações'], ['rvsite', 'FIIs'], ['analise', 'Análise de ativos'], ['darf', 'DARF'], ['intl', 'Internacional'], ['rf', 'Renda fixa'], ['tesouro', 'Tesouro Direto'], ['troca', 'Troca de ativos'], ['credito', 'Análise de crédito'], ['fechados', 'Fundos fechados'], ['sucessao', 'Sucessão']];
 var ABAS_DEF = ABAS.slice();
 function salvarOrdemAbas() { try { localStorage.setItem('cons_ordem_abas', JSON.stringify(ABAS.map(function (a) { return a[0]; }))); } catch (e) {} }
 function aplicarOrdemAbas(ord) {
@@ -5106,7 +5106,7 @@ function tabelaDivulgacoes(linhas) {
     return '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e"><b>' + esc(l.a.ticker) + '</b></td><td class="e">' + esc(r.trimestre || '—') + '</td><td>' + fmtDataISO(r.data) + '</td><td class="e">' + (r.estimada ? 'Estimada' : 'Prevista') + '</td></tr>';
   }).join('') + '</tbody></table></div>';
 }
-// comentário gerado pela mesma função de Insights da análise por planilha (somente totais agregados; sem nome do cliente)
+// comentário gerado pela função de Insights (somente totais agregados; sem nome do cliente)
 function gerarInsightAnalise(modo) {
   if (AN.ia.carregando) return;
   var ls = linhasAnalise(), tot = soma(ls, function (l) { return l.a.saldo; }), seg = {};
@@ -5309,7 +5309,7 @@ function massaRegistro(cli, dd) {
   var d = dd.D, k = d.kpi || { per: {} }, per = k.per || {}, iso = dataRefISO(d);
   return { cliente_id: cli.id, cliente_nome: cli.nome, conta: (d.cab && d.cab.conta) || null, data_ref: iso, patrimonio: k.patrimonio, patrimonio_outras: massaValorOutras(dd.outras),
     rent_ano: per.ano ? per.ano.rent : null, rent_12m: per.m12 ? per.m12.rent : null,
-    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {}, fundosFechadosOcultos: ffNormalizarOcultos(dd.fundosFechadosOcultos) } };
+    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {}, fundosFechadosOcultos: ffNormalizarOcultos(dd.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(dd.darfPrejuizo) } };
 }
 function massaHistorico(cli, dd, substituir) {
   var iso = dataRefISO(dd.D);
@@ -5332,7 +5332,7 @@ function massaAplicar(cli, item) {
     if (antigo) ['sucessao', 'tesouro', 'tesouroItens', 'cupons'].forEach(function (k) { if (antigo[k] !== undefined && novo[k] === undefined) novo[k] = antigo[k]; });
     var conta = novo.cab.conta;
     var dd = { versao: 2, D: novo, outras: ((velho && velho.outras) || []).filter(function (o) { return o.conta !== conta; }), perfis: velho ? velho.perfis : undefined,
-      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {}, fundosFechadosOcultos: ffNormalizarOcultos(velho && velho.fundosFechadosOcultos) };
+      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {}, fundosFechadosOcultos: ffNormalizarOcultos(velho && velho.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(velho && velho.darfPrejuizo) };
     var guardarAnterior = antigo && !antigo.vazia ? massaHistorico(cli, velho, false) : Promise.resolve();
     return guardarAnterior.then(function () {
       return sb.from('consolidacao_atual').upsert({ cliente_id: cli.id, dados: dd, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
@@ -5914,7 +5914,7 @@ function aplicarTesouro(itens, d) {
   });
 }
 function temTesouro() { return !!(R && (R.itens.some(ehTesouroPos) || tzLista(D).length)); }
-function abasVisiveis() { return ABAS.filter(function (a) { if (a[0] === 'rvsite' || a[0] === 'rvacoes') return !!R && ativosAnalise().length > 0 && rvLinhas().some(function (l) { return !!l.fii === (a[0] === 'rvsite'); }); if (a[0] === 'fechados') { ffIniciar(); return FF.lista.length > 0; } if (a[0] === 'troca') return !!R && trPosicoes().length > 0; return a[0] !== 'tesouro' || temTesouro(); }); }
+function abasVisiveis() { return ABAS.filter(function (a) { if (a[0] === 'rvsite' || a[0] === 'rvacoes') return !!R && ativosAnalise().length > 0 && rvLinhas().some(function (l) { return !!l.fii === (a[0] === 'rvsite'); }); if (a[0] === 'fechados') { ffIniciar(); return FF.lista.length > 0; } if (a[0] === 'troca') return !!R && trPosicoes().length > 0; if (a[0] === 'darf') return !!R && darfAtivos().length > 0; return a[0] !== 'tesouro' || temTesouro(); }); }
 function aplicarAcaoTesouro(alvo) {
   function ach(sel) { return alvo && alvo.closest ? alvo.closest(sel) : null; }
   var el;
@@ -7255,8 +7255,330 @@ function htmlFiltros() {
   var n = filtrados(null).length;
   return '<div class="filtros"><b>Filtros ativos</b>' + chips + '<span class="filtros-n">' + n + ' de ' + R.itens.length + ' posições</span><button type="button" class="btn btn-peq" data-limpar="1">Limpar filtros</button></div>';
 }
+// ── Venda de ativos e cálculo de DARF (transplantado da antiga análise por planilha) ──
+// Ações: 15% com isenção até R$ 20.000 de vendas no mês. FIIs: 20% sem isenção.
+// Prejuízo compensa só na mesma classe, em ordem cronológica, e mês isento não consome prejuízo.
+var DARF_PREJ = { acoes: 0, fiis: 0 }, DARF_PREJ_DONO = '';
+var DARF = { chave: '', lancamentos: null, descartados: {}, snapshot: null, msg: '', erro: '', ordemAberta: false };
+function darfNormalizarPrej(v) {
+  v = v && typeof v === 'object' ? v : {};
+  return { acoes: Math.max(0, Number(v.acoes) || 0), fiis: Math.max(0, Number(v.fiis) || 0) };
+}
+function darfDefinirPrej(v, dono) { DARF_PREJ = darfNormalizarPrej(v); DARF_PREJ_DONO = dono || ''; DARF.chave = ''; DARF.lancamentos = null; }
+function darfPrejDados(id) {
+  if (DARF_PREJ_DONO && id && DARF_PREJ_DONO !== id) return { acoes: 0, fiis: 0 };
+  return { acoes: DARF_PREJ.acoes, fiis: DARF_PREJ.fiis };
+}
+function darfPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
+function darfAtivos() {
+  if (!R) return [];
+  return ativosAnalise().filter(function (a) { return a.tipo === 'acao' || a.tipo === 'fii'; }).map(function (a) {
+    var d = (typeof AN !== 'undefined' && AN.dados && AN.dados[a.ticker]) || {};
+    var preco = d.preco > 0 ? d.preco : (a.qtd > 0 && !a.semQtd ? a.saldo / a.qtd : null);
+    return { ticker: a.ticker, classe: a.tipo === 'fii' ? 'fiis' : 'acoes', qtd: a.qtd > 0 && !a.semQtd ? a.qtd : null, preco: preco, pm: PMEDIO[a.ticker] > 0 ? PMEDIO[a.ticker] : null };
+  });
+}
+function darfHojeISO() {
+  var h = new Date();
+  return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+}
+function darfIniciar() {
+  var chave = (CLI && CLI.id ? CLI.id : '') + '|' + darfAtivos().map(function (a) { return a.ticker; }).join(',');
+  if (DARF.lancamentos && DARF.chave === chave) return;
+  DARF.chave = chave; DARF.descartados = {}; DARF.snapshot = null; DARF.msg = ''; DARF.erro = ''; DARF.ordemAberta = false;
+  var hoje = darfHojeISO(), p = hoje.split('-');
+  DARF.lancamentos = darfAtivos().filter(function (a) { return a.qtd > 0 && a.preco > 0; }).map(function (a) {
+    return { ticker: a.ticker, classe: a.classe, precoMedio: a.pm, quantidade: a.qtd, precoVenda: Math.round(a.preco * 100) / 100, custos: 0, ano: Number(p[0]), mes: Number(p[1]), data: hoje, automatico: true };
+  });
+}
+function darfResultadoLanc(l) { return (l.precoVenda - l.precoMedio) * l.quantidade - (l.custos || 0); }
+function darfVencimento(ano, mes) {
+  var ms = mes === 12 ? 1 : mes + 1, as = mes === 12 ? ano + 1 : ano;
+  var d = new Date(as, ms, 0);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+var DARF_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function darfCalcular(lancamentos, prejuizoAnterior) {
+  var grupos = {}, semPM = [];
+  (lancamentos || []).forEach(function (l) {
+    if (!(typeof l.precoMedio === 'number' && !isNaN(l.precoMedio))) { semPM.push(l.ticker); return; }
+    var k = l.ano + '-' + l.mes + '-' + l.classe;
+    if (!grupos[k]) grupos[k] = { ano: l.ano, mes: l.mes, classe: l.classe, totalVendido: 0, resultado: 0 };
+    grupos[k].totalVendido += l.precoVenda * l.quantidade;
+    grupos[k].resultado += darfResultadoLanc(l);
+  });
+  var lista = Object.keys(grupos).map(function (k) { return grupos[k]; }).sort(function (a, b) {
+    return a.ano - b.ano || a.mes - b.mes || (a.classe === b.classe ? 0 : (a.classe === 'acoes' ? -1 : 1));
+  });
+  var acumulado = { acoes: Math.max(0, Number(prejuizoAnterior && prejuizoAnterior.acoes) || 0), fiis: Math.max(0, Number(prejuizoAnterior && prejuizoAnterior.fiis) || 0) };
+  var linhas = lista.map(function (g) {
+    var fii = g.classe === 'fiis', aliquota = fii ? 0.20 : 0.15;
+    var isento = false, usado = 0, base = 0, darf = 0;
+    if (g.resultado <= 0) {
+      acumulado[g.classe] += Math.abs(g.resultado);
+    } else if (!fii && g.totalVendido <= 20000) {
+      isento = true;
+    } else {
+      usado = Math.min(acumulado[g.classe], g.resultado);
+      base = g.resultado - usado;
+      acumulado[g.classe] -= usado;
+      darf = base * aliquota;
+    }
+    return { ano: g.ano, mes: g.mes, classe: g.classe, rotulo: fii ? 'FIIs' : 'Ações', competencia: DARF_MESES[g.mes - 1] + '/' + g.ano, compCurta: String(g.mes).padStart(2, '0') + '/' + g.ano, totalVendido: g.totalVendido, resultado: g.resultado, prejuizoUsado: usado, baseCalculo: base, isento: isento, aliquota: aliquota, darfValor: darf, vencimento: darfVencimento(g.ano, g.mes) };
+  });
+  return { linhas: linhas, semPM: semPM, prejuizoRestante: acumulado, totalDarf: soma(linhas, function (l) { return l.darfValor; }) };
+}
+function darfEquilibrar(lancamentos) {
+  var grupos = {}, mensagens = [], alterou = false;
+  lancamentos.forEach(function (l) {
+    if (!(typeof l.precoMedio === 'number' && !isNaN(l.precoMedio))) return;
+    var k = l.ano + '-' + l.mes + '-' + l.classe;
+    if (!grupos[k]) grupos[k] = { ano: l.ano, mes: l.mes, classe: l.classe, itens: [] };
+    grupos[k].itens.push(l);
+  });
+  Object.keys(grupos).forEach(function (k) {
+    var g = grupos[k], rotulo = (g.classe === 'fiis' ? 'FIIs' : 'Ações') + ' (' + String(g.mes).padStart(2, '0') + '/' + g.ano + ')';
+    var ganhos = g.itens.filter(function (l) { return darfResultadoLanc(l) > 0; });
+    var perdas = g.itens.filter(function (l) { return darfResultadoLanc(l) < 0; });
+    if (!ganhos.length) return;
+    var totG = soma(ganhos, darfResultadoLanc), totP = soma(perdas, function (l) { return -darfResultadoLanc(l); });
+    if (!perdas.length) { mensagens.push(rotulo + ': não há ativos vendidos com prejuízo para compensar o lucro.'); return; }
+    if (totG <= totP) { mensagens.push(rotulo + ': o lucro já está integralmente compensado pelo prejuízo, nenhuma alteração.'); return; }
+    var fator = totP / totG, originais = ganhos.map(function (l) { return l.quantidade; });
+    ganhos.forEach(function (l) { l.quantidade = Math.floor(l.quantidade * fator); });
+    var folga = -soma(g.itens, darfResultadoLanc);
+    ganhos.map(function (l, i) { return i; }).sort(function (a, b) {
+      return (ganhos[a].precoVenda - ganhos[a].precoMedio) - (ganhos[b].precoVenda - ganhos[b].precoMedio);
+    }).forEach(function (i) {
+      var l = ganhos[i], unit = l.precoVenda - l.precoMedio;
+      if (unit <= 0 || folga <= 0) return;
+      var extra = Math.min(originais[i] - l.quantidade, Math.floor(folga / unit));
+      if (extra > 0) { l.quantidade += extra; folga -= extra * unit; }
+    });
+    var liquido = soma(g.itens, darfResultadoLanc);
+    mensagens.push(rotulo + ': quantidades dos ativos com lucro reduzidas (lucro de ' + fmtBRL(totG) + ' ajustado para caber no prejuízo de ' + fmtBRL(totP) + '); resultado líquido do mês: ' + (liquido < 0 ? '-' : '') + fmtBRL(Math.abs(liquido)) + ', DARF estimado de R$ 0,00.');
+    alterou = true;
+  });
+  if (!mensagens.length) mensagens.push('Não há lançamentos com lucro e prejuízo para equilibrar.');
+  return { mensagens: mensagens, alterou: alterou };
+}
+function darfNumInput(v) { return v === null || v === undefined || isNaN(v) ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+PAGINAS.darf = function () {
+  darfIniciar();
+  var pode = darfPodeEditar(), dis = pode ? '' : ' disabled';
+  var calc = darfCalcular(DARF.lancamentos, DARF_PREJ);
+  var acoes = calc.linhas.filter(function (l) { return l.classe === 'acoes'; });
+  var vendasAcoes = soma(acoes, function (l) { return l.totalVendido; });
+  var isento = acoes.length && acoes.every(function (l) { return l.isento || l.resultado <= 0; }) && vendasAcoes <= 20000;
+  var baseTotal = soma(calc.linhas, function (l) { return l.baseCalculo; });
+  var proxVenc = (calc.linhas.filter(function (l) { return l.darfValor > 0; })[0] || {}).vencimento || '';
+  var h = '<div class="tiles">';
+  h += '<div class="kpis">' +
+    kpi('Vendas de ações no mês', fmtBRL(vendasAcoes), isento ? 'Dentro do limite de isenção de R$ 20.000,00' : 'Isenção até R$ 20.000,00 de vendas de ações no mês') +
+    kpi('Resultado tributável', fmtBRL(baseTotal), 'Base depois de compensar o prejuízo acumulado') +
+    kpi('Prejuízo acumulado anterior', fmtBRL(DARF_PREJ.acoes + DARF_PREJ.fiis), 'Ações ' + fmtBRL(DARF_PREJ.acoes) + ' · FIIs ' + fmtBRL(DARF_PREJ.fiis)) +
+    kpi('DARF a pagar', fmtBRL(calc.totalDarf), calc.totalDarf > 0 ? 'Vencimento em ' + proxVenc + ', último dia útil do mês seguinte' : 'Sem imposto a pagar nos meses lançados') + '</div>';
+
+  var form = pode ? '<div class="controles" style="margin-bottom:12px;">' +
+    '<div class="campo"><label for="darf-ativo">Ativo</label><input type="text" id="darf-ativo" placeholder="Ex.: PETR4" autocomplete="off"></div>' +
+    '<div class="campo"><label for="darf-qtd">Quantidade vendida</label><input type="number" id="darf-qtd" min="1" step="1"></div>' +
+    '<div class="campo"><label for="darf-preco">Preço de venda (R$)</label><input type="number" id="darf-preco" min="0" step="0.01"></div>' +
+    '<div class="campo"><label for="darf-data">Data da venda</label><input type="date" id="darf-data" value="' + darfHojeISO() + '"></div>' +
+    '<div class="campo"><label for="darf-custos">Custos da operação (R$)</label><input type="number" id="darf-custos" min="0" step="0.01" value="0"></div>' +
+    '<div class="campo" style="align-self:flex-end;"><button type="button" class="btn" data-darf-add="1">+ Adicionar venda</button></div></div>' : '';
+  var linhasLanc = DARF.lancamentos.map(function (l, i) {
+    var temPM = typeof l.precoMedio === 'number' && !isNaN(l.precoMedio);
+    var res = temPM ? darfResultadoLanc(l) : null;
+    var campo = function (nome, valor, rotulo) {
+      return pode ? '<input type="text" class="in-crit in-teto" data-darf-campo="' + nome + '" data-darf-idx="' + i + '" value="' + valor + '" inputmode="decimal" autocomplete="off" aria-label="' + rotulo + ' de ' + esc(l.ticker) + '">' : (valor || '—');
+    };
+    return '<tr' + (temPM ? '' : ' style="opacity:.65;"') + '><td class="e"><b>' + esc(l.ticker) + '</b>' + (temPM ? '' : '<div style="font-size:11.5px;color:var(--amber,#9a5b00);font-weight:700;">Sem preço médio: fora do cálculo até informar aqui.</div>') + '</td>' +
+      '<td class="e">' + (l.classe === 'fiis' ? 'FII' : 'Ação') + '</td><td>' + esc(l.data.split('-').reverse().join('/')) + '</td>' +
+      '<td>' + campo('quantidade', fmtQtd(l.quantidade), 'Quantidade vendida') + '</td>' +
+      '<td>' + campo('precoMedio', temPM ? darfNumInput(l.precoMedio) : '', 'Preço médio') + '</td>' +
+      '<td>' + campo('precoVenda', darfNumInput(l.precoVenda), 'Preço de venda') + '</td>' +
+      '<td>' + fmtBRL(l.precoVenda * l.quantidade) + '</td>' +
+      '<td class="' + (res === null ? '' : clsv(res)) + '">' + (res === null ? '—' : (res < 0 ? '-' : '') + fmtBRL(Math.abs(res))) + '</td>' +
+      (pode ? '<td><button type="button" class="btn btn-peq" data-darf-rm="' + i + '" title="Excluir este ativo da simulação">×</button></td>' : '<td></td>') + '</tr>';
+  }).join('');
+  var acoesBtn = pode ? '<div class="barra-sl" style="margin:12px 0 0;gap:10px;flex-wrap:wrap;">' +
+    '<button type="button" class="btn" data-darf-equilibrar="1" title="Reduz a quantidade vendida dos ativos com lucro, em cada mês e classe, até o lucro caber no prejuízo dos vendidos com perda.">⚖ Equilibrar vendas</button>' +
+    (DARF.snapshot ? '<button type="button" class="btn" data-darf-restaurar="1">↺ Restaurar quantidades</button>' : '') +
+    '<button type="button" class="btn btn-primary" data-darf-ordem="1">✉ Enviar ordem por e-mail</button></div>' : '';
+  h += tile('t12', 'Venda de ativos e cálculo de DARF',
+    '<p class="nota" style="margin:0 0 12px;">A tabela já vem com a venda da posição inteira de cada ação e FII, pela cotação atual. Exclua o que não vai vender, ajuste quantidade, preço médio e preço de venda na linha, ou adicione uma venda manual. Venda já feita no mês fora desta simulação precisa ser lançada manualmente para a isenção de R$ 20.000 fechar. O preço médio informado fica guardado por cliente.</p>' +
+    form +
+    (DARF.erro ? '<p class="resumo neg" style="margin:0 0 10px;">' + esc(DARF.erro) + '</p>' : '') +
+    (calc.semPM.length ? '<p class="resumo" style="margin:0 0 10px;color:var(--amber,#9a5b00);">⚠ ' + calc.semPM.length + ' ativo(s) sem preço médio ficaram de fora do cálculo (' + esc(calc.semPM.join(', ')) + '). Informe o preço médio na linha para incluí-los.</p>' : '') +
+    (DARF.lancamentos.length ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Ativo</th><th class="e">Classe</th><th>Data</th><th>Qtd.</th><th>Preço médio</th><th>Preço venda</th><th>Total vendido</th><th>Resultado</th><th></th></tr></thead><tbody>' + linhasLanc + '</tbody></table></div>' : '<p class="vazio">Nenhuma venda lançada. Adicione uma venda manual acima.</p>') +
+    acoesBtn +
+    (DARF.msg ? '<div class="nota" style="margin-top:12px;">' + DARF.msg.split('\n').map(function (m) { return '<div>' + esc(m) + '</div>'; }).join('') + '</div>' : ''));
+
+  var prejForm = '<div class="controles" style="margin-bottom:12px;">' +
+    '<div class="campo"><label for="darf-prej-acoes">Prejuízo acumulado anterior, ações (R$)</label><input type="text" id="darf-prej-acoes" data-darf-prej="acoes" value="' + darfNumInput(DARF_PREJ.acoes) + '" inputmode="decimal"' + dis + '></div>' +
+    '<div class="campo"><label for="darf-prej-fiis">Prejuízo acumulado anterior, FIIs (R$)</label><input type="text" id="darf-prej-fiis" data-darf-prej="fiis" value="' + darfNumInput(DARF_PREJ.fiis) + '" inputmode="decimal"' + dis + '></div>' +
+    (pode ? '<div class="campo" style="align-self:flex-end;"><button type="button" class="btn" data-darf-guardar-prej="1" title="Guarda o prejuízo restante depois deste cálculo como prejuízo acumulado dos próximos meses">Guardar restante: ações ' + fmtBRL(calc.prejuizoRestante.acoes) + ' · FIIs ' + fmtBRL(calc.prejuizoRestante.fiis) + '</button></div>' : '') + '</div>' +
+    '<p class="nota" style="margin:0 0 12px;">Informado uma vez e guardado por cliente. Prejuízo só compensa dentro da mesma classe, e mês isento em ações não consome o prejuízo. Depois de apurar o mês, guarde o restante para os próximos meses.</p>';
+  var linhasRes = calc.linhas.map(function (l) {
+    return '<tr><td class="e">' + esc(l.competencia) + '</td><td class="e">' + l.rotulo + '</td><td>' + fmtBRL(l.totalVendido) + '</td>' +
+      '<td class="' + clsv(l.resultado) + '">' + (l.resultado < 0 ? '-' : '') + fmtBRL(Math.abs(l.resultado)) + '</td>' +
+      '<td>' + (l.prejuizoUsado > 0 ? fmtBRL(l.prejuizoUsado) : '—') + '</td><td>' + fmtBRL(l.baseCalculo) + '</td>' +
+      '<td>' + (l.isento ? 'Isento' : fmtP(l.aliquota * 100, 0)) + '</td>' +
+      '<td><b>' + (l.darfValor > 0 ? fmtBRL(l.darfValor) : '—') + '</b></td><td>' + (l.darfValor > 0 ? l.vencimento : '—') + '</td></tr>';
+  }).join('');
+  h += tile('t12', 'Resumo por classe', prejForm +
+    (calc.linhas.length ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Competência</th><th class="e">Classe</th><th>Total vendido</th><th>Resultado do mês</th><th>Prejuízo compensado</th><th>Base de cálculo</th><th>Alíquota</th><th>DARF a pagar</th><th>Vencimento</th></tr></thead><tbody>' + linhasRes + '</tbody></table></div>' : '<p class="vazio">Sem vendas com preço médio para calcular.</p>') +
+    '<p class="resumo" style="font-size:12px;margin-top:8px;">Ações: 15% sobre o lucro, com isenção quando as vendas do mês ficam até R$ 20.000,00. FIIs: 20% sobre o lucro, sem isenção. Vencimento no último dia útil do mês seguinte, sem considerar feriados. Estimativa de operações comuns, sem day trade e sem IRRF.</p>');
+
+  var guias = {};
+  calc.linhas.filter(function (l) { return l.darfValor > 0; }).forEach(function (l) {
+    var k = l.compCurta;
+    if (!guias[k]) guias[k] = { comp: k, vencimento: l.vencimento, valor: 0 };
+    guias[k].valor += l.darfValor;
+  });
+  var listaGuias = Object.keys(guias).map(function (k) { return guias[k]; });
+  h += tile('t12', 'Dados para emitir a guia',
+    '<p class="nota" style="margin:0 0 12px;">A guia não é gerada aqui. Copie os dados e emita no Sicalc ou no banco.</p>' +
+    (listaGuias.length ? listaGuias.map(function (g) {
+      return '<div class="kpis"><div class="kpi"><div class="kpi-rot">Código de receita</div><div class="kpi-val">6015</div></div>' +
+        '<div class="kpi"><div class="kpi-rot">Competência</div><div class="kpi-val">' + g.comp + '</div></div>' +
+        '<div class="kpi"><div class="kpi-rot">Vencimento</div><div class="kpi-val">' + g.vencimento + '</div></div>' +
+        '<div class="kpi"><div class="kpi-rot">Valor total</div><div class="kpi-val">' + fmtBRL(g.valor) + '</div></div></div>' +
+        '<div class="barra-sl" style="margin:0 0 14px;"><button type="button" class="btn btn-primary" data-darf-copiar="' + g.comp + '">Copiar dados da guia ' + g.comp + '</button></div>';
+    }).join('') : '<p class="vazio">Sem DARF a pagar nos meses lançados, nada para emitir.</p>'));
+
+  if (DARF.ordemAberta && pode) {
+    h += '<div style="position:fixed;inset:0;background:rgba(17,17,17,.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;">' +
+      '<div style="background:#fff;border-radius:14px;width:100%;max-width:380px;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.25);">' +
+      '<h3 style="margin:0 0 6px;font-size:16px;">Enviar ordem por e-mail</h3>' +
+      '<p style="margin:0 0 14px;font-size:12.5px;color:#5c5c5c;line-height:1.4;">A tabela da ordem é copiada para a área de transferência e o cliente de e-mail abre para colar com Ctrl+V.</p>' +
+      '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Código do cliente</label>' +
+      '<input type="text" id="darf-ordem-codigo" style="width:100%;padding:9px 10px;border:1.5px solid #E2E2E2;border-radius:8px;font-family:inherit;margin-bottom:12px;box-sizing:border-box;">' +
+      '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Operação</label>' +
+      '<select id="darf-ordem-op" style="width:100%;padding:9px 10px;border:1.5px solid #E2E2E2;border-radius:8px;font-family:inherit;margin-bottom:14px;box-sizing:border-box;"><option value="VENDA" selected>VENDA</option><option value="COMPRA">COMPRA</option></select>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn" data-darf-ordem-fechar="1">Cancelar</button>' +
+      '<button type="button" class="btn btn-primary" data-darf-ordem-enviar="1">Copiar e abrir e-mail</button></div></div></div>';
+  }
+  return h + '</div>';
+};
+function aplicarAcaoDarf(t) {
+  function ach(sel) { return t && t.closest ? t.closest(sel) : null; }
+  var el;
+  if ((el = ach('[data-darf-copiar]'))) {
+    darfIniciar();
+    var calc = darfCalcular(DARF.lancamentos, DARF_PREJ), comp = el.getAttribute('data-darf-copiar');
+    var linhas = calc.linhas.filter(function (l) { return l.compCurta === comp && l.darfValor > 0; });
+    if (!linhas.length) { crToast('info', 'Sem DARF a pagar nesta competência.'); return true; }
+    var texto = 'DARF, dados para emissão\nCódigo de receita: 6015\nCompetência: ' + comp + '\nVencimento: ' + linhas[0].vencimento + '\nValor: ' + fmtBRL(soma(linhas, function (l) { return l.darfValor; }));
+    var feito = function () { crToast('ok', 'Dados copiados. Cole no Sicalc ou no banco para emitir a guia.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(feito, function () { crToast('info', texto); });
+    else crToast('info', texto);
+    return true;
+  }
+  if (!darfPodeEditar()) return false;
+  darfIniciar();
+  if (ach('[data-darf-add]')) {
+    var ticker = (document.getElementById('darf-ativo').value || '').trim().toUpperCase();
+    var ativo = darfAtivos().filter(function (a) { return a.ticker === ticker; })[0];
+    var qtd = parseFloat(document.getElementById('darf-qtd').value);
+    var preco = parseFloat(document.getElementById('darf-preco').value);
+    var custos = parseFloat(document.getElementById('darf-custos').value) || 0;
+    var data = document.getElementById('darf-data').value;
+    DARF.erro = !ticker ? 'Informe o ticker do ativo.' : !ativo ? 'Ticker não encontrado entre as ações e FIIs da carteira.' : !(qtd > 0) ? 'Informe uma quantidade vendida válida.' : !(preco > 0) ? 'Informe um preço de venda válido.' : !data ? 'Informe a data da venda.' : '';
+    if (!DARF.erro) {
+      var p = data.split('-');
+      DARF.lancamentos.push({ ticker: ativo.ticker, classe: ativo.classe, precoMedio: PMEDIO[ativo.ticker] > 0 ? PMEDIO[ativo.ticker] : ativo.pm, quantidade: qtd, precoVenda: preco, custos: custos, ano: Number(p[0]), mes: Number(p[1]), data: data, automatico: false });
+      delete DARF.descartados[ticker];
+    }
+    render(); return true;
+  }
+  if ((el = ach('[data-darf-rm]'))) {
+    var removido = DARF.lancamentos.splice(Number(el.getAttribute('data-darf-rm')), 1)[0];
+    if (removido && removido.automatico) DARF.descartados[removido.ticker] = true;
+    render(); return true;
+  }
+  if (ach('[data-darf-equilibrar]')) {
+    var snapshot = DARF.lancamentos.map(function (l) { return Object.assign({}, l); });
+    var r = darfEquilibrar(DARF.lancamentos);
+    if (r.alterou) {
+      if (!DARF.snapshot) DARF.snapshot = snapshot;
+      DARF.lancamentos = DARF.lancamentos.filter(function (l) {
+        if (l.quantidade >= 1) return true;
+        DARF.descartados[l.ticker] = true;
+        return false;
+      });
+    }
+    DARF.msg = r.mensagens.join('\n');
+    render(); return true;
+  }
+  if (ach('[data-darf-restaurar]')) {
+    if (DARF.snapshot) { DARF.lancamentos = DARF.snapshot.map(function (l) { return Object.assign({}, l); }); DARF.snapshot = null; DARF.descartados = {}; DARF.msg = ''; }
+    render(); return true;
+  }
+  if (ach('[data-darf-guardar-prej]')) {
+    var restante = darfCalcular(DARF.lancamentos, DARF_PREJ).prejuizoRestante;
+    DARF_PREJ = restante; DARF_PREJ_DONO = CLI.id || '';
+    DARF.msg = 'Prejuízo acumulado atualizado: ações ' + fmtBRL(restante.acoes) + ', FIIs ' + fmtBRL(restante.fiis) + '.';
+    agendarGravacao(); render(); return true;
+  }
+  if (ach('[data-darf-ordem]')) {
+    if (!DARF.lancamentos.length) { crToast('erro', 'Não há ativos na tabela para gerar a ordem.'); return true; }
+    DARF.ordemAberta = true; render(); return true;
+  }
+  if (ach('[data-darf-ordem-fechar]')) { DARF.ordemAberta = false; render(); return true; }
+  if (ach('[data-darf-ordem-enviar]')) {
+    var codigo = (document.getElementById('darf-ordem-codigo').value || '').trim();
+    var operacao = document.getElementById('darf-ordem-op').value;
+    if (!codigo) { crToast('erro', 'Informe o código do cliente.'); return true; }
+    var cel = 'border:1px solid #999;padding:8px 16px;text-align:center;';
+    var tabelaHtml = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px;"><thead><tr>' +
+      ['Ativo', 'Operação', 'Quantidade', 'Código', 'Preço'].map(function (c) { return '<th style="' + cel + 'font-weight:700;">' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      DARF.lancamentos.map(function (l) {
+        return '<tr><td style="' + cel + '">' + esc(l.ticker) + '</td><td style="' + cel + '">' + operacao + '</td><td style="' + cel + '">' + fmtQtd(l.quantidade) + '</td><td style="' + cel + '">' + esc(codigo) + '</td><td style="' + cel + '">MERCADO</td></tr>';
+      }).join('') + '</tbody></table>';
+    var tabelaTexto = 'Ativo\tOperação\tQuantidade\tCódigo\tPreço\n' + DARF.lancamentos.map(function (l) {
+      return l.ticker + '\t' + operacao + '\t' + fmtQtd(l.quantidade) + '\t' + codigo + '\tMERCADO';
+    }).join('\n');
+    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
+      crToast('erro', 'Este navegador não permite copiar tabelas para a área de transferência.');
+      return true;
+    }
+    navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([tabelaHtml], { type: 'text/html' }), 'text/plain': new Blob([tabelaTexto], { type: 'text/plain' }) })]).then(function () {
+      DARF.ordemAberta = false; render();
+      crToast('ok', 'Tabela copiada. Cole no corpo do e-mail com Ctrl+V.');
+      window.location.href = 'mailto:?subject=' + encodeURIComponent('Ordem de ' + operacao.toLowerCase() + ' - cliente ' + codigo) +
+        '&body=' + encodeURIComponent('Olá,\n\nSegue ordem de ' + operacao.toLowerCase() + ' para o cliente ' + codigo + '.\n\nCole aqui a tabela (Ctrl+V), ela já foi copiada para a área de transferência.\n\nAtenciosamente.');
+    }).catch(function (e) { crToast('erro', 'Não foi possível copiar a tabela: ' + e.message); });
+    return true;
+  }
+  return false;
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target;
+  if (!t || !t.getAttribute || !darfPodeEditar()) return;
+  var prej = t.getAttribute('data-darf-prej');
+  if (prej) {
+    var v = numExtrato(t.value);
+    DARF_PREJ[prej] = v > 0 ? Math.round(v * 100) / 100 : 0;
+    DARF_PREJ_DONO = CLI.id || '';
+    agendarGravacao(); render(); return;
+  }
+  var campo = t.getAttribute('data-darf-campo');
+  if (!campo) return;
+  darfIniciar();
+  var l = DARF.lancamentos[Number(t.getAttribute('data-darf-idx'))];
+  if (!l) return;
+  var novo = numExtrato(t.value);
+  if (novo > 0) {
+    l[campo] = campo === 'quantidade' ? novo : Math.round(novo * 100) / 100;
+    if (campo === 'precoMedio') { PMEDIO[l.ticker] = l.precoMedio; agendarGravacao(); }
+  }
+  render();
+});
+
 // tópicos (grupos) e subtópicos das abas; a ordem dos subtópicos segue a ordem das abas (arrastável)
-var GRUPOS_ABAS = [['visao', 'Visão geral', ['geral', 'alertas']], ['desempenho', 'Desempenho', ['rentab', 'backtest']], ['carteira', 'Carteira', ['alocacao', 'inst', 'posicoes']], ['rvg', 'Renda variável', ['rv', 'rvacoes', 'rvsite', 'analise']], ['intlg', 'Internacional', ['intl']], ['rfg', 'Renda fixa', ['rf', 'tesouro', 'credito', 'troca']], ['ffg', 'Fundos fechados', ['fechados']], ['suc', 'Sucessão', ['sucessao']]];
+var GRUPOS_ABAS = [['visao', 'Visão geral', ['geral', 'alertas']], ['desempenho', 'Desempenho', ['rentab', 'backtest']], ['carteira', 'Carteira', ['alocacao', 'inst', 'posicoes']], ['rvg', 'Renda variável', ['rv', 'rvacoes', 'rvsite', 'analise', 'darf']], ['intlg', 'Internacional', ['intl']], ['rfg', 'Renda fixa', ['rf', 'tesouro', 'credito', 'troca']], ['ffg', 'Fundos fechados', ['fechados']], ['suc', 'Sucessão', ['sucessao']]];
 var ULT_SUB = {};
 function gruposAbas() {
   var vis = abasVisiveis(), usados = {}, gs = [];
@@ -7297,10 +7619,10 @@ function render() {
   var foco = document.activeElement && document.activeElement.id === 'in-busca' ? document.activeElement.selectionStart : null;
   var cliente = nomeSemConta(document.getElementById('in-cliente').value);
   document.getElementById('cab').innerHTML = '<div><h2 id="tit-cliente">' + esc(cliente ? 'Carteira de ' + cliente : 'Carteira do cliente') + '</h2></div>' + htmlIndicadoresCab();
-  if (!abasVisiveis().some(function (a) { return a[0] === ST.aba; }) && (ST.aba === 'tesouro' || ST.aba === 'troca')) ST.aba = 'geral';
+  if (!abasVisiveis().some(function (a) { return a[0] === ST.aba; }) && (ST.aba === 'tesouro' || ST.aba === 'troca' || ST.aba === 'darf')) ST.aba = 'geral';
   document.getElementById('abas').innerHTML = htmlAbasGrupos();
   document.getElementById('filtros').innerHTML = (ST.imprimir || ['geral', 'alocacao', 'inst', 'posicoes', 'rf', 'credito'].indexOf(ST.aba) !== -1) ? htmlFiltros() : '';
-  var paginas = ST.imprimir ? abasVisiveis().filter(function (a) { return a[0] !== 'troca'; }).map(function (a) { return a[0]; }) : [ST.aba];
+  var paginas = ST.imprimir ? abasVisiveis().filter(function (a) { return a[0] !== 'troca' && a[0] !== 'darf'; }).map(function (a) { return a[0]; }) : [ST.aba];
   document.getElementById('conteudo').innerHTML = paginas.map(function (p) { return (ST.imprimir ? '<h3 class="tit-pagina">' + ABAS.filter(function (a) { return a[0] === p; })[0][1] + '</h3>' : '') + PAGINAS[p](); }).join('');
   if (foco !== null) { var b = document.getElementById('in-busca'); if (b) { b.focus(); try { b.setSelectionRange(foco, foco); } catch (e) {} } }
 }
@@ -7310,7 +7632,7 @@ document.addEventListener('click', function (ev) {
   var t = ev.target;
   function ach(sel) { return t && t.closest ? t.closest(sel) : null; }
   var el;
-  if (aplicarAcaoCriterio(t) || aplicarAcaoInst(t) || aplicarAcaoHist(t) || aplicarAcaoPerfil(t) || aplicarAcaoCotacao(t) || aplicarAcaoBT(t) || aplicarAcaoTesouro(t) || aplicarAcaoTroca(t) || aplicarAcaoPos(t) || aplicarAcaoInteresse(t)) return;
+  if (aplicarAcaoCriterio(t) || aplicarAcaoInst(t) || aplicarAcaoHist(t) || aplicarAcaoPerfil(t) || aplicarAcaoCotacao(t) || aplicarAcaoBT(t) || aplicarAcaoTesouro(t) || aplicarAcaoTroca(t) || aplicarAcaoPos(t) || aplicarAcaoInteresse(t) || aplicarAcaoDarf(t)) return;
   if ((el = ach('[data-rm]'))) { var pr = el.getAttribute('data-rm'), ix = pr.indexOf('|'); alternar(pr.slice(0, ix), pr.slice(ix + 1)); render(); return; }
   if ((el = ach('[data-limpar]'))) { ST.f = {}; render(); return; }
   if ((el = ach('[data-aba]'))) { ST.aba = el.getAttribute('data-aba'); render(); return; }
