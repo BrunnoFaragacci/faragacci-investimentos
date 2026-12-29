@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-cr-ocultar>
+<html lang="pt-BR" data-cr-ocultar data-cr-no-calculo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -62,7 +62,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px;}
 .pos{color:var(--green);}.neg{color:var(--red);}
 .frase{font-size:18px;line-height:1.55;margin:20px 2px 6px;max-width:940px;}
 .linhas{margin-top:8px;}
-.lin{display:grid;grid-template-columns:230px 1fr 150px 120px;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);}
+.lin{display:grid;grid-template-columns:230px 1fr 150px 120px 140px;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);}
 .lin.cab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);padding:8px 0;border-bottom:1.5px solid var(--ink);}
 .lin .g{font-weight:600;font-size:15px;}
 .lin .g small{display:block;font-weight:500;color:var(--ink-soft);font-size:12px;margin-top:2px;}
@@ -393,20 +393,43 @@ function mesesConsiderados() {
   if (MESES_USER) return MESES_USER;
   return Math.max(1, ARQS.reduce(function (a, x) { return a + x.meses; }, 0));
 }
+// No cálculo por grupo (aprovado em 29/12/2026): grupo fora sai dos
+// números da seção, com a escolha no navegador por usuário.
+function ncGruposFora() {
+  try {
+    var usuario = window.crNoCalculo ? crNoCalculo.usuario() : 'sem-login';
+    var v = JSON.parse(localStorage.getItem('cr_nc_v1:' + usuario + ':inflacao-pessoal.html:grupos') || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+function ncGrupoAlternar(chave) {
+  var usuario = window.crNoCalculo ? crNoCalculo.usuario() : 'sem-login';
+  var lista = ncGruposFora();
+  var i = lista.indexOf(chave);
+  if (i === -1) lista.push(chave); else lista.splice(i, 1);
+  try { localStorage.setItem('cr_nc_v1:' + usuario + ':inflacao-pessoal.html:grupos', JSON.stringify(lista)); } catch (e) {}
+}
 function calcular() {
   var por = {}, semClass = 0, i;
   GRUPOS.forEach(function (g) { por[g.k] = 0; });
   LANC.forEach(function (l) { if (l.g === '?') semClass += l.valor; else if (l.g !== 'x') por[l.g] += l.valor; });
-  var meses = mesesConsiderados(), tot = 0;
-  var rows = GRUPOS.map(function (g) { var v = Math.max(0, por[g.k] / meses + (MANUAL[g.k] || 0)); tot += v; return { g: g, v: v }; });
+  var meses = mesesConsiderados(), tot = 0, totTodos = 0, fora = ncGruposFora();
+  var rows = GRUPOS.map(function (g) {
+    var v = Math.max(0, por[g.k] / meses + (MANUAL[g.k] || 0));
+    totTodos += v;
+    var estaFora = fora.indexOf(g.k) !== -1;
+    if (!estaFora) tot += v;
+    return { g: g, v: v, fora: estaFora };
+  });
   var pessoal = 0;
   rows.forEach(function (r) {
     var ip = IPCA.g[r.g.k];
-    r.w = tot > 0 ? r.v / tot * 100 : 0; r.wo = ip.peso; r.i = ip.v12; r.c = r.w * r.i / 100;
-    r.efeito = (r.w - r.wo) * (r.i - IPCA.geral) / 100;
+    r.w = r.fora ? (totTodos > 0 ? r.v / totTodos * 100 : 0) : (tot > 0 ? r.v / tot * 100 : 0);
+    r.wo = ip.peso; r.i = ip.v12; r.c = r.fora ? 0 : r.w * r.i / 100;
+    r.efeito = r.fora ? 0 : (r.w - r.wo) * (r.i - IPCA.geral) / 100;
     pessoal += r.c;
   });
-  return { rows: rows, tot: tot, pessoal: pessoal, semClass: semClass / meses, meses: meses };
+  return { rows: rows, tot: tot, totTodos: totTodos, pessoal: pessoal, semClass: semClass / meses, meses: meses };
 }
 function renderManual() {
   var h = '';
@@ -451,9 +474,11 @@ function renderResultado() {
   if (LANC.some(function (l) { return l.rev; })) msgs.push('Compras em lojas variadas (Mercado Livre, Shopee, Amazon e similares) foram colocadas em Artigos de residência. Confira em "Conferir a classificação dos lançamentos".');
   if (!Object.keys(MANUAL).some(function (k) { return MANUAL[k] > 0; })) msgs.push('Nenhum gasto fora do cartão foi informado. Aluguel, condomínio, plano de saúde e mensalidades alteram o resultado.');
   al.hidden = !msgs.length; al.innerHTML = msgs.map(esc).join('<br>');
-  var linhas = '<div class="lin cab"><div>Grupo</div><div>Seu gasto × peso no IPCA</div><div style="text-align:right;">Gasto mensal</div><div style="text-align:right;">IPCA 12 meses</div></div>';
+  var nForaGrupos = r.rows.filter(function (x) { return x.fora && x.v > 0; }).length;
+  var linhas = (nForaGrupos && window.crNoCalculo ? '<div style="display:flex;justify-content:flex-end;margin:0 0 10px;">' + crNoCalculo.mostrarTodos('grupos', nForaGrupos, false) + '</div>' : '') +
+    '<div class="lin cab"><div>Grupo</div><div>Seu gasto × peso no IPCA</div><div style="text-align:right;">Gasto mensal</div><div style="text-align:right;">IPCA 12 meses</div><div style="text-align:right;">No cálculo</div></div>';
   r.rows.filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (x) {
-    linhas += '<div class="lin"><div class="g">' + esc(x.g.n) + '<small>' + esc(x.g.d) + '</small></div><div><div class="bar"><i style="width:' + Math.min(100, x.w).toFixed(1) + '%"></i><b style="left:calc(' + Math.min(100, x.wo).toFixed(1) + '% - 1px)"></b></div><div style="font-size:12px;color:var(--ink-soft);margin-top:6px;">' + fmtP(x.w, 1) + ' dos seus gastos · ' + fmtP(x.wo, 1) + ' no IPCA</div></div><div class="v"><b>' + fmtRS(x.v) + '</b><small>' + fmtP(x.w, 1) + '</small></div><div class="v"><b>' + fmtP(x.i, 2) + '</b><small>contribui ' + x.c.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' p.p.</small></div></div>';
+    linhas += '<div class="lin' + (x.fora ? ' cr-nc-fora' : '') + '"' + (x.fora ? ' style="opacity:.45;"' : '') + '><div class="g">' + esc(x.g.n) + (x.fora && window.crNoCalculo ? crNoCalculo.selo() : '') + '<small>' + esc(x.g.d) + '</small></div><div><div class="bar"><i style="width:' + Math.min(100, x.w).toFixed(1) + '%"></i><b style="left:calc(' + Math.min(100, x.wo).toFixed(1) + '% - 1px)"></b></div><div style="font-size:12px;color:var(--ink-soft);margin-top:6px;">' + fmtP(x.w, 1) + ' dos seus gastos · ' + fmtP(x.wo, 1) + ' no IPCA</div></div><div class="v"><b>' + fmtRS(x.v) + '</b><small>' + fmtP(x.w, 1) + '</small></div><div class="v"><b>' + fmtP(x.i, 2) + '</b><small>contribui ' + x.c.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' p.p.</small></div><div class="cr-nc-col" style="text-align:right;">' + (window.crNoCalculo ? crNoCalculo.interruptor({ tabela: 'grupos', chave: x.g.k, nome: x.g.n, fora: x.fora, disabled: false }) : '') + '</div></div>';
   });
   document.getElementById('linhas').innerHTML = linhas;
   var pi = r.pessoal / 100, em12 = r.tot * (1 + pi), em10 = r.tot * Math.pow(1 + pi, 10), bruto = r.pessoal / 0.85;
@@ -483,6 +508,21 @@ function renderRevisao() {
   ordem.forEach(function (m) { h += '<tr><td>' + esc(m.nome) + '</td><td class="d">' + m.n + '</td><td class="d">' + fmtRS2(m.total) + '</td><td><select data-chave="' + esc(m.chave) + '"' + (m.g === '?' ? ' class="pend"' : '') + '>' + opts(m.g) + '</select></td></tr>'; });
   document.getElementById('tab-rev').innerHTML = h + '</tbody></table>';
 }
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t || !t.closest) return;
+  var mostrar = t.closest('[data-cr-nc-mostrar="grupos"]');
+  if (mostrar) {
+    var usuarioM = window.crNoCalculo ? crNoCalculo.usuario() : 'sem-login';
+    try { localStorage.setItem('cr_nc_v1:' + usuarioM + ':inflacao-pessoal.html:grupos', '[]'); } catch (e) {}
+    renderResultado();
+    return;
+  }
+  var b = t.closest('[data-cr-nc-toggle][data-cr-nc-tabela="grupos"]');
+  if (!b) return;
+  ncGrupoAlternar(b.getAttribute('data-cr-nc-chave'));
+  renderResultado();
+});
 function renderTudo() {
   renderArqs(); renderRevisao(); renderResultado();
   var n = (document.getElementById('in-nome').value || '').trim();
@@ -603,11 +643,11 @@ function gerarRelatorio() {
 
   // grupos
   var linhas = rows.map(function (x) {
-    return '<tr><td class="e">' + esc(x.g.n) + '</td><td class="e"><span class="brr"><i style="width:' + Math.min(100, x.w).toFixed(1) + '%"></i><b style="left:calc(' + Math.min(100, x.wo).toFixed(1) + '% - .35mm)"></b></span></td><td>' + fmtP(x.w, 1) + '</td><td>' + fmtP(x.wo, 1) + '</td><td>' + fmtRS(x.v) + '</td><td>' + fmtP(x.i, 2) + '</td><td>' + x.c.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' p.p.</td></tr>';
+    return '<tr' + (x.fora ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.g.n) + (x.fora ? '<br><span style="display:inline-block;margin-top:1mm;font-size:5.5pt;font-weight:700;border:1px solid #ecd27e;border-radius:6px;padding:0 1.2mm;background:#fff3cf;color:#6b5510;">Fora do cálculo</span>' : '') + '</td><td class="e"><span class="brr"><i style="width:' + Math.min(100, x.w).toFixed(1) + '%"></i><b style="left:calc(' + Math.min(100, x.wo).toFixed(1) + '% - .35mm)"></b></span></td><td>' + fmtP(x.w, 1) + '</td><td>' + fmtP(x.wo, 1) + '</td><td>' + fmtRS(x.v) + '</td><td>' + fmtP(x.i, 2) + '</td><td>' + x.c.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' p.p.</td></tr>';
   }).join('') + '<tr class="tot"><td class="e">Total</td><td></td><td>100,0%</td><td>100,0%</td><td>' + fmtRS(r.tot) + '</td><td>' + fmtP(IPCA.geral, 2) + '</td><td>' + r.pessoal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' p.p.</td></tr>';
   S.push(slide('PARA ONDE VAI O SEU DINHEIRO', 'A inflação pessoal é a média das altas de cada grupo, ponderada pelo peso que cada um tem no seu orçamento. A barra dourada mostra o seu peso; o traço escuro, o peso no IPCA oficial.',
     '<table class="tab"><thead><tr><th class="e">Grupo</th><th class="e">Seu peso × peso no IPCA</th><th>Seu peso</th><th>Peso no IPCA</th><th>Gasto mensal</th><th>IPCA 12 meses</th><th>Contribuição</th></tr></thead><tbody>' + linhas + '</tbody></table>' +
-    '<p class="nt">Contribuição = peso no seu orçamento × alta do grupo em 12 meses; a soma é a sua inflação pessoal. Fonte dos índices: ' + esc(IPCA.fonte) + ' (IPCA de ' + esc(IPCA.mes) + ').</p>', 'quanto isso pesa no futuro do seu orçamento.'));
+    '<p class="nt">' + (rows.some(function (x) { return x.fora; }) ? 'Grupo com o selo Fora do cálculo continua nos gastos informados; só os totais desta seção estão sem ele. ' : '') + 'Contribuição = peso no seu orçamento × alta do grupo em 12 meses; a soma é a sua inflação pessoal. Fonte dos índices: ' + esc(IPCA.fonte) + ' (IPCA de ' + esc(IPCA.mes) + ').</p>', 'quanto isso pesa no futuro do seu orçamento.'));
 
   // projeção
   var pi = r.pessoal / 100, po = IPCA.geral / 100, A = 10, ps = [], oc = [];

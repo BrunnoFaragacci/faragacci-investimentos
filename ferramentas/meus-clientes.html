@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-cr-ocultar>
+<html lang="pt-BR" data-cr-ocultar data-cr-no-calculo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -149,6 +149,42 @@ function sincronizarSessaoDoOpener() {
 
 var clientesCache = [];
 var ACESSO = null;
+// No cálculo em Meus Clientes (aprovado em 29/12/2026): cliente fora
+// sai só dos totais da lista, sem excluir e sem ir para a lixeira.
+// Escolha no navegador, por usuário, por identificador com o nome
+// normalizado de reserva. Somente leitura vê com interruptor
+// desabilitado.
+function ncClientesChave() {
+  var usuario = window.crNoCalculo ? crNoCalculo.usuario() : 'sem-login';
+  return 'cr_nc_v1:' + usuario + ':meus-clientes.html:clientes';
+}
+function ncClientesFora() {
+  try {
+    var v = JSON.parse(localStorage.getItem(ncClientesChave()) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+function ncClienteFora(c) {
+  var nome = window.crNoCalculo ? crNoCalculo.normalizarNome(crNomeCliente(c)) : '';
+  return ncClientesFora().some(function (x) {
+    return (x.id && String(x.id) === String(c.id)) || (x.nome && nome && x.nome === nome);
+  });
+}
+function ncClienteAlternar(c) {
+  var nome = window.crNoCalculo ? crNoCalculo.normalizarNome(crNomeCliente(c)) : '';
+  var lista = ncClientesFora();
+  if (ncClienteFora(c)) {
+    lista = lista.filter(function (x) {
+      return !((x.id && String(x.id) === String(c.id)) || (x.nome && nome && x.nome === nome));
+    });
+  } else {
+    lista.push({ id: String(c.id), nome: nome });
+  }
+  try { localStorage.setItem(ncClientesChave(), JSON.stringify(lista)); } catch (e) {}
+}
+function ncClientesMostrarTodos() {
+  try { localStorage.setItem(ncClientesChave(), '[]'); } catch (e) {}
+}
 function temPerm(chave) { return !ACESSO || ACESSO.tem(chave); }
 function aplicarPermissoesClientes() {
   var novo = document.getElementById('btn-novo');
@@ -299,9 +335,21 @@ function renderizarLista() {
     cont.innerHTML = '<p class="vazio">Nenhum cliente cadastrado ainda.</p>';
     return;
   }
+  var noCalculo = clientesCache.filter(function(c) { return !ncClienteFora(c); });
+  var nFora = clientesCache.length - noCalculo.length;
+  var porCurva = ['A', 'B', 'C', 'D'].map(function(curva) {
+    var n = noCalculo.filter(function(c) { return c.curva_relacionamento === curva; }).length;
+    return 'Curva ' + curva + ': ' + n;
+  }).join(' · ');
+  var resumo = '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line);">' +
+    '<strong>' + noCalculo.length + (noCalculo.length === 1 ? ' cliente no cálculo' : ' clientes no cálculo') + '</strong>' +
+    '<span style="color:var(--ink-soft);font-size:13px;">' + porCurva + (nFora ? ' · ' + nFora + ' fora do cálculo' : '') + '</span>' +
+    (nFora && window.crNoCalculo ? crNoCalculo.mostrarTodos('clientes', nFora, !temPerm('editar_clientes')) : '') +
+    '</div>';
   var linhas = clientesCache.map(function(c) {
-    return '<tr>' +
-      '<td><button type="button" class="nome-link" data-acao="editar" data-id="' + c.id + '">' + escHtml(crNomeCliente(c)) + '</button>' + (crCodigoCliente(c) ? '<br><span class="apelido-lista">Código: ' + escHtml(crCodigoCliente(c)) + '</span>' : '<br><span class="apelido-lista">Sem código cadastrado</span>') +
+    var fora = ncClienteFora(c);
+    return '<tr' + (fora ? ' class="cr-nc-fora"' : '') + '>' +
+      '<td><button type="button" class="nome-link" data-acao="editar" data-id="' + c.id + '">' + escHtml(crNomeCliente(c)) + '</button>' + (fora && window.crNoCalculo ? crNoCalculo.selo() : '') + (crCodigoCliente(c) ? '<br><span class="apelido-lista">Código: ' + escHtml(crCodigoCliente(c)) + '</span>' : '<br><span class="apelido-lista">Sem código cadastrado</span>') +
         (c.apelido ? '<br><span class="apelido-lista">Apelido: ' + escHtml(c.apelido) + '</span>' : '') + '</td>' +
       '<td style="white-space:nowrap;">' + (function() {
           var d = normalizarCelular(c.celular);
@@ -318,9 +366,23 @@ function renderizarLista() {
       '<button type="button" class="btn btn-outline btn-sm" data-acao="abrir" data-id="' + c.id + '">Preços-alvo</button>' +
       '<button type="button" class="btn btn-excluir btn-sm" data-acao="excluir" data-id="' + c.id + '">Excluir</button>' +
       '</div></td>' +
+      (window.crNoCalculo ? crNoCalculo.celula({ tabela: 'clientes', id: String(c.id), nome: crNomeCliente(c), fora: fora, disabled: !temPerm('editar_clientes') }) : '') +
       '</tr>';
   }).join('');
-  cont.innerHTML = '<div class="tabela-rolagem"><table><thead><tr><th>Cliente</th><th>Celular</th><th>E-mail</th><th>Curva</th><th>Acesso à carteira</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  cont.innerHTML = resumo + '<div class="tabela-rolagem"><table><thead><tr><th>Cliente</th><th>Celular</th><th>E-mail</th><th>Curva</th><th>Acesso à carteira</th><th></th>' + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-cr-nc-toggle]'), function(btn) {
+    btn.addEventListener('click', function() {
+      if (!temPerm('editar_clientes')) return;
+      var c = clientesCache.find(function(x) { return String(x.id) === btn.getAttribute('data-cr-nc-id'); });
+      if (c) { ncClienteAlternar(c); renderizarLista(); aplicarPermissoesClientes(); }
+    });
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-cr-nc-mostrar]'), function(btn) {
+    btn.addEventListener('click', function() {
+      if (!temPerm('editar_clientes')) return;
+      ncClientesMostrarTodos(); renderizarLista(); aplicarPermissoesClientes();
+    });
+  });
 
   Array.prototype.forEach.call(cont.querySelectorAll('[data-curva]'), function(sel) {
     sel.addEventListener('change', function() {

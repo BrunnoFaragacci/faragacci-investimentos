@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-cr-ocultar>
+<html lang="pt-BR" data-cr-ocultar data-cr-no-calculo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -123,10 +123,10 @@ textarea.form-inp{resize:vertical;min-height:80px;}
 
 <div id="secao-normal">
 <div class="resumo">
-  <div class="res-card"><div class="res-label">Total de ativos</div><div class="res-val" id="res-total">—</div></div>
-  <div class="res-card"><div class="res-label">Soma dos pesos</div><div class="res-val" id="res-pesos">—</div></div>
-  <div class="res-card"><div class="res-label">Oportunidades</div><div class="res-val" id="res-oport" style="color:var(--green);">—</div></div>
-  <div class="res-card"><div class="res-label">Acima do preço</div><div class="res-val" id="res-acima" style="color:var(--red);">—</div></div>
+  <div class="res-card"><div class="res-label">Total de ativos</div><div class="res-val" id="res-total" data-cr-nc-card="carteira-recomendada:contagem">—</div></div>
+  <div class="res-card"><div class="res-label">Soma dos pesos</div><div class="res-val" id="res-pesos" data-cr-nc-card="carteira-recomendada:6">—</div></div>
+  <div class="res-card"><div class="res-label">Oportunidades</div><div class="res-val" id="res-oport" data-cr-nc-card="carteira-recomendada:contagem-texto:7:comprar" style="color:var(--green);">—</div></div>
+  <div class="res-card"><div class="res-label">Acima do preço</div><div class="res-val" id="res-acima" data-cr-nc-card="carteira-recomendada:contagem-texto:7:acima" style="color:var(--red);">—</div></div>
 </div>
 
 <div class="tbl-area">
@@ -138,7 +138,7 @@ textarea.form-inp{resize:vertical;min-height:80px;}
     </div>
   </div>
   <div class="tbl-wrap">
-    <table>
+    <table data-cr-nc-tabela="carteira-recomendada" data-cr-nc-total-colunas="6@1">
       <thead>
         <tr>
           <th>Ativo</th>

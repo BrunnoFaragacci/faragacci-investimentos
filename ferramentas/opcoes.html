@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-cr-ocultar>
+<html lang="pt-BR" data-cr-ocultar data-cr-no-calculo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -519,7 +519,7 @@ function renderAcoes() {
   var porPos = function (x, y) { return y.pos - x.pos; };
   var acs = ACOES.filter(function (x) { return !x.opcao; }).sort(porPos), ops = ACOES.filter(function (x) { return !!x.opcao; }).sort(porPos), tot = 0, h = '';
   if (acs.length) {
-    h += '<table class="tb-acoes"><thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço médio</th><th>Última cotação</th><th>Posição (R$)</th><th></th></tr></thead><tbody>';
+    h += '<table class="tb-acoes" data-cr-nc-tabela="opcoes-acoes" data-cr-nc-total-colunas="4"><thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço médio</th><th>Última cotação</th><th>Posição (R$)</th><th></th></tr></thead><tbody>';
     acs.forEach(function (x) {
       tot += x.pos;
       h += '<tr' + (x.ticker === ACAO_SEL ? ' class="sel"' : '') + '><td><b>' + esc(x.ticker) + '</b></td><td>' + fmt(x.qtd, 0) + '</td><td>' + (x.pm !== null ? 'R$ ' + fmt(x.pm, 2) : '—') + '</td><td>' + (x.cot !== null ? 'R$ ' + fmt(x.cot, 2) : '—') + '</td><td>' + (x.pos ? 'R$ ' + fmt(x.pos, 2) : '—') + '</td><td><button type="button" class="btn" data-analisar="' + esc(x.ticker) + '">Consultar opções</button></td></tr>';
@@ -529,7 +529,7 @@ function renderAcoes() {
   if (ops.length) {
     var totO = 0;
     h += '<div class="sec" style="margin:22px 0 10px;"><span>Opções <span>(' + ops.length + ')</span></span></div>';
-    h += '<table class="tb-acoes"><thead><tr><th>Opção</th><th>Ativo-objeto</th><th>Strike</th><th>Cotação do ativo-objeto</th><th>Distância do strike</th><th>Vencimento</th><th>Quantidade</th><th>Preço de entrada</th><th>Prêmio total da venda coberta (R$)</th><th>Yield sobre o prêmio</th><th></th></tr></thead><tbody>';
+    h += '<table class="tb-acoes" data-cr-nc-tabela="opcoes-venda" data-cr-nc-total-colunas="8"><thead><tr><th>Opção</th><th>Ativo-objeto</th><th>Strike</th><th>Cotação do ativo-objeto</th><th>Distância do strike</th><th>Vencimento</th><th>Quantidade</th><th>Preço de entrada</th><th>Prêmio total da venda coberta (R$)</th><th>Yield sobre o prêmio</th><th></th></tr></thead><tbody>';
     var totBase = 0, cotDe = function (x) {
       if (COT_BASE[x.opcao.ativo]) return COT_BASE[x.opcao.ativo];
       var a = ACOES.filter(function (y) { return !y.opcao && y.ticker === x.opcao.ativo && y.cot; })[0];

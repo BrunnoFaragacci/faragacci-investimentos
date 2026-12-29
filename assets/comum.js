@@ -426,7 +426,7 @@ function crInstalarNoCalculo() {
       '.cr-nc-mostrar:focus-visible{outline:2px solid #c9a227;outline-offset:2px;}' +
       '.cr-nc-mostrar[hidden]{display:none;}' +
       '@media (max-width:560px){.cr-nc-toggle-txt{display:none;}}' +
-      '@media print{.cr-nc-col,.cr-nc-mostrar,.cr-nc-selo{display:none!important;}tr.cr-nc-fora{display:none!important;}}';
+      '@media print{.cr-nc-col,.cr-nc-mostrar,.cr-nc-selo{display:none!important;}.cr-nc-fora{display:none!important;}}';
     document.head.appendChild(st);
   }
   function interruptor(op) {
@@ -455,7 +455,7 @@ function crInstalarNoCalculo() {
   // de captura. A impressão direta usa o CSS de print acima.
   function prepararPrintClone(raiz) {
     if (!raiz || !raiz.querySelectorAll) return raiz;
-    raiz.querySelectorAll('tr.cr-nc-fora').forEach(function (x) { x.remove(); });
+    raiz.querySelectorAll('.cr-nc-fora').forEach(function (x) { x.remove(); });
     raiz.querySelectorAll('.cr-nc-col,.cr-nc-mostrar,.cr-nc-selo').forEach(function (x) { x.remove(); });
     return raiz;
   }
@@ -475,6 +475,255 @@ function crInstalarNoCalculo() {
     raiz.querySelectorAll('.cr-nc-col,.cr-nc-mostrar,.cr-nc-selo').forEach(function (x) { x.remove(); });
     return raiz;
   }
+  // Motor genérico para ferramentas com total: a tela marca a tabela
+  // com data-cr-nc-tabela e, quando houver, os cards com
+  // data-cr-nc-card="coluna" ou data-cr-nc-card="contagem". A escolha
+  // fica no navegador, por tela e usuário. Linha fora sai do total do
+  // rodapé, dos cards ligados e dos percentuais renormalizados.
+  var tabelasAuto = {};
+  function chaveEstadoAuto(id) {
+    var tela = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    return 'cr_nc_v1:' + usuarioNC() + ':' + tela + ':' + id;
+  }
+  function lerForaAuto(id) {
+    try {
+      var v = JSON.parse(localStorage.getItem(chaveEstadoAuto(id)) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function gravarForaAuto(id, lista) {
+    try { localStorage.setItem(chaveEstadoAuto(id), JSON.stringify(lista)); } catch (e) {}
+  }
+  function numeroCelula(texto) {
+    var t = String(texto || '').replace(/\u00a0/g, ' ').trim();
+    var m = /-?\(?\s*(?:R\$\s*)?-?[\d.]+(?:,\d+)?/.exec(t);
+    if (!m) return null;
+    var bruto = m[0].replace('R$', '').replace(/[()\s]/g, '');
+    var neg = bruto.indexOf('-') !== -1 || t.indexOf('(') !== -1;
+    bruto = bruto.replace('-', '');
+    var n = Number(bruto.split('.').join('').replace(',', '.'));
+    return isNaN(n) ? null : (neg ? -n : n);
+  }
+  function formatarComo(modelo, valor) {
+    var t = String(modelo || '');
+    var casas = 2;
+    var m = /,(\d+)%?$/.exec(t.trim());
+    if (m) casas = m[1].length;
+    else if (/^\s*-?[\d.]+%?\s*$/.test(t)) casas = 0;
+    var num = Math.abs(valor).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    var sinal = valor < 0 ? '-' : (t.trim().charAt(0) === '+' && valor > 0 ? '+' : '');
+    if (t.indexOf('R$') !== -1) return sinal + 'R$ ' + num;
+    if (t.indexOf('%') !== -1) return sinal + num + '%';
+    return sinal + num;
+  }
+  function chaveLinhaAuto(tr) {
+    var bruto = tr.getAttribute('data-cr-nc-chave') || tr.getAttribute('data-id') || '';
+    if (!bruto) {
+      var primeira = tr.querySelector('td,th');
+      var copia = primeira ? primeira.cloneNode(true) : null;
+      if (copia) copia.querySelectorAll('.cr-nc-selo').forEach(function (x) { x.remove(); });
+      bruto = copia ? copia.textContent : '';
+    }
+    return normalizarNome(bruto);
+  }
+  function somenteLeituraAuto() {
+    return !!(window.crNoCalculoSomenteLeitura ||
+      (document.documentElement && document.documentElement.hasAttribute('data-cr-nc-somente-leitura')));
+  }
+  function aplicarTabelaAuto(tab) {
+    if (!tab || tab.getAttribute('data-cr-nc-aplicando')) return;
+    var id = tab.getAttribute('data-cr-nc-tabela');
+    if (!id) return;
+    tab.setAttribute('data-cr-nc-aplicando', '1');
+    try {
+      var fora = lerForaAuto(id);
+      var cab = tab.querySelector('thead tr');
+      if (cab && !cab.querySelector('th.cr-nc-col')) {
+        var th = document.createElement('th');
+        th.className = 'cr-nc-col';
+        th.textContent = 'No cálculo';
+        cab.appendChild(th);
+      }
+      var linhas = Array.prototype.slice.call(tab.querySelectorAll('tbody tr')).filter(function (tr) {
+        return !tr.classList.contains('total') && !tr.classList.contains('tot') &&
+          tr.querySelector('td') && !/^\s*total/i.test(tr.querySelector('td').textContent || '');
+      });
+      var nFora = 0;
+      linhas.forEach(function (tr) {
+        var chave = chaveLinhaAuto(tr);
+        var estaFora = fora.indexOf(chave) !== -1;
+        if (estaFora) nFora++;
+        tr.classList.toggle('cr-nc-fora', estaFora);
+        var primeira = tr.querySelector('td');
+        if (primeira) {
+          var seloEl = primeira.querySelector('.cr-nc-selo');
+          if (estaFora && !seloEl) primeira.insertAdjacentHTML('beforeend', selo());
+          if (!estaFora && seloEl) seloEl.remove();
+        }
+        var cel = tr.querySelector('td.cr-nc-col');
+        if (!cel) {
+          cel = document.createElement('td');
+          cel.className = 'cr-nc-col';
+          tr.appendChild(cel);
+        }
+        var nome = primeira ? primeira.textContent.replace('Fora do cálculo', '').trim() : chave;
+        var estadoCel = chave + '|' + (estaFora ? 'fora' : 'dentro') + '|' + (somenteLeituraAuto() ? 'leitura' : 'edita');
+        if (cel.getAttribute('data-cr-nc-estado') !== estadoCel) {
+          cel.setAttribute('data-cr-nc-estado', estadoCel);
+          cel.innerHTML = interruptor({ tabela: id, chave: chave, nome: nome, fora: estaFora, disabled: somenteLeituraAuto() })
+            .replace('data-cr-nc-toggle="1"', 'data-cr-nc-auto-toggle="1"');
+        }
+      });
+      // Mostrar todos discreto, só quando há linha fora
+      var alvo = tab.closest('.tabela-wrap,.tbl-wrap,.tb-wrap,.tabela-rolagem,.rolar,.calc-tabela-wrap') || tab;
+      var btn = alvo.parentNode ? alvo.parentNode.querySelector(':scope > .cr-nc-mostrar[data-cr-nc-auto-mostrar="' + id + '"]') : null;
+      if (nFora && !btn && alvo.parentNode) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cr-nc-mostrar';
+        btn.setAttribute('data-cr-nc-auto-mostrar', id);
+        btn.textContent = 'Mostrar todos';
+        btn.style.margin = '0 0 10px';
+        alvo.parentNode.insertBefore(btn, alvo);
+      }
+      if (btn) {
+        btn.hidden = !nFora;
+        btn.disabled = somenteLeituraAuto();
+      }
+      // Recalculo: rodapé, cards e percentuais
+      var incluidas = linhas.filter(function (tr) { return !tr.classList.contains('cr-nc-fora'); });
+      function somaColuna(col) {
+        var total = 0, achou = false;
+        incluidas.forEach(function (tr) {
+          var cel = tr.children[col];
+          var v = cel ? numeroCelula(cel.getAttribute('data-cr-nc-original') || cel.textContent) : null;
+          if (v !== null) { total += v; achou = true; }
+        });
+        return achou ? total : null;
+      }
+      function mediaColuna(col) {
+        var total = somaColuna(col);
+        return total === null || !incluidas.length ? null : total / incluidas.length;
+      }
+      var totalCols = (tab.getAttribute('data-cr-nc-total-colunas') || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      var rodape = tab.querySelector('tfoot tr') ||
+        Array.prototype.slice.call(tab.querySelectorAll('tbody tr')).filter(function (tr) {
+          var td = tr.querySelector('td');
+          return td && /^\s*total/i.test(td.textContent || '');
+        })[0];
+      if (rodape && totalCols.length) {
+        if (!rodape.querySelector('td.cr-nc-col')) {
+          var celR = document.createElement('td');
+          celR.className = 'cr-nc-col';
+          rodape.appendChild(celR);
+        }
+        totalCols.forEach(function (spec) {
+          var partes = spec.split(':');
+          var colSpec = partes[0].split('@');
+          var col = Number(colSpec[0]);
+          var cel = rodape.children[colSpec[1] === undefined ? col : Number(colSpec[1])];
+          if (!cel) return;
+          if (!cel.getAttribute('data-cr-nc-modelo')) cel.setAttribute('data-cr-nc-modelo', cel.textContent.trim());
+          var valor = partes[1] === 'media' ? mediaColuna(col) : somaColuna(col);
+          if (valor !== null) cel.textContent = formatarComo(cel.getAttribute('data-cr-nc-modelo'), valor);
+        });
+      }
+      // Percentual renormalizado: data-cr-nc-pct="colPct:colValor"
+      (tab.getAttribute('data-cr-nc-pct') || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (spec) {
+        var partes = spec.split(':');
+        var colPct = Number(partes[0]), colValor = Number(partes[1]);
+        var base = somaColuna(colValor);
+        linhas.forEach(function (tr) {
+          var cel = tr.children[colPct];
+          if (!cel) return;
+          if (!cel.getAttribute('data-cr-nc-original')) cel.setAttribute('data-cr-nc-original', cel.textContent.trim());
+          if (tr.classList.contains('cr-nc-fora')) { cel.textContent = cel.getAttribute('data-cr-nc-original'); return; }
+          var v = numeroCelula(tr.children[colValor] ? tr.children[colValor].textContent : '');
+          if (v !== null && base) cel.textContent = formatarComo(cel.getAttribute('data-cr-nc-original'), v / base * 100);
+        });
+      });
+      document.querySelectorAll('[data-cr-nc-card]').forEach(function (el) {
+        var spec = el.getAttribute('data-cr-nc-card') || '';
+        var partes = spec.split(':');
+        if (partes[0] !== id) return;
+        if (!el.getAttribute('data-cr-nc-modelo')) el.setAttribute('data-cr-nc-modelo', el.textContent.trim() || '0');
+        var valor = null;
+        if (partes[1] === 'contagem') valor = incluidas.length;
+        else if (partes[1] === 'contagem-texto') {
+          var colT = Number(partes[2]), busca = normalizarNome(partes.slice(3).join(':'));
+          valor = incluidas.filter(function (tr) {
+            return tr.children[colT] && normalizarNome(tr.children[colT].textContent).indexOf(busca) !== -1;
+          }).length;
+        }
+        else if (partes[2] === 'media') valor = mediaColuna(Number(partes[1]));
+        else valor = somaColuna(Number(partes[1]));
+        if (valor !== null) el.textContent = formatarComo(el.getAttribute('data-cr-nc-modelo'), valor);
+      });
+    } finally {
+      tab.removeAttribute('data-cr-nc-aplicando');
+    }
+  }
+  function varrerTabelasAuto() {
+    document.querySelectorAll('table[data-cr-nc-tabela]').forEach(function (tab) {
+      aplicarTabelaAuto(tab);
+      var id = tab.getAttribute('data-cr-nc-tabela');
+      if (!tabelasAuto[id]) {
+        tabelasAuto[id] = true;
+        var corpo = tab.querySelector('tbody');
+        if (corpo) {
+          var agendado = null;
+          new MutationObserver(function (muts) {
+            if (tab.getAttribute('data-cr-nc-aplicando') || agendado) return;
+            var novaLinha = muts.some(function (m) {
+              return Array.prototype.some.call(m.addedNodes, function (n) {
+                return n.nodeType === 1 && (n.tagName === 'TR' || (n.querySelector && n.querySelector('tr')));
+              });
+            });
+            if (!novaLinha) return;
+            agendado = setTimeout(function () { agendado = null; aplicarTabelaAuto(tab); }, 60);
+          }).observe(corpo, { childList: true });
+        }
+      }
+    });
+  }
+  function ativarTabelasAuto() {
+    if (!document.documentElement.hasAttribute('data-cr-no-calculo')) return;
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest || somenteLeituraAuto()) return;
+      var mostrar = t.closest('[data-cr-nc-auto-mostrar]');
+      if (mostrar) {
+        var idM = mostrar.getAttribute('data-cr-nc-auto-mostrar');
+        gravarForaAuto(idM, []);
+        document.querySelectorAll('table[data-cr-nc-tabela="' + idM + '"]').forEach(aplicarTabelaAuto);
+        return;
+      }
+      var b = t.closest('[data-cr-nc-auto-toggle]');
+      if (!b) return;
+      var id = b.getAttribute('data-cr-nc-tabela');
+      var chave = b.getAttribute('data-cr-nc-chave');
+      var fora = lerForaAuto(id);
+      var i = fora.indexOf(chave);
+      if (i === -1) fora.push(chave); else fora.splice(i, 1);
+      gravarForaAuto(id, fora);
+      document.querySelectorAll('table[data-cr-nc-tabela="' + id + '"]').forEach(aplicarTabelaAuto);
+    });
+    function iniciar() {
+      varrerTabelasAuto();
+      var agendado = null;
+      new MutationObserver(function (muts) {
+        var relevante = muts.some(function (m) {
+          return Array.prototype.some.call(m.addedNodes, function (n) {
+            return n.nodeType === 1 && !(n.classList && (n.classList.contains('cr-nc-mostrar') || n.classList.contains('cr-nc-col') || n.classList.contains('cr-nc-selo') || n.classList.contains('cr-nc-toggle'))) &&
+              !(n.closest && n.closest('table[data-cr-nc-tabela]'));
+          });
+        });
+        if (!relevante || agendado) return;
+        agendado = setTimeout(function () { agendado = null; varrerTabelasAuto(); }, 120);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  }
   window.crNoCalculo = {
     esc: escNC,
     normalizarNome: normalizarNome,
@@ -485,8 +734,12 @@ function crInstalarNoCalculo() {
     selo: selo,
     mostrarTodos: mostrarTodos,
     prepararPrintClone: prepararPrintClone,
-    limparCloneExcel: limparCloneExcel
+    limparCloneExcel: limparCloneExcel,
+    aplicarTabelaAuto: aplicarTabelaAuto,
+    varrerTabelasAuto: varrerTabelasAuto,
+    foraAuto: lerForaAuto
   };
+  ativarTabelasAuto();
 }
 crInstalarNoCalculo();
 
