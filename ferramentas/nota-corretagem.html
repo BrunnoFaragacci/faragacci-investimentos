@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cr-ocultar>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -533,7 +533,7 @@ function configurarSelecaoPrint() {
     var captura = document.createElement('div');
     captura.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:24px;width:max-content;font-family:' + getComputedStyle(document.body).fontFamily + ';';
 
-    var wrapClone = wrapOriginal.cloneNode(true);
+    var wrapClone = wrapOriginal.cloneNode(true); if(window.crOcultarLimparClone)crOcultarLimparClone(wrapClone);
     var tabelaClone = wrapClone.querySelector('table');
     var linhasClone = Array.prototype.slice.call(tabelaClone.querySelectorAll('tbody tr'));
     linhasClone.forEach(function (trClone, i) {
@@ -761,7 +761,7 @@ document.getElementById('nota-tabela-corpo').addEventListener('click', function 
 // Extração dos dados: Excel (várias abas) e PDF (impressão da página sem os
 // controles de envio — "Salvar como PDF" na janela de impressão).
 function tabelaParaExcel(tabela, removerPrimeiraColuna) {
-  var clone = tabela.cloneNode(true);
+  var clone = tabela.cloneNode(true); if(window.crOcultarLimparClone)crOcultarLimparClone(clone);
   var originais = tabela.querySelectorAll('input[type="number"], input[type="text"]');
   Array.prototype.forEach.call(clone.querySelectorAll('input[type="number"], input[type="text"]'), function (inp, i) {
     if (inp.parentNode) inp.parentNode.textContent = originais[i] ? originais[i].value : '';

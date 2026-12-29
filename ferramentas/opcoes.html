@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cr-ocultar>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -102,7 +102,7 @@ tbody tr:nth-child(even) td{background:#FAFAFA;}
     <p class="msg" id="msg" style="margin-top:10px;"></p>
   </div>
 
-  <div class="card fechado" id="card-acoes">
+  <div class="card fechado" id="card-acoes" data-sem-ocultar>
     <div class="sec" data-tg="card-acoes"><span>Carteira do cliente <span id="acoes-n"></span></span><span class="sec-d"><small id="acoes-info"></small><button type="button" class="btn-mais btn-tg" aria-expanded="false" aria-controls="corpo-acoes" title="Expandir">+</button></span></div>
     <div class="corpo-sec" id="corpo-acoes">
       <div class="barra">
@@ -123,8 +123,8 @@ tbody tr:nth-child(even) td{background:#FAFAFA;}
     </div>
   </div>
 
-  <div class="card" id="card-ativo" hidden><div class="resumo" id="resumo"></div></div>
-  <div class="card fechado" id="card-cart"><div class="sec" data-tg="card-cart"><span>Carteira teórica <span id="cart-n"></span></span><span class="sec-d"><small id="cart-info"></small><button type="button" class="btn-mais btn-tg" aria-expanded="false" aria-controls="corpo-cart" title="Expandir">+</button></span></div><div class="corpo-sec" id="corpo-cart"><div class="barra" style="margin-bottom:10px;"><div class="campo"><label for="sel-perfil">Perfil</label><select id="sel-perfil"></select></div><button type="button" class="btn" id="btn-novo-perfil">Novo perfil</button><button type="button" class="btn" id="btn-ren-perfil">Renomear</button><button type="button" class="btn" id="btn-exc-perfil">Excluir perfil</button></div><div class="tabela" id="tab-cart"></div></div></div>
+  <div class="card" id="card-ativo" hidden><div class="resumo" id="resumo" data-cr-ocultar-card></div></div>
+  <div class="card fechado" id="card-cart" data-sem-ocultar><div class="sec" data-tg="card-cart"><span>Carteira teórica <span id="cart-n"></span></span><span class="sec-d"><small id="cart-info"></small><button type="button" class="btn-mais btn-tg" aria-expanded="false" aria-controls="corpo-cart" title="Expandir">+</button></span></div><div class="corpo-sec" id="corpo-cart"><div class="barra" style="margin-bottom:10px;"><div class="campo"><label for="sel-perfil">Perfil</label><select id="sel-perfil"></select></div><button type="button" class="btn" id="btn-novo-perfil">Novo perfil</button><button type="button" class="btn" id="btn-ren-perfil">Renomear</button><button type="button" class="btn" id="btn-exc-perfil">Excluir perfil</button></div><div class="tabela" id="tab-cart"></div></div></div>
   <div class="card" id="card-tab" hidden><div class="tabela" id="tabela"></div></div>
 
   <p class="nota">Fonte: Opcoes.net.br, com atraso em relação ao mercado; os dados são atualizados automaticamente a cada 60 segundos. Cotação atual é o último preço negociado da série. Distância do strike: diferença percentual entre o strike e a cotação do ativo-objeto. ITM: opção dentro do dinheiro; ATM: no dinheiro; OTM: fora do dinheiro. Venda coberta: considera lotes de 100 ações; prêmio total = lotes × 100 × último preço da call; yield sobre o prêmio = prêmio total ÷ valor das ações cobertas; valor se exercida = lotes × 100 × strike. Cálculo sem custos operacionais e sem considerar a liquidez da série. Informação sem caráter de recomendação.</p>

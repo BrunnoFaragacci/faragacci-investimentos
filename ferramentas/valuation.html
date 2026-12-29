@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cr-ocultar>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -389,7 +389,7 @@ function cartaoBolsa(m) {
   var ag = agregar(m);
   if (ag.atual === null) return '<div><h2>' + nomeMetrica(m) + '</h2><div class="vazio" style="color:#777;">Indicador indisponível no momento.</div></div>';
   var sel = ag.d === null ? '' : '<span class="sel ' + (ag.d >= 0 ? 'alto' : 'baixo') + '">' + fmtD(ag.d) + ' frente à mediana</span>';
-  return '<div><h2>' + nomeMetrica(m) + ' da bolsa</h2><div class="indic"><div><div class="r">Hoje</div><div class="n">' + fmt(ag.atual, 2) + '</div></div><div><div class="r">Mediana (' + rotJanela() + ')</div><div class="m">' + (ag.med ? fmt(ag.med, 2) : '—') + '</div></div>' + (sel ? '<div>' + sel + '</div>' : '') + '</div>' + svgSerie(ag) + '</div>';
+  return '<div><h2>' + nomeMetrica(m) + ' da bolsa</h2><div class="indic" data-cr-ocultar-card><div><div class="r">Hoje</div><div class="n">' + fmt(ag.atual, 2) + '</div></div><div><div class="r">Mediana (' + rotJanela() + ')</div><div class="m">' + (ag.med ? fmt(ag.med, 2) : '—') + '</div></div>' + (sel ? '<div>' + sel + '</div>' : '') + '</div>' + svgSerie(ag) + '</div>';
 }
 function renderBolsa() {
   var el = document.getElementById('bolsa');
