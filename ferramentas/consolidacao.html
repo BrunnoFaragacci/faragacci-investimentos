@@ -5868,10 +5868,10 @@ function massaIniciar() {
 // Ações (com ETFs e BDRs) e fundos imobiliários são apresentados em telas separadas
 function rvTela(fiis) {
   var ativos = ativosAnalise();
-  if (!ativos.length) return (!fiis && VENDA.aberta && vendaPodeEditar() ? htmlVendaAcoes() : '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>');
+  if (!ativos.length) return htmlVendaAcoes(fiis ? 'fiis' : 'acoes') || '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
   if (!ST.imprimir && !AN.carregando && ativos.some(function (a) { return !AN.tentados[a.ticker]; })) setTimeout(carregarAnaliseAtivos, 0);
   var q = compacto(ST.busca), todas = rvLinhas().filter(function (l) { return !!l.fii === fiis; }), ls = todas;
-  if (!todas.length) return (!fiis && VENDA.aberta && vendaPodeEditar() ? htmlVendaAcoes() : '<p class="vazio">' + (fiis ? 'Nenhum fundo imobiliário na carteira.' : 'Nenhuma ação, ETF ou BDR na carteira.') + '</p>');
+  if (!todas.length) return htmlVendaAcoes(fiis ? 'fiis' : 'acoes') || '<p class="vazio">' + (fiis ? 'Nenhum fundo imobiliário na carteira.' : 'Nenhuma ação, ETF ou BDR na carteira.') + '</p>';
   if (q) ls = ls.filter(function (l) { return compacto(l.a.ticker).indexOf(q) !== -1 || compacto(l.d.segmento || '').indexOf(q) !== -1 || compacto(l.d.tipoFundo || '').indexOf(q) !== -1; });
   var tot = soma(todas, function (l) { return l.a.saldo; }), prov = soma(todas, function (l) { return l.prov || 0; });
   var comPM = todas.filter(function (l) { return l.ganho !== null; }), ganho = soma(comPM, function (l) { return l.ganho; }), custo = soma(comPM, function (l) { return l.custo; }), provPM = soma(comPM, function (l) { return l.prov || 0; });
@@ -5897,9 +5897,10 @@ function rvTela(fiis) {
       (fiis ? '' : '<td>' + celNum(d.pl, 2) + '</td>') + '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + (l.anual ? '<span style="display:block;font-size:11.5px">' + fmtBRL(l.anual) + '</span>' : '') + '</td>' + (fiis ? '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td>' : '<td>' + celNum(d.roe, 2, '%') + '</td>') + (fiis ? '' : '<td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2) +
       (fiis ? '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td><td>' + esc(d.vacancia || '—') + '</td>' : '') + '</tr>';
   }).join('');
-  var topo = '<div class="barra-sl">' + (!fiis && vendaPodeEditar() ? '<button type="button" class="btn btn-peq btn-primary" data-venda-abrir="1">' + (VENDA.aberta ? 'Fechar venda de ações' : 'Vender ações') + '</button>' : '') + '<button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
+  var ctxVenda = fiis ? 'fiis' : 'acoes', painelAberto = VENDA.aberta && VENDA.contexto === ctxVenda;
+  var topo = '<div class="barra-sl">' + (vendaPodeEditar() ? '<button type="button" class="btn btn-peq btn-primary" data-venda-abrir="' + ctxVenda + '">' + (painelAberto ? (fiis ? 'Fechar venda de FIIs' : 'Fechar venda de ações') : (fiis ? 'Vender FIIs' : 'Vender ações')) + '</button>' : '') + '<button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
   var colar = MODO_CLIENTE ? '' : '<div class="ff-colar"><div class="ff-rot" style="margin-bottom:8px;">Preços médios por texto</div><textarea id="pm-texto" class="in-crit" rows="4" placeholder="Cole aqui as linhas da posição por ativo (código, quantidades, preço médio, rentabilidade, última cotação e posição)" style="width:100%;min-width:0;font-family:inherit;"></textarea><div class="barra-sl" style="margin:8px 0 0;"><button type="button" class="btn btn-peq" data-pm-colar="1">Importar preços médios</button><span id="pm-msg" class="resumo' + (PM_MSG && PM_MSG.erro ? ' neg' : '') + '" style="margin:0;">' + (PM_MSG ? esc(PM_MSG.t) : '') + '</span></div></div>';
-  return topo + (!fiis ? htmlVendaAcoes() : '') + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
+  return topo + htmlVendaAcoes(ctxVenda) + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. ' + (fiis ? '† Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. ' : 'O valor em reais do dividend yield é uma estimativa sobre a posição atual. ') + 'd Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
 };
@@ -7494,8 +7495,17 @@ function htmlFiltros() {
   var n = filtrados(null).length;
   return '<div class="filtros"><b>Filtros ativos</b>' + chips + '<span class="filtros-n">' + n + ' de ' + R.itens.length + ' posições</span><button type="button" class="btn btn-peq" data-limpar="1">Limpar filtros</button></div>';
 }
-// ── Vender ações: seleção e corpo do e-mail copiado (só o corpo, sem assunto) ──
-var VENDA = { aberta: false, chave: '', linhas: null, codigoManual: '', erro: '', status: '', statusTipo: '', copiado: false, fallback: '', emailCopiado: false, emailStatus: '', emailErro: false };
+// ── Vender ativos: seleção e corpo do e-mail copiado (só o corpo, sem assunto) ──
+// Um fluxo só, com estado separado por contexto: ações, FIIs ou vendas do DARF.
+function vendaEstadoNovo() { return { aberta: false, chave: '', linhas: null, codigoManual: '', erro: '', status: '', statusTipo: '', copiado: false, fallback: '', emailCopiado: false, emailStatus: '', emailErro: false }; }
+var VENDA_ESTADOS = {};
+var VENDA = vendaEstadoNovo(); VENDA.contexto = 'acoes';
+function vendaTrocarContexto(ctx) {
+  if (!ctx || ctx === VENDA.contexto) return;
+  VENDA_ESTADOS[VENDA.contexto] = VENDA;
+  VENDA = VENDA_ESTADOS[ctx] || vendaEstadoNovo();
+  VENDA.contexto = ctx;
+}
 function vendaPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
 function vendaCliente() {
   var c = CLIENTES.filter(function (x) { return CLI && x.id === CLI.id; })[0] || {};
@@ -7506,14 +7516,17 @@ function vendaCliente() {
   var email = String(c.email || (CLI && CLI.email) || '').trim();
   return { saudacao: saudacao, codigo: contaSalvaCliente() || VENDA.codigoManual || '', temCodigoCadastro: !!contaSalvaCliente(), email: email };
 }
-function vendaLinhasBase() {
-  return ativosAnalise().filter(function (a) { return a.tipo === 'acao' && a.qtd > 0 && !a.semQtd; }).map(function (a) {
+function vendaLinhasBase(contexto) {
+  var ctx = contexto || VENDA.contexto;
+  var tipos = ctx === 'fiis' ? ['fii'] : ctx === 'darf' ? ['acao', 'fii'] : ['acao'];
+  return ativosAnalise().filter(function (a) { return tipos.indexOf(a.tipo) !== -1 && a.qtd > 0 && !a.semQtd; }).map(function (a) {
     var d = AN.dados[a.ticker] || {};
-    return { ticker: a.ticker, nome: d.nome || '', posicao: a.qtd, preco: d.preco > 0 ? d.preco : (a.qtd > 0 ? a.saldo / a.qtd : 0), saldo: a.saldo, sel: false, qtd: a.qtd, fora: false };
+    return { ticker: a.ticker, nome: d.nome || '', tipo: a.tipo, posicao: a.qtd, preco: d.preco > 0 ? d.preco : (a.qtd > 0 ? a.saldo / a.qtd : 0), saldo: a.saldo, sel: false, qtd: a.qtd, fora: false };
   });
 }
-function vendaIniciar() {
-  var chave = (CLI && CLI.id ? CLI.id : '') + '|' + vendaLinhasBase().map(function (l) { return l.ticker; }).join(',');
+function vendaIniciar(contexto) {
+  if (contexto) vendaTrocarContexto(contexto);
+  var chave = VENDA.contexto + '|' + (CLI && CLI.id ? CLI.id : '') + '|' + vendaLinhasBase().map(function (l) { return l.ticker; }).join(',');
   if (VENDA.linhas && VENDA.chave === chave) return;
   VENDA.chave = chave; VENDA.linhas = vendaLinhasBase(); VENDA.codigoManual = ''; VENDA.erro = ''; VENDA.status = ''; VENDA.copiado = false; VENDA.fallback = ''; VENDA.emailCopiado = false; VENDA.emailStatus = ''; VENDA.emailErro = false;
 }
@@ -7543,9 +7556,13 @@ function vendaCorpoHtml(linhas, saudacao, codigo) {
     '<table style="border-collapse:collapse;" cellpadding="0" cellspacing="0"><tr><td ' + cel + '>Ativo</td><td ' + cel + '>Ordem</td><td ' + cel + '>Quantidade</td><td ' + cel + '>Cliente</td></tr>' +
     rows + '</table></div>';
 }
-function htmlVendaAcoes() {
+function htmlVendaAcoes(contexto) {
+  var ctx = contexto || VENDA.contexto;
   if (!VENDA.aberta || !vendaPodeEditar()) return '';
+  if (VENDA.contexto !== ctx && !(ctx === 'acoes' && VENDA.contexto === 'darf')) return '';
   vendaIniciar();
+  var ehFiis = VENDA.contexto === 'fiis';
+  var tituloVenda = ehFiis ? 'Vender FIIs' : VENDA.contexto === 'darf' ? 'Vender ativos' : 'Vender ações';
   var c = vendaCliente(), sel = vendaSelecionadas(), validas = VENDA.linhas.every(vendaLinhaValida);
   var linhas = VENDA.linhas.map(function (l, i) {
     var invalida = l.sel && !vendaLinhaValida(l);
@@ -7562,16 +7579,28 @@ function htmlVendaAcoes() {
   }).join('');
   var total = soma(sel, function (l) { return l.fora || !Number.isInteger(l.qtd) ? 0 : l.qtd * l.preco; });
   var temFora = sel.some(function (l) { return l.fora; });
-  var esquerda = '<p class="nota" style="margin:0 0 12px;">Marque o que vai vender. A quantidade começa na posição inteira e pode ser reduzida. O botão <b>Tudo</b> de cada linha marca e volta para a posição completa com um clique.</p>' +
+  var avisoFechados = '';
+  if (ehFiis) {
+    ffIniciar();
+    if (FF.lista && FF.lista.length) {
+      var fechados = ffLinhas().linhas;
+      var nomesFechados = fechados.map(function (x) { return x.p.nome; }).join('; ');
+      avisoFechados = '<div style="display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fff7e0;border:1px solid #e0b84f;color:#5c4303;font-size:14px;line-height:1.5;"><p style="margin:0;"><b>' +
+        fechados.length + (fechados.length === 1 ? ' fundo fechado cetipado ficou fora desta lista: ' : ' fundos fechados cetipados ficaram fora desta lista: ') + esc(nomesFechados) + '.</b> ' +
+        (fechados.length === 1 ? 'Ele não é ordem de bolsa, então não entra na venda por aqui. Ele continua' : 'Eles não são ordem de bolsa, então não entram na venda por aqui. Eles continuam') +
+        ' na aba <b>Fundos fechados</b>.</p></div>';
+    }
+  }
+  var esquerda = '<p class="nota" style="margin:0 0 12px;">Marque o que vai vender. ' + (ehFiis ? 'A quantidade de cotas começa na posição inteira e pode ser reduzida.' : 'A quantidade começa na posição inteira e pode ser reduzida.') + ' O botão <b>Tudo</b> de cada linha marca e volta para a posição completa com um clique.</p>' + avisoFechados +
     '<div class="barra-sl" style="margin:0 0 12px;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-peq" data-venda-todas="1">Selecionar tudo</button><button type="button" class="btn btn-peq" data-venda-limpar="1">Limpar seleção</button></div>' +
-    (VENDA.linhas.length ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e"></th><th class="e">Ativo</th><th>Posição</th><th>Valor</th><th>Qtd. a vender</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="vazio">Nenhuma ação com quantidade na carteira. Adicione um ativo manualmente abaixo.</p>') +
+    (VENDA.linhas.length ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e"></th><th class="e">Ativo</th><th>' + (ehFiis ? 'Cotas' : 'Posição') + '</th><th>' + (ehFiis ? 'Valor da posição' : 'Valor') + '</th><th>' + (ehFiis ? 'Cotas a vender' : 'Qtd. a vender') + '</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="vazio">' + (ehFiis ? 'Nenhum FII listado com cotas na carteira. Adicione um ativo manualmente abaixo.' : 'Nenhuma ação com quantidade na carteira. Adicione um ativo manualmente abaixo.') + '</p>') +
     '<div style="margin-top:14px;border:1.5px dashed #d5d5cf;border-radius:14px;padding:14px;background:#fbfbfa;"><b style="font-size:14.5px;">Adicionar ativo fora da carteira</b>' +
     '<p class="nota" style="margin:4px 0 12px;">Para vender algo que não está na posição importada, por exemplo após uma transferência. Entra na tabela do e-mail com o selo de conferência.</p>' +
-    '<div class="controles"><div class="campo"><label for="venda-ativo">Ativo</label><input type="text" id="venda-ativo" placeholder="Ex.: ABCD3" maxlength="8" autocomplete="off" style="text-transform:uppercase;"></div>' +
+    '<div class="controles"><div class="campo"><label for="venda-ativo">Ativo</label><input type="text" id="venda-ativo" placeholder="Ex.: ' + (ehFiis ? 'ABCD11' : 'ABCD3') + '" maxlength="8" autocomplete="off" style="text-transform:uppercase;"></div>' +
     '<div class="campo"><label for="venda-qtd-fora">Quantidade</label><input type="number" id="venda-qtd-fora" min="1" step="1" placeholder="100"></div>' +
     '<div class="campo" style="align-self:flex-end;"><button type="button" class="btn" data-venda-adicionar="1">Adicionar</button></div></div>' +
     (VENDA.erro ? '<p class="resumo neg" style="margin:10px 0 0;">' + esc(VENDA.erro) + '</p>' : '') + '</div>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px;background:#f4f4f1;border-radius:12px;padding:13px 16px;font-size:14px;"><span><b>' + sel.length + '</b> ' + (sel.length === 1 ? 'ativo selecionado' : 'ativos selecionados') + '</span>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px;background:#f4f4f1;border-radius:12px;padding:13px 16px;font-size:14px;"><span><b>' + sel.length + '</b> ' + (ehFiis ? (sel.length === 1 ? 'fundo selecionado' : 'fundos selecionados') : (sel.length === 1 ? 'ativo selecionado' : 'ativos selecionados')) + '</span>' +
     '<span>Valor estimado da venda: <b>' + fmtBRL(total) + '</b>' + (temFora ? ' (sem o ativo fora da carteira)' : '') + '</span><span style="color:#777;">O valor não entra no e-mail, é só conferência sua.</span></div>';
   var corpoLinhas = sel.length ? sel.map(function (l) {
     return '<tr><td style="border:1px solid #000;padding:6px 10px;">' + esc(l.ticker) + '</td><td style="border:1px solid #000;padding:6px 10px;">VENDA</td><td style="border:1px solid #000;padding:6px 10px;">' + (Number.isInteger(l.qtd) ? l.qtd : '') + '</td><td style="border:1px solid #000;padding:6px 10px;' + (c.codigo ? '' : 'color:#b3261e;font-weight:700;') + '">' + esc(c.codigo || 'sem código') + '</td></tr>';
@@ -7599,7 +7628,7 @@ function htmlVendaAcoes() {
     (VENDA.status ? '<p style="text-align:center;font-size:13.5px;font-weight:700;margin:10px 0 0;color:' + (VENDA.statusTipo === 'plain' ? '#7a5b00' : '#137a3a') + ';">' + esc(VENDA.status) + '</p>' : '') +
     '<p style="text-align:center;color:#888;font-size:12.5px;line-height:1.5;">Copia formatado, com a tabela, para colar no Outlook.<br>Se o navegador bloquear a formatação, copia em texto simples e avisa aqui.</p>' +
     (VENDA.fallback ? '<p class="nota" style="margin:12px 0 8px;">A cópia automática foi bloqueada. Selecione o texto abaixo e copie com Ctrl+C:</p><textarea id="venda-fallback" readonly style="width:100%;min-height:150px;border:1.5px solid #d9d9d4;border-radius:12px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;box-sizing:border-box;">' + esc(VENDA.fallback) + '</textarea>' : '');
-  return '<div class="tiles"><div class="tile t12"><div class="tile-tit">Vender ações</div>' +
+  return '<div class="tiles"><div class="tile t12"><div class="tile-tit">' + tituloVenda + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;align-items:start;"><div>' + esquerda + '</div><div>' + direita + '</div></div></div></div>';
 }
 function vendaCopiarEmail() {
@@ -7647,8 +7676,9 @@ function vendaCopiar() {
 function aplicarAcaoVenda(t) {
   function ach(sel) { return t && t.closest ? t.closest(sel) : null; }
   var el;
-  if (ach('[data-venda-abrir]')) {
+  if ((el = ach('[data-venda-abrir]'))) {
     if (!vendaPodeEditar()) return true;
+    vendaTrocarContexto(el.getAttribute('data-venda-abrir') || 'acoes');
     VENDA.aberta = !VENDA.aberta;
     if (VENDA.aberta) vendaIniciar();
     render(); return true;
@@ -7662,17 +7692,18 @@ function aplicarAcaoVenda(t) {
       if (!porTicker[l.ticker]) porTicker[l.ticker] = { ticker: l.ticker, qtd: 0 };
       porTicker[l.ticker].qtd += l.quantidade;
     });
+    vendaTrocarContexto('darf');
     var posicoes = {};
     ativosAnalise().forEach(function (a) { posicoes[a.ticker] = a; });
     VENDA.linhas = Object.keys(porTicker).map(function (tk) {
       var a = posicoes[tk], d = AN.dados[tk] || {};
       var posicao = a && a.qtd > 0 && !a.semQtd ? a.qtd : null;
-      return { ticker: tk, nome: d.nome || '', posicao: posicao, preco: a && a.qtd > 0 ? a.saldo / a.qtd : 0, saldo: a ? a.saldo : 0, sel: true, qtd: porTicker[tk].qtd, fora: posicao === null };
+      return { ticker: tk, nome: d.nome || '', tipo: a ? a.tipo : '', posicao: posicao, preco: a && a.qtd > 0 ? a.saldo / a.qtd : 0, saldo: a ? a.saldo : 0, sel: true, qtd: porTicker[tk].qtd, fora: posicao === null };
     });
-    vendaLinhasBase().forEach(function (l) {
+    vendaLinhasBase('darf').forEach(function (l) {
       if (!porTicker[l.ticker]) VENDA.linhas.push(l);
     });
-    VENDA.chave = (CLI && CLI.id ? CLI.id : '') + '|' + vendaLinhasBase().map(function (l) { return l.ticker; }).join(',');
+    VENDA.chave = 'darf|' + (CLI && CLI.id ? CLI.id : '') + '|' + vendaLinhasBase('darf').map(function (l) { return l.ticker; }).join(',');
     VENDA.aberta = true; VENDA.erro = ''; VENDA.copiado = false; VENDA.fallback = '';
     VENDA.status = 'Vendas do DARF carregadas. Confira e copie o corpo do e-mail.'; VENDA.statusTipo = 'html';
     ST.aba = 'rvacoes'; render(); return true;
@@ -7687,7 +7718,7 @@ function aplicarAcaoVenda(t) {
   if (ach('[data-venda-adicionar]')) {
     var ticker = (document.getElementById('venda-ativo').value || '').trim().toUpperCase();
     var qtd = parseInt(document.getElementById('venda-qtd-fora').value, 10);
-    VENDA.erro = !/^[A-Z]{4}\d{1,2}$/.test(ticker) ? 'Informe o ativo no padrão da bolsa, por exemplo ABCD3.'
+    VENDA.erro = !/^[A-Z]{4}\d{1,2}$/.test(ticker) ? 'Informe o ativo no padrão da bolsa, por exemplo ' + (VENDA.contexto === 'fiis' ? 'ABCD11.' : 'ABCD3.')
       : VENDA.linhas.some(function (l) { return l.ticker === ticker; }) ? ticker + ' já está na lista. Ajuste a quantidade na linha dele.'
       : (!Number.isInteger(qtd) || qtd < 1) ? 'Informe a quantidade a vender, de pelo menos 1.' : '';
     if (!VENDA.erro) VENDA.linhas.push({ ticker: ticker, nome: 'Adicionado manualmente, conferir na conta', posicao: null, preco: 0, saldo: 0, sel: true, qtd: qtd, fora: true });
