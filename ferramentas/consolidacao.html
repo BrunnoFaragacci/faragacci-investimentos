@@ -427,12 +427,34 @@ function ncSelo(fora) { return fora && window.crNoCalculo ? crNoCalculo.selo() :
 function ncBotaoMostrar(tabela, quantidadeFora) {
   return window.crNoCalculo ? crNoCalculo.mostrarTodos(tabela, quantidadeFora, !ncPodeEditar()) : '';
 }
+function ncTabelaPos(p) {
+  if (!p) return 'posicoes';
+  if (p.outra) return 'outras';
+  if (p.tipo === 'prev') return 'previdencia';
+  if (p.tipo === 'fundo') return 'fundos';
+  if (p.tipo === 'rf') return 'renda-fixa';
+  if (p.tipo === 'fii' || p.tipo === 'fii_nl') return 'fiis';
+  if (p.tipo === 'acao' || p.tipo === 'etf' || p.tipo === 'bdr') return 'acoes';
+  return 'posicoes';
+}
+function ncNomePos(p) {
+  if (!p) return '';
+  if (p.outra) return (p.inst || '') + ' ' + (p.nome || '');
+  if (p.tipo === 'rf') return (p.papel || '') + ' ' + (p.emissor || p.nome || '') + ' ' + (p.venc ? p.venc.m + '/' + p.venc.a : '');
+  return p.ticker || p.nome || '';
+}
+function ncForaPos(p) { return !!p && ncEstaFora(ncTabelaPos(p), p.ticker || '', ncNomePos(p)); }
 function ncForaNaPosicao(p) {
   if (!p) return false;
+  if (ncForaPos(p)) return true;
   return Object.keys(NC_TABELAS).some(function (tabela) {
     return ncEstaFora(tabela, p.ticker || '', p.nome || '') || ncEstaFora(tabela, '', p.ticker || '');
   });
 }
+function ncSeloPdf(fora) {
+  return fora ? '<br><span style="display:inline-block;margin-top:1mm;font-size:5.5pt;font-weight:700;border:1px solid #ecd27e;border-radius:6px;padding:0 1.2mm;background:#fff3cf;color:#6b5510;">Fora do cálculo</span>' : '';
+}
+var NC_NOTA_PDF = 'Linha com o selo Fora do cálculo continua na carteira e no patrimônio total; só os totais da seção estão sem ela.';
 // Compatibilidade com o pacote antigo de Fundos Fechados.
 function ffNormalizarOcultos(lista) { return ncNormalizarLista(lista); }
 function ffDefinirOcultos(lista, dono) { ncDefinir(null, dono, lista); }
@@ -2627,13 +2649,15 @@ function dgTabelaFundos(arr, tot) {
   if (base) h += '<tr class="sub"><td class="e" colspan="5"><b>CDI no período</b></td><td><b>' + (base.c12 === null ? '—' : fmtP(base.c12, 2)) + '</b></td><td>' + (base.c12 === null ? '—' : '100%') + '</td><td><b>' + (base.c24 === null ? '—' : fmtP(base.c24, 2)) + '</b></td><td>' + (base.c24 === null ? '—' : '100%') + '</td></tr>';
   h += linhas.map(function (l) {
     var p = l.p;
-    return '<tr><td class="e">' + esc(p.nome) + '</td><td class="e">' + esc(dgGestora(p.nome)) + '</td><td class="e">' + esc(ROTULOS_CLASSE[p.chave] || p.estrategia || '—') + '</td><td>' + fmtRS(p.saldo) + '</td><td>' + dgPct(p.pct, 2) + '</td>' + cel(l.r12, l.c12, l.arq) + cel(l.r24, l.c24, l.arq) + '</tr>';
+    var foraPdf = ncForaPos(p);
+    return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(p.nome) + ncSeloPdf(foraPdf) + '</td><td class="e">' + esc(dgGestora(p.nome)) + '</td><td class="e">' + esc(ROTULOS_CLASSE[p.chave] || p.estrategia || '—') + '</td><td>' + fmtRS(p.saldo) + '</td><td>' + dgPct(p.pct, 2) + '</td>' + cel(l.r12, l.c12, l.arq) + cel(l.r24, l.c24, l.arq) + '</tr>';
   }).join('') + '</tbody></table>';
   var comRef = linhas.filter(function (l) { return l.ref; })[0], notas = [];
   if (comRef) notas.push('Rentabilidade calculada pelas cotas informadas à CVM, em janelas encerradas em ' + fmtDataISO(comRef.ref) + '; não considera impostos nem rendimentos distribuídos.');
   if (linhas.some(function (l) { return l.arq && !l.p.nota12; })) notas.push('† Percentual informado no arquivo da carteira, na data-base do próprio arquivo.');
   var notasUsd = []; linhas.forEach(function (l) { if (l.arq && l.p.nota12 && notasUsd.indexOf(l.p.nota12) === -1) notasUsd.push(l.p.nota12); });
   if (notasUsd.length) notas.push('† ' + notasUsd.join(' ') + ' Fundos em dólar não são comparados ao CDI.');
+  if (linhas.some(function (l) { return ncForaPos(l.p); })) notas.push(NC_NOTA_PDF);
   if (linhas.some(function (l) { return l.r12 === null || l.r24 === null; })) notas.push('— indica período sem histórico disponível. Rentabilidade passada não representa garantia de resultados futuros.');
   return h + (notas.length ? '<p class="nt">' + notas.join(' ') + '</p>' : '');
 }
@@ -2927,11 +2951,11 @@ function dgSlides(d) {
 
   // carteira comparada a cada perfil
   var th = '<tr><th class="e">Classe</th><th>Atual</th>' + perfis.map(function (p, i) { return '<th class="' + (i === mp ? 'dest' : '') + '">' + esc(p.nome) + (i === pi ? ' ·' : '') + '</th>'; }).join('') + '</tr>';
-  var tb = R.linhas.map(function (l) { return '<tr><td class="e">' + esc(l.nome) + '</td><td class="b">' + fmtP(l.atual, 1) + '</td>' + perfis.map(function (p, i) { return '<td class="' + (i === mp ? 'dest' : '') + '">' + fmtP(l.alvo[i] || 0, 1) + '</td>'; }).join('') + '</tr>'; }).join('');
+  var tb = R.linhas.map(function (l) { var foraPdf = ncEstaFora('classes', l.chave || '', l.nome || ''); return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(l.nome) + ncSeloPdf(foraPdf) + '</td><td class="b">' + fmtP(l.atual, 1) + '</td>' + perfis.map(function (p, i) { return '<td class="' + (i === mp ? 'dest' : '') + '">' + fmtP(l.alvo[i] || 0, 1) + '</td>'; }).join('') + '</tr>'; }).join('');
   tb += '<tr class="sub"><td class="e"><b>Drawdown máximo tolerado</b></td><td>—</td>' + perfis.map(function (p, i) { return '<td class="' + (i === mp ? 'dest' : '') + '">' + (DG_DRAWDOWN[i] !== undefined ? fmtP(DG_DRAWDOWN[i], 1) : '—') + '</td>'; }).join('') + '</tr>';
   tb += '<tr class="sub"><td class="e"><b>Patrimônio a realocar</b></td><td>—</td>' + perfis.map(function (p, i) { return '<td class="' + (i === mp ? 'dest' : '') + '"><b>' + fmtP(R.realocar[i], 1) + '</b></td>'; }).join('') + '</tr>';
   add('A CARTEIRA COMPARADA A CADA PERFIL', 'A mesma alocação comparada classe a classe com as carteiras de referência de cada perfil. A coluna destacada é a do perfil mais próximo; o perfil considerado é o ' + esc(d.perfil) + '.',
-    '<table class="tab-dg"><thead>' + th + '</thead><tbody>' + tb + '</tbody></table>', 'os fatores de risco e os instrumentos por trás dessa alocação.');
+    '<table class="tab-dg"><thead>' + th + '</thead><tbody>' + tb + '</tbody></table>' + (R.linhas.some(function (l) { return ncEstaFora('classes', l.chave || '', l.nome || ''); }) ? '<p class="nt">' + NC_NOTA_PDF + '</p>' : ''), 'os fatores de risco e os instrumentos por trás dessa alocação.');
 
   // fatores de risco e instrumentos
   var instr = Object.keys(R.instr).map(function (k) { return { r: k, v: R.instr[k] }; }).sort(function (a, b) { return b.v - a.v; });
@@ -2969,8 +2993,8 @@ function dgSlides(d) {
       var nPgC = Math.ceil(cupLista.length / 12);
       for (var pgC = 0; pgC < nPgC; pgC++) {
         var tabC = '<table class="tab-dg"><thead><tr><th class="e">Título</th><th class="e">Vencimento</th><th>Saldo bruto</th><th>Cupons pagos</th><th>% do saldo</th></tr></thead><tbody>' +
-          cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { return '<tr><td class="e">' + esc(x.p.nome) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + fmtRS(x.p.saldo) + '</td><td>' + fmtRS(x.v) + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
-          (pgC === nPgC - 1 ? '<tr class="sub"><td class="e" colspan="2"><b>Total</b></td><td><b>' + fmtRS(soma(cupLista, function (x) { return x.p.saldo; })) + '</b></td><td><b>' + fmtRS(cupTot) + '</b></td><td></td></tr>' : '') + '</tbody></table>';
+          cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { var foraPdf = ncForaPos(x.p); return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.p.nome) + ncSeloPdf(foraPdf) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + fmtRS(x.p.saldo) + '</td><td>' + fmtRS(x.v) + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
+          (pgC === nPgC - 1 ? '<tr class="sub"><td class="e" colspan="2"><b>Total no cálculo</b></td><td><b>' + fmtRS(soma(cupLista.filter(function (x) { return !ncForaPos(x.p); }), function (x) { return x.p.saldo; })) + '</b></td><td><b>' + fmtRS(soma(cupLista.filter(function (x) { return !ncForaPos(x.p); }), function (x) { return x.v; })) + '</b></td><td></td></tr>' : '') + '</tbody></table>' + (cupLista.some(function (x) { return ncForaPos(x.p); }) ? '<p class="nt">' + NC_NOTA_PDF + '</p>' : '');
         add('RENDA FIXA POR INDEXADOR · CUPONS POR ATIVO' + (nPgC > 1 ? ' · ' + (pgC + 1) + ' DE ' + nPgC : ''), 'Cupons pagos por título' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + ': ' + fmtRS(cupTot) + ' no total, em ' + cupLista.length + (cupLista.length === 1 ? ' título.' : ' títulos.'),
           tabC + (pgC === nPgC - 1 ? '<p class="nt">Valores informados pelo assessor. Percentual calculado sobre o saldo bruto atual de cada título.</p>' : ''), '-');
       }
@@ -3044,7 +3068,8 @@ function dgSlides(d) {
       var cab = alvo ? '<th class="e">Ativo</th><th>Posição</th><th>% carteira</th><th>Preço alvo</th>' : '<th class="e">Ativo</th><th class="e">Tipo</th><th>Posição</th><th>% carteira</th>';
       return '<table class="tab-dg"><thead><tr>' + cab + '</tr></thead><tbody>' + arr.slice(0, lim).map(function (p) {
         var tk = tickerDe(p), x = tk ? XPALVO[tk] : null;
-        return '<tr><td class="e">' + esc(p.nome) + '</td>' + (alvo ? '' : '<td class="e">' + esc(p.instr) + '</td>') + '<td>' + fmtRS(p.saldo) + '</td><td>' + dgPct(p.pct, 2) + '</td>' + (alvo ? '<td>' + (x ? celPreco(x.alvo, precoDe(p)) : '—') + '</td>' : '') + '</tr>';
+        var foraPdf = ncForaPos(p);
+        return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(p.nome) + ncSeloPdf(foraPdf) + '</td>' + (alvo ? '' : '<td class="e">' + esc(p.instr) + '</td>') + '<td>' + fmtRS(p.saldo) + '</td><td>' + dgPct(p.pct, 2) + '</td>' + (alvo ? '<td>' + (x ? celPreco(x.alvo, precoDe(p)) : '—') + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table>' + (arr.length > lim ? '<div class="mais">+ ' + (arr.length - lim) + ' outros</div>' : '');
     }
     // preços alvo: todas as ações e os demais ativos listados que tenham preço alvo da XP ou preço teto
@@ -3052,7 +3077,7 @@ function dgSlides(d) {
     var linhasAlvo = acoes.concat(lst.filter(temAlvoDe)).sort(function (a, b) { return b.saldo - a.saldo; }), temAlvo = linhasAlvo.some(temAlvoDe);
     add('AÇÕES E ATIVOS LISTADOS', 'As ações diretas somam ' + dgPct(tot > 0 ? vA / tot * 100 : 0, 1) + ' da carteira em ' + acoes.length + ' papéis e os ativos listados (fundos imobiliários e ETFs), ' + dgPct(tot > 0 ? vL / tot * 100 : 0, 1) + ', em ' + lst.length + ' ativos.',
       dgKpis([{ r: 'Ações diretas', v: dgPct(tot > 0 ? vA / tot * 100 : 0, 1), s: fmtRS(vA) + ' · ' + acoes.length + ' papéis' }, { r: 'Ativos listados', v: dgPct(tot > 0 ? vL / tot * 100 : 0, 1), s: fmtRS(vL) + ' · ' + lst.length + ' ativos' }]) +
-      '<div class="duas"><div>' + dgSecao('Ações diretas') + tabAtivos(acoes, true) + '</div><div>' + dgSecao('Ativos listados') + tabAtivos(lst, false) + '</div></div>', temAlvo ? 'os preços alvo dos ativos.' : 'a exposição fora do Brasil.');
+      '<div class="duas"><div>' + dgSecao('Ações diretas') + tabAtivos(acoes, true) + '</div><div>' + dgSecao('Ativos listados') + tabAtivos(lst, false) + '</div></div>' + (acoes.concat(lst).some(function (p) { return ncForaPos(p); }) ? '<p class="nt">' + NC_NOTA_PDF + '</p>' : ''), temAlvo ? 'os preços alvo dos ativos.' : 'a exposição fora do Brasil.');
     if (temAlvo) {
       var POR_PAG = 8, npag = Math.ceil(linhasAlvo.length / POR_PAG);
       for (var pgA = 0; pgA < npag; pgA++) {
@@ -4387,15 +4412,20 @@ function tabelaPosicoes(lista, opc) {
     if (typeof x === 'string') return dir * x.localeCompare(y, 'pt-BR');
     return dir * (x - y);
   });
-  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr>' + COLS.map(function (c) {
+  var foraPorTabela = {};
+  arr.forEach(function (p) { if (ncForaPos(p)) foraPorTabela[ncTabelaPos(p)] = (foraPorTabela[ncTabelaPos(p)] || 0) + 1; });
+  var mostrar = Object.keys(foraPorTabela).map(function (tabela) { return ncBotaoMostrar(tabela, foraPorTabela[tabela]); }).join(' ');
+  var t = (mostrar ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;">' + mostrar + '</div>' : '') + '<div class="tabela-wrap"><table class="tb"><thead><tr>' + COLS.map(function (c) {
     return '<th class="' + (c[2] ? 'e ' : '') + 'ord" data-ord="' + c[0] + '">' + c[1] + (col === c[0] ? (dir > 0 ? ' ▲' : ' ▼') : '') + '</th>';
-  }).join('') + (opc.acoes ? '<th></th>' : '') + '</tr></thead><tbody>';
+  }).join('') + (opc.acoes ? '<th></th>' : '') + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>';
   arr.forEach(function (p, i) {
-    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.nome) + '</td><td class="e">' + esc(p.inst || '') + '</td><td class="e">' + esc(p.estrategia) + '</td><td class="e">' + esc(p.instr) + '</td><td>' + (p.qtd !== undefined ? fmtQtd(p.qtd) : '') + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td>' +
-      '<td class="' + clsv(p.mes) + '">' + (p.mes === undefined ? '—' : fmtP(p.mes)) + '</td><td class="' + clsv(p.ano) + '">' + (p.ano === undefined ? '—' : fmtP(p.ano)) + '</td><td>' + (p.acdi === undefined ? '—' : fmtP(p.acdi)) + '</td><td class="' + clsv(p.m24) + '">' + (p.m24 === undefined ? '—' : fmtP(p.m24)) + '</td>' + (opc.acoes ? celAcoesPos(p) : '') + '</tr>';
+    var fora = ncForaPos(p);
+    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + (fora ? ' cr-nc-fora' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.nome) + ncSelo(fora) + '</td><td class="e">' + esc(p.inst || '') + '</td><td class="e">' + esc(p.estrategia) + '</td><td class="e">' + esc(p.instr) + '</td><td>' + (p.qtd !== undefined ? fmtQtd(p.qtd) : '') + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td>' +
+      '<td class="' + clsv(p.mes) + '">' + (p.mes === undefined ? '—' : fmtP(p.mes)) + '</td><td class="' + clsv(p.ano) + '">' + (p.ano === undefined ? '—' : fmtP(p.ano)) + '</td><td>' + (p.acdi === undefined ? '—' : fmtP(p.acdi)) + '</td><td class="' + clsv(p.m24) + '">' + (p.m24 === undefined ? '—' : fmtP(p.m24)) + '</td>' + (opc.acoes ? celAcoesPos(p) : '') + ncInterruptor(ncTabelaPos(p), p.ticker || '', ncNomePos(p), fora) + '</tr>';
   });
-  var tot = soma(arr, function (p) { return p.saldo; });
-  t += '<tr class="total"><td class="e">Total (' + arr.length + ')</td><td></td><td></td><td></td><td></td><td>' + fmtBRL(tot) + '</td><td>' + fmtP(R.total > 0 ? tot / R.total * 100 : 0) + '</td><td></td><td></td><td></td><td></td>' + (opc.acoes ? '<td></td>' : '') + '</tr></tbody></table></div>';
+  var noCalculo = arr.filter(function (p) { return !ncForaPos(p); });
+  var tot = soma(noCalculo, function (p) { return p.saldo; });
+  t += '<tr class="total"><td class="e">Total no cálculo (' + noCalculo.length + ')</td><td></td><td></td><td></td><td></td><td>' + fmtBRL(tot) + '</td><td>' + fmtP(R.total > 0 ? tot / R.total * 100 : 0) + '</td><td></td><td></td><td></td><td></td>' + (opc.acoes ? '<td></td>' : '') + '<td class="cr-nc-col"></td></tr></tbody></table></div>';
   return t;
 }
 
@@ -5513,7 +5543,7 @@ function quadroFII(q) {
   var ls = todas;
   if (q) ls = ls.filter(function (l) { return compacto(l.a.ticker).indexOf(q) !== -1 || compacto(l.d.segmento || '').indexOf(q) !== -1 || compacto(l.d.tipoFundo || '').indexOf(q) !== -1; });
   var tot = soma(todas, function (l) { return l.a.saldo; }), prov = soma(todas, function (l) { return l.prov || 0; }), dy = mediaPonderada(todas, function (l) { return l.d.dy; }), pvp = mediaPonderada(todas, function (l) { return l.d.pvp; });
-  var comPM = todas.filter(function (l) { return l.ganho !== null; }), ganho = soma(comPM, function (l) { return l.ganho; }), custo = soma(comPM, function (l) { return l.custo; }), provPM = soma(comPM, function (l) { return l.prov || 0; });
+  var comPM = noCalculo.filter(function (l) { return l.ganho !== null; }), ganho = soma(comPM, function (l) { return l.ganho; }), custo = soma(comPM, function (l) { return l.custo; }), provPM = soma(comPM, function (l) { return l.prov || 0; });
   var parcial = comPM.length < todas.length ? comPM.length + ' de ' + todas.length + ' fundo(s) com preço médio' : 'todos os fundos';
   var h = '<div class="barra-sl"><button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
   h += '<div class="kpis">' + kpi('Total em fundos imobiliários', fmtBRL(tot), todas.length + ' fundo(s)') +
@@ -5947,16 +5977,20 @@ function rvTela(fiis) {
   var ativos = ativosAnalise();
   if (!ativos.length) return htmlVendaAcoes(fiis ? 'fiis' : 'acoes') || '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
   if (!ST.imprimir && !AN.carregando && ativos.some(function (a) { return !AN.tentados[a.ticker]; })) setTimeout(carregarAnaliseAtivos, 0);
+  var tabelaNC = fiis ? 'fiis' : 'acoes';
   var q = compacto(ST.busca), todas = rvLinhas().filter(function (l) { return !!l.fii === fiis; }), ls = todas;
+  todas.forEach(function (l) { l.foraNC = ncEstaFora(tabelaNC, l.a.ticker || '', l.a.ticker || ''); });
+  var noCalculo = todas.filter(function (l) { return !l.foraNC; });
+  var nForaNC = todas.length - noCalculo.length;
   if (!todas.length) return htmlVendaAcoes(fiis ? 'fiis' : 'acoes') || '<p class="vazio">' + (fiis ? 'Nenhum fundo imobiliário na carteira.' : 'Nenhuma ação, ETF ou BDR na carteira.') + '</p>';
   if (q) ls = ls.filter(function (l) { return compacto(l.a.ticker).indexOf(q) !== -1 || compacto(l.d.segmento || '').indexOf(q) !== -1 || compacto(l.d.tipoFundo || '').indexOf(q) !== -1; });
-  var tot = soma(todas, function (l) { return l.a.saldo; }), prov = soma(todas, function (l) { return l.prov || 0; });
+  var tot = soma(noCalculo, function (l) { return l.a.saldo; }), prov = soma(noCalculo, function (l) { return l.prov || 0; });
   var comPM = todas.filter(function (l) { return l.ganho !== null; }), ganho = soma(comPM, function (l) { return l.ganho; }), custo = soma(comPM, function (l) { return l.custo; }), provPM = soma(comPM, function (l) { return l.prov || 0; });
-  function yTipo(txt) { var a = todas.filter(function (l) { return l.fii && compacto(l.d.tipoFundo || '').indexOf(txt) !== -1; }), v = soma(a, function (l) { return l.a.saldo; }); return v > 0 ? soma(a, function (l) { return l.prov || 0; }) / v * 100 : null; }
-  var yP = yTipo('papel'), yT = yTipo('tijolo'), up = mediaPonderada(todas, function (l) { return !l.fii && l.d.classe === 'acao' ? l.upside : null; });
-  var anual = soma(todas, function (l) { return l.anual || 0; }), base12 = soma(todas.filter(function (l) { return l.anual !== null; }), function (l) { return l.a.saldo; });
+  function yTipo(txt) { var a = noCalculo.filter(function (l) { return l.fii && compacto(l.d.tipoFundo || '').indexOf(txt) !== -1; }), v = soma(a, function (l) { return l.a.saldo; }); return v > 0 ? soma(a, function (l) { return l.prov || 0; }) / v * 100 : null; }
+  var yP = yTipo('papel'), yT = yTipo('tijolo'), up = mediaPonderada(noCalculo, function (l) { return !l.fii && l.d.classe === 'acao' ? l.upside : null; });
+  var anual = soma(noCalculo, function (l) { return l.anual || 0; }), base12 = soma(noCalculo.filter(function (l) { return l.anual !== null; }), function (l) { return l.a.saldo; });
   function card(rot, val, verde, cor, pct) { return '<div class="ff-card' + (verde ? ' verde' : '') + '"><span class="ff-rot">' + rot + '</span><span class="ff-val' + (verde ? ' v' : (cor ? ' ' + cor : '')) + '">' + val + '</span>' + (pct ? '<span class="ff-pct ' + cor + '">' + pct + '</span>' : '') + '</div>'; }
-  var cards = '<div class="ff-cards auto">' + card(fiis ? 'Total em fundos imobiliários' : 'Total em ações, ETFs e BDRs', fmtBRL(tot)) + card('Quantidade de ativos', String(todas.length)) +
+  var cards = '<div class="ff-cards auto">' + card(fiis ? 'Total em fundos imobiliários' : 'Total em ações, ETFs e BDRs', fmtBRL(tot)) + card('Quantidade de ativos', String(noCalculo.length), false, '', nForaNC ? nForaNC + ' fora do cálculo' : '') +
     card('Variação total (R$)', comPM.length ? ffSinal(ganho) : '—', false, comPM.length ? (ganho >= 0 ? 'v' : 'r') : '', comPM.length && custo > 0 ? (ganho >= 0 ? '+' : '-') + fmtP(Math.abs(ganho / custo * 100)) : '') +
     (!fiis ? '' : card('Total de dividendos a pagar', prov > 0 ? fmtBRL(prov) : '—', true) +
     card('Yield da carteira (mês)', prov > 0 && tot > 0 ? fmtP(prov / tot * 100, 2) : '—', true) +
@@ -5965,19 +5999,19 @@ function rvTela(fiis) {
     (up !== null ? card('Potencial de upside (XP)', fmtPs(up, 2), false) : '') +
     (anual > 0 ? card('Dividend yield 12m (R$)', fmtBRL(anual), true, '', fmtP(anual / base12 * 100, 2) + ' ao ano') : '') + '</div>';
   var so = fiis ? ['P/L', 'ROE', 'Preço Alvo (XP)', 'Upside (XP)'] : ['Tipo de FII', 'Vacância física', 'Próximos proventos', 'Valor de mercado', 'Liquidez diária'];   // colunas que não se aplicam à classe
-  var cab = ['Ativo', 'Segmento', 'Tipo de FII', 'Quantidade', 'Preço médio', 'Cotação atual', 'Valor total', 'Variação', 'P/L', 'P/VP', 'Dividend Yield (12m)', 'ROE', 'Próximos proventos', 'Preço Alvo (XP)', 'Upside (XP)', 'Valor de mercado', 'Liquidez diária', 'Vacância física'].filter(function (t) { return so.indexOf(t) === -1; }).map(function (t) { return '<th>' + t + '</th>'; }).join('');
+  var cab = ['Ativo', 'Segmento', 'Tipo de FII', 'Quantidade', 'Preço médio', 'Cotação atual', 'Valor total', 'Variação', 'P/L', 'P/VP', 'Dividend Yield (12m)', 'ROE', 'Próximos proventos', 'Preço Alvo (XP)', 'Upside (XP)', 'Valor de mercado', 'Liquidez diária', 'Vacância física'].filter(function (t) { return so.indexOf(t) === -1; }).map(function (t) { return '<th>' + t + '</th>'; }).join('') + (window.crNoCalculo ? crNoCalculo.cabecalho() : '');
   var linhas = ls.map(function (l) {
     var d = l.d, tk = l.a.ticker;
     var variacao = l.varPM !== null ? '<td class="' + (l.varPM >= 0 ? 'pos' : 'neg') + '">' + (l.varPM >= 0 ? '+' : '-') + celNum(Math.abs(l.varPM), 2, '%') + (l.ganho !== null ? '<span style="display:block;font-size:11.5px">' + ffSinal(l.ganho) + '</span>' : '') + '</td>' : (d.var === null || d.var === undefined || !d.preco ? '<td>—</td>' : '<td class="' + (d.var >= 0 ? 'pos' : 'neg') + '">' + (d.var >= 0 ? '+' : '-') + celNum(Math.abs(d.var), 2, '%') + ' <small>d</small></td>');
     var up2 = l.upside === null || l.upside === undefined ? '<td>—</td>' : '<td class="' + (l.upside >= 0 ? 'pos' : 'neg') + '">' + (l.upside >= 0 ? '+' : '-') + celNum(Math.abs(l.upside), 2, '%') + '</td>';
-    return '<tr><td class="n">' + esc(tk) + '</td><td>' + esc(d.segmento || (AN.tentados[tk] && !AN.carregando ? 'Não consultado' : '…')) + '</td>' + (fiis ? '<td>' + esc(d.tipoFundo || '—') + '</td>' : '') + '<td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + (l.pm ? fmtBRL(l.pm) : '—') + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td>' + variacao +
+    return '<tr' + (l.foraNC ? ' class="cr-nc-fora"' : '') + '><td class="n">' + esc(tk) + ncSelo(l.foraNC) + '</td><td>' + esc(d.segmento || (AN.tentados[tk] && !AN.carregando ? 'Não consultado' : '…')) + '</td>' + (fiis ? '<td>' + esc(d.tipoFundo || '—') + '</td>' : '') + '<td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + (l.pm ? fmtBRL(l.pm) : '—') + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td>' + variacao +
       (fiis ? '' : '<td>' + celNum(d.pl, 2) + '</td>') + '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + (l.anual ? '<span style="display:block;font-size:11.5px">' + fmtBRL(l.anual) + '</span>' : '') + '</td>' + (fiis ? '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td>' : '<td>' + celNum(d.roe, 2, '%') + '</td>') + (fiis ? '' : '<td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2) +
-      (fiis ? '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td>' + celVacanciaFII(d) : '') + '</tr>';
+      (fiis ? '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td>' + celVacanciaFII(d) : '') + ncInterruptor(tabelaNC, tk, tk, l.foraNC) + '</tr>';
   }).join('');
   var ctxVenda = fiis ? 'fiis' : 'acoes', painelAberto = VENDA.aberta && VENDA.contexto === ctxVenda;
   var topo = '<div class="barra-sl">' + (vendaPodeEditar() ? '<button type="button" class="btn btn-peq btn-primary" data-venda-abrir="' + ctxVenda + '">' + (painelAberto ? (fiis ? 'Fechar venda de FIIs' : 'Fechar venda de ações') : (fiis ? 'Vender FIIs' : 'Vender ações')) + '</button>' : '') + '<button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
   var colar = MODO_CLIENTE ? '' : '<div class="ff-colar"><div class="ff-rot" style="margin-bottom:8px;">Preços médios por texto</div><textarea id="pm-texto" class="in-crit" rows="4" placeholder="Cole aqui as linhas da posição por ativo (código, quantidades, preço médio, rentabilidade, última cotação e posição)" style="width:100%;min-width:0;font-family:inherit;"></textarea><div class="barra-sl" style="margin:8px 0 0;"><button type="button" class="btn btn-peq" data-pm-colar="1">Importar preços médios</button><span id="pm-msg" class="resumo' + (PM_MSG && PM_MSG.erro ? ' neg' : '') + '" style="margin:0;">' + (PM_MSG ? esc(PM_MSG.t) : '') + '</span></div></div>';
-  return topo + htmlVendaAcoes(ctxVenda) + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
+  return topo + htmlVendaAcoes(ctxVenda) + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;">' + ncBotaoMostrar(tabelaNC, nForaNC) + '<button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></span></div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. ' + (fiis ? '† Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. ' : 'O valor em reais do dividend yield é uma estimativa sobre a posição atual. ') + 'd Variação do dia, exibida quando não há preço médio informado. ' + (fiis ? NOTA_VACANCIA_FII : '') + 'Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
 };
@@ -6097,22 +6131,27 @@ PAGINAS.alocacao = function () {
     var ad = 100 - R.realocar[i];
     return '<div class="barra-linha clic' + (i === pi ? ' sel' : ' fraco') + '" data-perfil="' + i + '" data-tip="' + esc(p.nome + ': aderência ' + fmtP(ad, 1) + ' · realocar ' + fmtRS(R.realocar[i] / 100 * R.total)) + '"><span class="barra-rot">' + esc(p.nome) + (i === R.maisProximo ? '<span class="chip sel">mais próximo</span>' : '') + '</span><div class="trilho"><div class="fill' + (i === R.maisProximo ? '' : ' cinza') + '" style="width:' + Math.max(ad, 0).toFixed(1) + '%"></div></div><span class="barra-val"><b>' + fmtP(ad, 1) + '</b><small>realocar ' + fmtP(R.realocar[i], 1) + '</small></span></div>';
   }).join('');
-  var maxP = Math.max.apply(null, R.linhas.map(function (l) { return Math.max(l.atual, l.alvo[pi] || 0); }).concat([1]));
-  var cmp = R.linhas.map(function (l) {
+  R.linhas.forEach(function (l) { l.foraNC = ncEstaFora('classes', l.chave || '', l.nome || ''); });
+  var linhasNC = R.linhas.filter(function (l) { return !l.foraNC; });
+  var nForaClasses = R.linhas.length - linhasNC.length;
+  var totalClassesNC = soma(linhasNC, function (l) { return l.valor; });
+  var atualNC = function (l) { return totalClassesNC > 0 ? l.valor / totalClassesNC * 100 : 0; };
+  var maxP = Math.max.apply(null, linhasNC.map(function (l) { return Math.max(atualNC(l), l.alvo[pi] || 0); }).concat([1]));
+  var cmp = linhasNC.map(function (l) {
     var alvo = l.alvo[pi] || 0;
-    return '<div class="cmp"><div class="cmp-rot">' + esc(l.nome) + '</div><div class="cmp-b"><div class="trilho"><div class="fill" style="width:' + (l.atual / maxP * 100).toFixed(1) + '%"></div></div><span>' + fmtP(l.atual, 1) + ' atual</span></div><div class="cmp-b"><div class="trilho"><div class="fill cinza" style="width:' + (alvo / maxP * 100).toFixed(1) + '%"></div></div><span>' + fmtP(alvo, 1) + ' alvo</span></div></div>';
+    return '<div class="cmp"><div class="cmp-rot">' + esc(l.nome) + '</div><div class="cmp-b"><div class="trilho"><div class="fill" style="width:' + (atualNC(l) / maxP * 100).toFixed(1) + '%"></div></div><span>' + fmtP(atualNC(l), 1) + ' atual</span></div><div class="cmp-b"><div class="trilho"><div class="fill cinza" style="width:' + (alvo / maxP * 100).toFixed(1) + '%"></div></div><span>' + fmtP(alvo, 1) + ' alvo</span></div></div>';
   }).join('');
   var np = MATRIZ_PADRAO.perfis.length, ehCustom = pi >= np, editado = pi < np && !!PERFIL_CLI.editados[pi];
   var fmtIn = function (v) { return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-  var somaAlvo = soma(R.linhas, function (l) { return l.alvo[pi] || 0; });
-  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Classe</th><th>Atual (%)</th><th>Atual (R$)</th><th>' + esc(perfis[pi].nome) + ' (%)</th><th>Diferença (p.p.)</th><th>Ajuste (R$)</th></tr></thead><tbody>';
+  var somaAlvo = soma(linhasNC, function (l) { return l.alvo[pi] || 0; });
+  var t = (nForaClasses ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;">' + ncBotaoMostrar('classes', nForaClasses) + '</div>' : '') + '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Classe</th><th>Atual (%)</th><th>Atual (R$)</th><th>' + esc(perfis[pi].nome) + ' (%)</th><th>Diferença (p.p.)</th><th>Ajuste (R$)</th>' + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>';
   var ausentes = [];
   R.linhas.forEach(function (l, i) {
-    var alvo = l.alvo[pi] || 0, dif = l.atual - alvo, aj = -dif / 100 * R.total;
-    if (l.atual < 0.005 && alvo > 0) ausentes.push({ nome: l.nome, alvo: alvo });
-    t += '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e">' + esc(l.nome) + '</td><td>' + fmtP(l.atual) + '</td><td>' + fmtBRL(l.valor) + '</td><td><input type="text" class="in-crit" style="max-width:84px;text-align:right;" data-alvo="' + esc(l.chave) + '" value="' + fmtIn(alvo) + '" title="Percentual-alvo do perfil (editável)"></td><td class="' + (Math.abs(dif) < 0.005 ? '' : (dif > 0 ? 'neg' : 'pos')) + '">' + (dif > 0 ? '+' : '') + fmtP(dif) + '</td><td class="' + (aj > 0 ? 'pos' : (aj < 0 ? 'neg' : '')) + '">' + (aj > 0 ? '+' : '') + fmtBRL(aj) + '</td></tr>';
+    var alvo = l.alvo[pi] || 0, atual = l.foraNC ? l.atual : atualNC(l), dif = atual - alvo, aj = -dif / 100 * totalClassesNC;
+    if (!l.foraNC && atual < 0.005 && alvo > 0) ausentes.push({ nome: l.nome, alvo: alvo });
+    t += '<tr class="' + (i % 2 ? 'zebra' : '') + (l.foraNC ? ' cr-nc-fora' : '') + '"><td class="e">' + esc(l.nome) + ncSelo(l.foraNC) + '</td><td>' + fmtP(atual) + '</td><td>' + fmtBRL(l.valor) + '</td><td><input type="text" class="in-crit" style="max-width:84px;text-align:right;" data-alvo="' + esc(l.chave) + '" value="' + fmtIn(alvo) + '" title="Percentual-alvo do perfil (editável)"></td><td class="' + (Math.abs(dif) < 0.005 ? '' : (dif > 0 ? 'neg' : 'pos')) + '">' + (dif > 0 ? '+' : '') + fmtP(dif) + '</td><td class="' + (aj > 0 ? 'pos' : (aj < 0 ? 'neg' : '')) + '">' + (aj > 0 ? '+' : '') + fmtBRL(aj) + '</td>' + ncInterruptor('classes', l.chave || '', l.nome || '', l.foraNC) + '</tr>';
   });
-  t += '<tr><td class="e"><b>Total</b></td><td><b>' + fmtP(soma(R.linhas, function (l) { return l.atual; })) + '</b></td><td><b>' + fmtBRL(soma(R.linhas, function (l) { return l.valor; })) + '</b></td><td class="' + (Math.abs(somaAlvo - 100) < 0.01 ? '' : 'neg') + '"><b>' + fmtP(somaAlvo) + '</b></td><td></td><td></td></tr>';
+  t += '<tr><td class="e"><b>Total no cálculo</b></td><td><b>' + fmtP(soma(linhasNC, function (l) { return atualNC(l); })) + '</b></td><td><b>' + fmtBRL(totalClassesNC) + '</b></td><td class="' + (Math.abs(somaAlvo - 100) < 0.01 ? '' : 'neg') + '"><b>' + fmtP(somaAlvo) + '</b></td><td></td><td></td><td class="cr-nc-col"></td></tr>';
   t += '</tbody></table></div>';
   var avisoSoma = Math.abs(somaAlvo - 100) >= 0.01 ? '<p class="nota" style="color:var(--red);">A soma dos percentuais-alvo é ' + fmtP(somaAlvo) + '; o ideal é 100,00%. Os ajustes em R$ são calculados sobre os percentuais informados.</p>' : '';
   var barra = '<div class="barra-sl" style="margin-bottom:10px;gap:8px;">' +
@@ -7049,6 +7088,7 @@ document.addEventListener('click', function (ev) {
   if (!t || !t.closest || !ncPodeEditar()) return;
   var mostrar = t.closest('[data-cr-nc-mostrar]');
   if (mostrar) {
+    ev.stopImmediatePropagation();
     ncMostrarTodos(mostrar.getAttribute('data-cr-nc-mostrar') || '');
     render();
     if (CLI.id) agendarGravacao();
@@ -7056,6 +7096,7 @@ document.addEventListener('click', function (ev) {
   }
   var b = t.closest('[data-cr-nc-toggle]');
   if (!b) return;
+  ev.stopImmediatePropagation();
   ncAlternar(b.getAttribute('data-cr-nc-tabela') || '', b.getAttribute('data-cr-nc-id') || '', b.getAttribute('data-cr-nc-nome') || '');
   render();
   if (CLI.id) agendarGravacao();
@@ -7091,22 +7132,25 @@ document.addEventListener('click', function (ev) {
 PAGINAS.rf = function () {
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
-  var tot = soma(F, function (p) { return p.saldo; });
-  var prox = F.filter(function (p) { return p.meses !== null && p.meses >= 0 && p.meses <= 12; });
+  F.forEach(function (p) { p.foraNC = ncForaPos(p); });
+  var noCalculoRF = F.filter(function (p) { return !p.foraNC; });
+  var nForaRF = F.length - noCalculoRF.length;
+  var tot = soma(noCalculoRF, function (p) { return p.saldo; });
+  var prox = noCalculoRF.filter(function (p) { return p.meses !== null && p.meses >= 0 && p.meses <= 12; });
   var vProx = soma(prox, function (p) { return p.saldo; });
-  var k = '<div class="kpis">' + kpi('Renda fixa direta', fmtBRL(tot), F.length + ' título(s) · ' + fmtP(R.total > 0 ? tot / R.total * 100 : 0, 1) + ' do patrimônio') +
+  var k = '<div class="kpis">' + kpi('Renda fixa direta', fmtBRL(tot), noCalculoRF.length + ' título(s)' + (nForaRF ? ' · ' + nForaRF + ' fora do cálculo' : '') + ' · ' + fmtP(R.total > 0 ? tot / R.total * 100 : 0, 1) + ' do patrimônio') +
     kpi('Vencem em 12 meses', fmtRS(vProx), fmtP(tot > 0 ? vProx / tot * 100 : 0, 1) + ' da renda fixa · a reinvestir') +
-    kpi('Rentabilidade no ano', fmtP(mediaPond(F, 'ano')), 'Média ponderada · ' + fmtP(mediaPond(F, 'acdi'), 0) + ' do CDI') + '</div>';
+    kpi('Rentabilidade no ano', fmtP(mediaPond(noCalculoRF, 'ano')), 'Média ponderada · ' + fmtP(mediaPond(noCalculoRF, 'acdi'), 0) + ' do CDI') + '</div>';
   var emiF = {};
-  F.forEach(function (p) { var k2 = p.emissor || p.nome; var e = emiF[k2] || (emiF[k2] = { fgc: 0, sem: 0 }); if (/^(LCA|LCI|LCD|CDB|LC|LF|RDB|LIG)$/.test(p.papel || '')) e.fgc += p.saldo; else e.sem += p.saldo; });
+  noCalculoRF.forEach(function (p) { var k2 = p.emissor || p.nome; var e = emiF[k2] || (emiF[k2] = { fgc: 0, sem: 0 }); if (/^(LCA|LCI|LCD|CDB|LC|LF|RDB|LIG)$/.test(p.papel || '')) e.fgc += p.saldo; else e.sem += p.saldo; });
   var fgcNota = Object.keys(emiF).map(function (k2) { var e = emiF[k2]; return '<span class="chip' + (e.fgc > 250000 ? ' sel' : '') + '">' + esc(k2) + ': ' + (e.fgc > 0 ? (e.fgc > 250000 ? 'acima do teto do FGC' : 'dentro do teto do FGC') : '') + (e.sem > 0 ? (e.fgc > 0 ? ' · ' : '') + 'sem garantia do FGC' : '') + '</span>'; }).join(' ');
-  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Título</th><th class="e">Emissor</th><th class="e">Taxa</th><th class="e">Vencimento</th><th>Prazo</th><th>Saldo bruto</th><th>% carteira</th><th>Rent. ano</th><th>% CDI (ano)</th><th>Cupons</th><th></th></tr></thead><tbody>';
+  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Título</th><th class="e">Emissor</th><th class="e">Taxa</th><th class="e">Vencimento</th><th>Prazo</th><th>Saldo bruto</th><th>% carteira</th><th>Rent. ano</th><th>% CDI (ano)</th><th>Cupons</th><th></th>' + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>';
   F.forEach(function (p, i) {
     var prazo = p.meses === null ? '' : (p.meses < 0 ? 'vencido' : (p.meses === 0 ? 'este mês' : p.meses + ' m'));
-    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.papel || '') + '</td><td class="e">' + esc(p.emissor || p.nome) + '</td><td class="e">' + esc(p.taxa || '') + '</td><td class="e">' + fmtVenc(p) + '</td><td>' + prazo + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td><td class="' + clsv(p.ano) + '">' + fmtP(p.ano) + '</td><td>' + fmtP(p.acdi) + '</td>' + celCupom(p) + celAcoesPos(p) + '</tr>';
+    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + (p.foraNC ? ' cr-nc-fora' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.papel || '') + ncSelo(p.foraNC) + '</td><td class="e">' + esc(p.emissor || p.nome) + '</td><td class="e">' + esc(p.taxa || '') + '</td><td class="e">' + fmtVenc(p) + '</td><td>' + prazo + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td><td class="' + clsv(p.ano) + '">' + fmtP(p.ano) + '</td><td>' + fmtP(p.acdi) + '</td>' + celCupom(p) + celAcoesPos(p) + ncInterruptor('renda-fixa', p.ticker || '', ncNomePos(p), p.foraNC) + '</tr>';
   });
   t += '</tbody></table></div>';
-  var h = k + '<div class="barra-sl" style="margin-top:12px;"><button type="button" class="btn btn-peq" data-pos-novo="rf">+ Adicionar título</button></div><div class="tiles">';
+  var h = k + '<div class="barra-sl" style="margin-top:12px;"><button type="button" class="btn btn-peq" data-pos-novo="rf">+ Adicionar título</button>' + ncBotaoMostrar('renda-fixa', nForaRF) + '</div><div class="tiles">';
   h += tile('t6', 'Vencimentos por ano', barrasDim('ano'), 'clique para filtrar');
   h += tile('t6', 'Emissores', barrasDim('emi') + '<div style="margin-top:10px;">' + fgcNota + '</div><p class="nota">Teto do FGC: R$ 250.000 por CPF e por conglomerado financeiro, limitado a R$ 1 milhão a cada quatro anos. CRA, CRI e debêntures não contam com a garantia do FGC.</p>', 'clique para filtrar');
   h += tile('t12', 'Títulos', F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>');
@@ -7151,18 +7195,20 @@ PAGINAS.inst = function () {
   var insts = agrupar('inst'), tot = soma(insts, function (x) { return x.v; });
   var totalGeral = R.total;
   var maior = insts.slice().sort(function (a, b) { return b.v - a.v; })[0];
-  var outrasV = soma(R.itens.filter(function (p) { return p.outra; }), function (p) { return p.saldo; });
+  var outrasV = soma(R.itens.filter(function (p) { return p.outra && !ncForaPos(p); }), function (p) { return p.saldo; });
+  var nForaOutras = R.itens.filter(function (p) { return p.outra && ncForaPos(p); }).length;
   var k = '<div class="kpis">' +
     kpi('Patrimônio consolidado', fmtBRL(totalGeral), 'Todas as instituições carregadas') +
     kpi('Instituições', String(Object.keys(R.porInst).length), OUTRAS.length ? (D.vazia ? OUTRAS.length + ' arquivo(s) carregado(s)' : 'Arquivo-base e ' + OUTRAS.length + ' outro(s) arquivo(s)') : 'Somente o arquivo-base') +
     kpi('Maior instituição', maior ? fmtP(totalGeral > 0 ? R.porInst[maior.r] / totalGeral * 100 : 0, 1) : '—', maior ? esc(maior.r) : '') +
-    kpi('Fora do arquivo-base', fmtRS(outrasV), fmtP(totalGeral > 0 ? outrasV / totalGeral * 100 : 0, 1) + ' do patrimônio consolidado') + '</div>';
+    kpi('Fora do arquivo-base', fmtRS(outrasV), fmtP(totalGeral > 0 ? outrasV / totalGeral * 100 : 0, 1) + ' do patrimônio consolidado' + (nForaOutras ? ' · ' + nForaOutras + ' fora do cálculo' : '')) + '</div>';
   // composição por classe dentro de cada instituição
   var comp = '';
   insts.sort(function (a, b) { return b.v - a.v; }).forEach(function (g) {
-    var itens = filtrados('inst').filter(function (p) { return p.inst === g.r; });
+    var itens = filtrados('inst').filter(function (p) { return p.inst === g.r && !ncForaPos(p); });
     var porClasse = {};
     itens.forEach(function (p) { porClasse[p.estrategia] = (porClasse[p.estrategia] || 0) + p.saldo; });
+    g = { r: g.r, v: soma(itens, function (p) { return p.saldo; }) };
     var cl = Object.keys(porClasse).sort(function (a, b) { return porClasse[b] - porClasse[a]; });
     var seg = cl.map(function (c) {
       var pc = g.v > 0 ? porClasse[c] / g.v * 100 : 0;
@@ -7186,7 +7232,7 @@ PAGINAS.inst = function () {
     linhasArq += '<tr class="' + (zi++ % 2 ? 'zebra' : '') + '"><td class="e">' + esc(D.arquivo || 'Relatório-base') + '<br><small>Arquivo-base' + (D.semRent ? '' : ' (rentabilidade e movimentações)') + '</small>' + celulaArquivo(D.arquivo) + '</td><td class="e">' + esc(D.rotulo || D.origem || 'Relatório XPerformance') + '</td><td class="e"><input type="text" id="in-inst-xp" list="lista-inst" class="in-crit" value="' + esc(D.inst || INST_PADRAO) + '">' + (D.instAuto === false ? avisoNome : '') + '</td><td>' + itensBase.filter(function (p) { return p.tipo !== 'caixa'; }).length + '</td><td>' + fmtBRL(soma(itensBase, function (p) { return p.saldo; })) + '</td><td><button type="button" class="rm" data-rmbase="1" title="Remover o arquivo-base">×</button></td></tr>';
   }
   OUTRAS.forEach(function (o, i) {
-    var totO = soma(o.itens, function (it) { return Number(it.valor) || 0; });
+    var totO = soma(o.itens.filter(function (it) { return !ncEstaFora('outras', '', o.inst + ' ' + it.nome); }), function (it) { return Number(it.valor) || 0; });
     linhasArq += '<tr class="' + (zi++ % 2 ? 'zebra' : '') + '"><td class="e">' + ((o.arquivos && o.arquivos.length) ? o.arquivos.map(function (n) { return esc(n) + celulaArquivo(n); }).join('<br>') : 'Lançamento manual') + '</td><td class="e">' + esc(o.rotulo || 'Extrato') + '</td><td class="e"><input type="text" class="in-crit" list="lista-inst" data-oxinst="' + i + '" value="' + esc(o.inst) + '">' + (o.auto === false ? avisoNome : '') + '</td><td>' + o.itens.filter(function (it) { return Number(it.valor) > 0; }).length + '</td><td>' + fmtBRL(totO) + '</td><td><button type="button" class="rm" data-oxrm="' + i + '" title="Remover">×</button></td></tr>';
   });
   var tabArq = linhasArq ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Arquivo</th><th class="e">Tipo identificado</th><th class="e">Instituição (editável)</th><th>Ativos</th><th>Valor (R$)</th><th></th></tr></thead><tbody>' + linhasArq + '</tbody></table></div>' : '<p class="vazio">Nenhum arquivo carregado.</p>';
@@ -7201,16 +7247,17 @@ PAGINAS.inst = function () {
   var opCls = function (v) { return CLASSES_OUTRAS.map(function (x) { return '<option value="' + esc(x) + '"' + (v === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
   var ed = '';
   OUTRAS.forEach(function (o, i) {
-    var totO = soma(o.itens, function (it) { return Number(it.valor) || 0; });
+    var totO = soma(o.itens.filter(function (it) { return !ncEstaFora('outras', '', o.inst + ' ' + it.nome); }), function (it) { return Number(it.valor) || 0; });
     ed += '<div class="tit-sec" style="margin-top:' + (i ? 18 : 0) + 'px;"><b>' + esc(o.inst) + '</b> <span style="font-weight:500;text-transform:none;letter-spacing:0;">· ' + esc((o.arquivos && o.arquivos.length) ? o.arquivos.join(', ') : 'lançamento manual') + ' · ' + fmtBRL(totO) + '</span></div>';
-    ed += '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Ativo</th><th class="e">Classe</th><th class="e">Instrumento</th><th>Valor (R$)</th><th></th></tr></thead><tbody>';
+    ed += '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Ativo</th><th class="e">Classe</th><th class="e">Instrumento</th><th>Valor (R$)</th><th></th>' + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>';
     o.itens.forEach(function (it, j) {
       var instr0 = INSTR_OUTRAS.some(function (x) { return x[0] === it.instr; }) ? it.instr : 'Outros';
-      ed += '<tr class="' + (j % 2 ? 'zebra' : '') + '"><td class="e"><input type="text" class="in-crit" data-ox="' + i + '|' + j + '|nome" value="' + esc(it.nome) + '"></td><td class="e"><select data-ox="' + i + '|' + j + '|estrategia">' + opCls(it.estrategia) + '</select></td><td class="e"><select data-ox="' + i + '|' + j + '|instr">' + opInstr(instr0) + '</select></td><td><input type="text" class="in-crit" style="max-width:130px;text-align:right;" data-ox="' + i + '|' + j + '|valor" value="' + (Number(it.valor) ? Number(it.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '') + '"></td><td><button type="button" class="rm" data-oxdel="' + i + '|' + j + '" title="Remover">×</button></td></tr>';
+      var foraIt = ncEstaFora('outras', '', o.inst + ' ' + it.nome);
+      ed += '<tr class="' + (j % 2 ? 'zebra' : '') + (foraIt ? ' cr-nc-fora' : '') + '"><td class="e"><input type="text" class="in-crit" data-ox="' + i + '|' + j + '|nome" value="' + esc(it.nome) + '">' + ncSelo(foraIt) + '</td><td class="e"><select data-ox="' + i + '|' + j + '|estrategia">' + opCls(it.estrategia) + '</select></td><td class="e"><select data-ox="' + i + '|' + j + '|instr">' + opInstr(instr0) + '</select></td><td><input type="text" class="in-crit" style="max-width:130px;text-align:right;" data-ox="' + i + '|' + j + '|valor" value="' + (Number(it.valor) ? Number(it.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '') + '"></td><td><button type="button" class="rm" data-oxdel="' + i + '|' + j + '" title="Remover">×</button></td>' + ncInterruptor('outras', '', o.inst + ' ' + it.nome, foraIt) + '</tr>';
     });
     ed += '</tbody></table></div><div style="margin-top:8px;"><button type="button" class="btn btn-peq" data-oxadd="' + i + '">+ Adicionar linha</button></div>';
   });
-  if (OUTRAS.length) h += tile('t12', 'Ativos dos arquivos de outras instituições', ed, 'edite o nome, a classe, o instrumento e o valor');
+  if (OUTRAS.length) h += tile('t12', 'Ativos dos arquivos de outras instituições', (nForaOutras ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;">' + ncBotaoMostrar('outras', nForaOutras) + '</div>' : '') + ed, 'edite o nome, a classe, o instrumento e o valor');
   return h + '</div>';
 };
 // ── Backtest: carteira atual (pesos atuais) x mesma alocação com ETFs ──
