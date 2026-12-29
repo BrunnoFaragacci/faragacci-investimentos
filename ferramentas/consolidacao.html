@@ -1376,7 +1376,7 @@ function renderSelCliente() {
 }
 function carregarClientes() {
   if (!sb || !logado) return Promise.resolve();
-  return sb.from('clientes').select('id,nome').is('excluido_em', null).order('nome', { ascending: true }).then(function (r) { CLIENTES = r.error ? [] : (r.data || []); renderSelCliente(); retomarUltimoCliente(); });
+  return sb.from('clientes').select('id,nome,apelido').is('excluido_em', null).order('nome', { ascending: true }).then(function (r) { CLIENTES = r.error ? [] : (r.data || []); renderSelCliente(); retomarUltimoCliente(); });
 }
 function carregarSalvas() {
   if (!sb || !logado) return Promise.resolve();
@@ -5372,7 +5372,7 @@ document.addEventListener('click', function (ev) {
 });
 PAGINAS.analise = function () {
   var ativos = ativosAnalise();
-  if (!ativos.length) return '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
+  if (!ativos.length) return (!fiis && VENDA.aberta && vendaPodeEditar() ? htmlVendaAcoes() : '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>');
   if (!ST.imprimir && !AN.carregando && ativos.some(function (a) { return !AN.tentados[a.ticker]; })) setTimeout(carregarAnaliseAtivos, 0);
   var q = compacto(ST.busca), todas = linhasAnalise(), ls = todas;
   if (q) ls = ls.filter(function (l) { return compacto(l.a.ticker).indexOf(q) !== -1 || compacto(l.d.segmento || '').indexOf(q) !== -1; });
@@ -5871,7 +5871,7 @@ function rvTela(fiis) {
   if (!ativos.length) return '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
   if (!ST.imprimir && !AN.carregando && ativos.some(function (a) { return !AN.tentados[a.ticker]; })) setTimeout(carregarAnaliseAtivos, 0);
   var q = compacto(ST.busca), todas = rvLinhas().filter(function (l) { return !!l.fii === fiis; }), ls = todas;
-  if (!todas.length) return '<p class="vazio">' + (fiis ? 'Nenhum fundo imobiliário na carteira.' : 'Nenhuma ação, ETF ou BDR na carteira.') + '</p>';
+  if (!todas.length) return (!fiis && VENDA.aberta && vendaPodeEditar() ? htmlVendaAcoes() : '<p class="vazio">' + (fiis ? 'Nenhum fundo imobiliário na carteira.' : 'Nenhuma ação, ETF ou BDR na carteira.') + '</p>');
   if (q) ls = ls.filter(function (l) { return compacto(l.a.ticker).indexOf(q) !== -1 || compacto(l.d.segmento || '').indexOf(q) !== -1 || compacto(l.d.tipoFundo || '').indexOf(q) !== -1; });
   var tot = soma(todas, function (l) { return l.a.saldo; }), prov = soma(todas, function (l) { return l.prov || 0; });
   var comPM = todas.filter(function (l) { return l.ganho !== null; }), ganho = soma(comPM, function (l) { return l.ganho; }), custo = soma(comPM, function (l) { return l.custo; }), provPM = soma(comPM, function (l) { return l.prov || 0; });
@@ -5897,9 +5897,9 @@ function rvTela(fiis) {
       (fiis ? '' : '<td>' + celNum(d.pl, 2) + '</td>') + '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + (l.anual ? '<span style="display:block;font-size:11.5px">' + fmtBRL(l.anual) + '</span>' : '') + '</td>' + (fiis ? '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td>' : '<td>' + celNum(d.roe, 2, '%') + '</td>') + (fiis ? '' : '<td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2) +
       (fiis ? '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td><td>' + esc(d.vacancia || '—') + '</td>' : '') + '</tr>';
   }).join('');
-  var topo = '<div class="barra-sl"><button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
+  var topo = '<div class="barra-sl">' + (!fiis && vendaPodeEditar() ? '<button type="button" class="btn btn-peq btn-primary" data-venda-abrir="1">' + (VENDA.aberta ? 'Fechar venda de ações' : 'Vender ações') + '</button>' : '') + '<button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
   var colar = MODO_CLIENTE ? '' : '<div class="ff-colar"><div class="ff-rot" style="margin-bottom:8px;">Preços médios por texto</div><textarea id="pm-texto" class="in-crit" rows="4" placeholder="Cole aqui as linhas da posição por ativo (código, quantidades, preço médio, rentabilidade, última cotação e posição)" style="width:100%;min-width:0;font-family:inherit;"></textarea><div class="barra-sl" style="margin:8px 0 0;"><button type="button" class="btn btn-peq" data-pm-colar="1">Importar preços médios</button><span id="pm-msg" class="resumo' + (PM_MSG && PM_MSG.erro ? ' neg' : '') + '" style="margin:0;">' + (PM_MSG ? esc(PM_MSG.t) : '') + '</span></div></div>';
-  return topo + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
+  return topo + (!fiis ? htmlVendaAcoes() : '') + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. ' + (fiis ? '† Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. ' : 'O valor em reais do dividend yield é uma estimativa sobre a posição atual. ') + 'd Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
 };
@@ -7494,11 +7494,205 @@ function htmlFiltros() {
   var n = filtrados(null).length;
   return '<div class="filtros"><b>Filtros ativos</b>' + chips + '<span class="filtros-n">' + n + ' de ' + R.itens.length + ' posições</span><button type="button" class="btn btn-peq" data-limpar="1">Limpar filtros</button></div>';
 }
+// ── Vender ações: seleção e corpo do e-mail copiado (só o corpo, sem assunto) ──
+var VENDA = { aberta: false, chave: '', linhas: null, codigoManual: '', erro: '', status: '', statusTipo: '', copiado: false, fallback: '' };
+function vendaPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
+function vendaCliente() {
+  var c = CLIENTES.filter(function (x) { return CLI && x.id === CLI.id; })[0] || {};
+  var apelido = String(c.apelido || (CLI && CLI.apelido) || '').trim();
+  var nome = nomeSemConta((CLI && CLI.nome) || nomeClienteAtual() || '');
+  var saudacao = apelido || nome.split(/\s+/).filter(Boolean)[0] || '';
+  if (saudacao) saudacao = saudacao.charAt(0).toUpperCase() + saudacao.slice(1);
+  return { saudacao: saudacao, codigo: contaSalvaCliente() || VENDA.codigoManual || '', temCodigoCadastro: !!contaSalvaCliente() };
+}
+function vendaLinhasBase() {
+  return ativosAnalise().filter(function (a) { return a.tipo === 'acao' && a.qtd > 0 && !a.semQtd; }).map(function (a) {
+    var d = AN.dados[a.ticker] || {};
+    return { ticker: a.ticker, nome: d.nome || '', posicao: a.qtd, preco: d.preco > 0 ? d.preco : (a.qtd > 0 ? a.saldo / a.qtd : 0), saldo: a.saldo, sel: false, qtd: a.qtd, fora: false };
+  });
+}
+function vendaIniciar() {
+  var chave = (CLI && CLI.id ? CLI.id : '') + '|' + vendaLinhasBase().map(function (l) { return l.ticker; }).join(',');
+  if (VENDA.linhas && VENDA.chave === chave) return;
+  VENDA.chave = chave; VENDA.linhas = vendaLinhasBase(); VENDA.codigoManual = ''; VENDA.erro = ''; VENDA.status = ''; VENDA.copiado = false; VENDA.fallback = '';
+}
+function vendaLinhaValida(l) {
+  return !l.sel || (Number.isInteger(l.qtd) && l.qtd >= 1 && (l.fora || l.posicao === null || l.qtd <= l.posicao));
+}
+function vendaSelecionadas() { return (VENDA.linhas || []).filter(function (l) { return l.sel; }); }
+function vendaPodeCopiar() {
+  var c = vendaCliente();
+  return vendaPodeEditar() && vendaSelecionadas().length > 0 && VENDA.linhas.every(vendaLinhaValida) && !!c.codigo && !!c.saudacao;
+}
+function vendaCorpoTexto(linhas, saudacao, codigo) {
+  var out = ['Olá, ' + saudacao + '.', 'Tudo bem?', '',
+    'Solicito seu “de acordo” para a movimentação, a preço de mercado, dos ativos abaixo, em sua conta código:', '',
+    ['Ativo', 'Ordem', 'Quantidade', 'Cliente'].join('\t')];
+  linhas.forEach(function (l) { out.push([l.ticker, 'VENDA', String(l.qtd), codigo].join('\t')); });
+  return out.join('\n');
+}
+function vendaCorpoHtml(linhas, saudacao, codigo) {
+  var cel = 'style="border:1px solid #000;padding:4px 10px;font-family:Calibri,Arial,sans-serif;font-size:11pt;"';
+  var rows = linhas.map(function (l) {
+    return '<tr><td ' + cel + '>' + esc(l.ticker) + '</td><td ' + cel + '>VENDA</td><td ' + cel + '>' + l.qtd + '</td><td ' + cel + '>' + esc(codigo) + '</td></tr>';
+  }).join('');
+  return '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000;">' +
+    '<p style="margin:0 0 12pt;">Olá, ' + esc(saudacao) + '.<br>Tudo bem?</p>' +
+    '<p style="margin:0 0 12pt;">Solicito seu “de acordo” para a movimentação, a preço de mercado, dos ativos abaixo, em sua conta código:</p>' +
+    '<table style="border-collapse:collapse;" cellpadding="0" cellspacing="0"><tr><td ' + cel + '>Ativo</td><td ' + cel + '>Ordem</td><td ' + cel + '>Quantidade</td><td ' + cel + '>Cliente</td></tr>' +
+    rows + '</table></div>';
+}
+function htmlVendaAcoes() {
+  if (!VENDA.aberta || !vendaPodeEditar()) return '';
+  vendaIniciar();
+  var c = vendaCliente(), sel = vendaSelecionadas(), validas = VENDA.linhas.every(vendaLinhaValida);
+  var linhas = VENDA.linhas.map(function (l, i) {
+    var invalida = l.sel && !vendaLinhaValida(l);
+    var erro = invalida ? (!Number.isInteger(l.qtd) || l.qtd < 1 ? 'Informe uma quantidade de pelo menos 1.' : 'Quantidade maior que a posição de ' + fmtQtd(l.posicao) + '. Reduza para copiar.') : '';
+    return '<tr' + (l.sel ? ' style="background:#f4fbf6;"' : '') + (invalida ? ' style="background:#fdf3f3;"' : '') + '>' +
+      '<td class="e"><input type="checkbox" data-venda-check="' + i + '"' + (l.sel ? ' checked' : '') + ' aria-label="Vender ' + esc(l.ticker) + '" style="width:20px;height:20px;accent-color:#111;"></td>' +
+      '<td class="e"><b>' + esc(l.ticker) + '</b>' + (l.fora ? ' <span style="background:#fff4d6;color:#7a5b00;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;">Fora da carteira</span>' : '') +
+      (l.nome ? '<div style="font-size:11.5px;color:#888;">' + esc(l.nome) + '</div>' : '') +
+      (erro ? '<div style="font-size:12px;color:#b3261e;font-weight:700;">' + esc(erro) + '</div>' : '') + '</td>' +
+      '<td>' + (l.fora ? 'sem posição' : fmtQtd(l.posicao)) + '</td>' +
+      '<td>' + (l.fora ? 'conferir' : fmtBRL(l.saldo)) + '</td>' +
+      '<td><input type="number" min="1" step="1" data-venda-qtd="' + i + '" value="' + (Number.isInteger(l.qtd) ? l.qtd : '') + '"' + (l.sel ? '' : ' disabled') + ' aria-label="Quantidade a vender de ' + esc(l.ticker) + '" style="width:96px;padding:8px 10px;border:1.5px solid ' + (invalida ? '#c0392b' : '#d9d9d4') + ';border-radius:10px;text-align:right;font-family:inherit;"></td>' +
+      '<td>' + (l.fora ? '<button type="button" class="btn btn-peq" data-venda-remover="' + i + '">Remover</button>' : '<button type="button" class="btn btn-peq" data-venda-tudo="' + i + '">Tudo</button>') + '</td></tr>';
+  }).join('');
+  var total = soma(sel, function (l) { return l.fora || !Number.isInteger(l.qtd) ? 0 : l.qtd * l.preco; });
+  var temFora = sel.some(function (l) { return l.fora; });
+  var esquerda = '<p class="nota" style="margin:0 0 12px;">Marque o que vai vender. A quantidade começa na posição inteira e pode ser reduzida. O botão <b>Tudo</b> de cada linha marca e volta para a posição completa com um clique.</p>' +
+    '<div class="barra-sl" style="margin:0 0 12px;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-peq" data-venda-todas="1">Selecionar tudo</button><button type="button" class="btn btn-peq" data-venda-limpar="1">Limpar seleção</button></div>' +
+    (VENDA.linhas.length ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e"></th><th class="e">Ativo</th><th>Posição</th><th>Valor</th><th>Qtd. a vender</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="vazio">Nenhuma ação com quantidade na carteira. Adicione um ativo manualmente abaixo.</p>') +
+    '<div style="margin-top:14px;border:1.5px dashed #d5d5cf;border-radius:14px;padding:14px;background:#fbfbfa;"><b style="font-size:14.5px;">Adicionar ativo fora da carteira</b>' +
+    '<p class="nota" style="margin:4px 0 12px;">Para vender algo que não está na posição importada, por exemplo após uma transferência. Entra na tabela do e-mail com o selo de conferência.</p>' +
+    '<div class="controles"><div class="campo"><label for="venda-ativo">Ativo</label><input type="text" id="venda-ativo" placeholder="Ex.: ABCD3" maxlength="8" autocomplete="off" style="text-transform:uppercase;"></div>' +
+    '<div class="campo"><label for="venda-qtd-fora">Quantidade</label><input type="number" id="venda-qtd-fora" min="1" step="1" placeholder="100"></div>' +
+    '<div class="campo" style="align-self:flex-end;"><button type="button" class="btn" data-venda-adicionar="1">Adicionar</button></div></div>' +
+    (VENDA.erro ? '<p class="resumo neg" style="margin:10px 0 0;">' + esc(VENDA.erro) + '</p>' : '') + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px;background:#f4f4f1;border-radius:12px;padding:13px 16px;font-size:14px;"><span><b>' + sel.length + '</b> ' + (sel.length === 1 ? 'ativo selecionado' : 'ativos selecionados') + '</span>' +
+    '<span>Valor estimado da venda: <b>' + fmtBRL(total) + '</b>' + (temFora ? ' (sem o ativo fora da carteira)' : '') + '</span><span style="color:#777;">O valor não entra no e-mail, é só conferência sua.</span></div>';
+  var corpoLinhas = sel.length ? sel.map(function (l) {
+    return '<tr><td style="border:1px solid #000;padding:6px 10px;">' + esc(l.ticker) + '</td><td style="border:1px solid #000;padding:6px 10px;">VENDA</td><td style="border:1px solid #000;padding:6px 10px;">' + (Number.isInteger(l.qtd) ? l.qtd : '') + '</td><td style="border:1px solid #000;padding:6px 10px;' + (c.codigo ? '' : 'color:#b3261e;font-weight:700;') + '">' + esc(c.codigo || 'sem código') + '</td></tr>';
+  }).join('') : '<tr><td colspan="4" style="border:1px solid #000;padding:14px 10px;text-align:center;color:#999;">Selecione ao menos um ativo para montar a tabela.</td></tr>';
+  var rotuloBotao = VENDA.copiado ? 'Copiado. Cole com Ctrl+V no Outlook' : !sel.length ? 'Selecione um ativo para copiar' : !validas ? 'Corrija a quantidade para copiar' : !c.saudacao ? 'Selecione o cliente para copiar' : !c.codigo ? 'Informe o código da conta para copiar' : 'Copiar corpo do e-mail';
+  var direita = '<p class="nota" style="margin:0 0 12px;">Exatamente o seu modelo. Sem assunto, sem abrir o Outlook: só o corpo, pronto para o Ctrl+V.</p>' +
+    '<div style="border:1px solid #e2e2de;border-radius:12px;padding:22px 20px;background:#fff;font-family:Calibri,Arial,sans-serif;font-size:15.5px;line-height:1.45;color:#000;">' +
+    '<p style="margin:0 0 14px;">Olá, ' + esc(c.saudacao || 'cliente') + '.<br>Tudo bem?</p>' +
+    '<p style="margin:0 0 14px;">Solicito seu “de acordo” para a movimentação, a preço de mercado, dos ativos abaixo, em sua conta código:</p>' +
+    '<table style="border-collapse:collapse;width:100%;font-size:14.5px;"><thead><tr>' +
+    ['Ativo', 'Ordem', 'Quantidade', 'Cliente'].map(function (t) { return '<th style="border:1px solid #000;padding:6px 10px;text-align:left;font-weight:400;">' + t + '</th>'; }).join('') +
+    '</tr></thead><tbody>' + corpoLinhas + '</tbody></table></div>' +
+    (c.temCodigoCadastro ? '' : '<div style="background:#fff7e0;border:1px solid #f0d98c;color:#6b5200;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin-top:14px;"><b>Este cliente não tem código de conta cadastrado.</b> Informe o código abaixo só para este e-mail, ou cadastre no cliente para preencher sozinho nas próximas vezes. O botão de copiar fica bloqueado até preencher.' +
+      '<div class="campo" style="margin-top:10px;"><label for="venda-codigo">Código da conta</label><input type="text" id="venda-codigo" data-venda-codigo="1" inputmode="numeric" placeholder="Ex.: 3456789" autocomplete="off" value="' + esc(VENDA.codigoManual) + '"></div></div>') +
+    '<button type="button" class="btn btn-primary" data-venda-copiar="1"' + (vendaPodeCopiar() ? '' : ' disabled') + ' style="width:100%;margin-top:16px;min-height:54px;border-radius:14px;font-size:16px;font-weight:800;' + (VENDA.copiado ? 'background:#137a3a;border-color:#137a3a;' : '') + '">' + rotuloBotao + '</button>' +
+    (VENDA.status ? '<p style="text-align:center;font-size:13.5px;font-weight:700;margin:10px 0 0;color:' + (VENDA.statusTipo === 'plain' ? '#7a5b00' : '#137a3a') + ';">' + esc(VENDA.status) + '</p>' : '') +
+    '<p style="text-align:center;color:#888;font-size:12.5px;line-height:1.5;">Copia formatado, com a tabela, para colar no Outlook.<br>Se o navegador bloquear a formatação, copia em texto simples e avisa aqui.</p>' +
+    (VENDA.fallback ? '<p class="nota" style="margin:12px 0 8px;">A cópia automática foi bloqueada. Selecione o texto abaixo e copie com Ctrl+C:</p><textarea id="venda-fallback" readonly style="width:100%;min-height:150px;border:1.5px solid #d9d9d4;border-radius:12px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;box-sizing:border-box;">' + esc(VENDA.fallback) + '</textarea>' : '');
+  return '<div class="tiles"><div class="tile t12"><div class="tile-tit">Vender ações</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;align-items:start;"><div>' + esquerda + '</div><div>' + direita + '</div></div></div></div>';
+}
+function vendaCopiar() {
+  if (!vendaPodeCopiar()) return;
+  var c = vendaCliente(), linhas = vendaSelecionadas();
+  var texto = vendaCorpoTexto(linhas, c.saudacao, c.codigo), html = vendaCorpoHtml(linhas, c.saudacao, c.codigo);
+  function ok(tipo) {
+    VENDA.copiado = true; VENDA.fallback = '';
+    VENDA.status = tipo === 'html' ? 'Corpo copiado com a tabela formatada.' : 'O navegador bloqueou a formatação, então copiei em texto simples. A tabela vai separada por tabulação.';
+    VENDA.statusTipo = tipo; render();
+  }
+  function reserva() {
+    VENDA.copiado = false; VENDA.fallback = texto;
+    VENDA.status = 'A cópia automática foi bloqueada pelo navegador.'; VENDA.statusTipo = 'plain'; render();
+    var ta = document.getElementById('venda-fallback');
+    if (ta) { ta.focus(); ta.select(); }
+  }
+  function textoSimples() {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(function () { ok('plain'); }, reserva);
+    else reserva();
+  }
+  if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+    navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texto], { type: 'text/plain' }) })]).then(function () { ok('html'); }, textoSimples);
+  } else textoSimples();
+}
+function aplicarAcaoVenda(t) {
+  function ach(sel) { return t && t.closest ? t.closest(sel) : null; }
+  var el;
+  if (ach('[data-venda-abrir]')) {
+    if (!vendaPodeEditar()) return true;
+    VENDA.aberta = !VENDA.aberta;
+    if (VENDA.aberta) vendaIniciar();
+    render(); return true;
+  }
+  if (ach('[data-venda-darf]')) {
+    if (!vendaPodeEditar()) return true;
+    darfIniciar();
+    if (!DARF.lancamentos.length) { crToast('erro', 'Não há ativos na tabela do DARF para gerar a ordem.'); return true; }
+    var porTicker = {};
+    DARF.lancamentos.forEach(function (l) {
+      if (!porTicker[l.ticker]) porTicker[l.ticker] = { ticker: l.ticker, qtd: 0 };
+      porTicker[l.ticker].qtd += l.quantidade;
+    });
+    var posicoes = {};
+    ativosAnalise().forEach(function (a) { posicoes[a.ticker] = a; });
+    VENDA.linhas = Object.keys(porTicker).map(function (tk) {
+      var a = posicoes[tk], d = AN.dados[tk] || {};
+      var posicao = a && a.qtd > 0 && !a.semQtd ? a.qtd : null;
+      return { ticker: tk, nome: d.nome || '', posicao: posicao, preco: a && a.qtd > 0 ? a.saldo / a.qtd : 0, saldo: a ? a.saldo : 0, sel: true, qtd: porTicker[tk].qtd, fora: posicao === null };
+    });
+    vendaLinhasBase().forEach(function (l) {
+      if (!porTicker[l.ticker]) VENDA.linhas.push(l);
+    });
+    VENDA.chave = (CLI && CLI.id ? CLI.id : '') + '|' + vendaLinhasBase().map(function (l) { return l.ticker; }).join(',');
+    VENDA.aberta = true; VENDA.erro = ''; VENDA.copiado = false; VENDA.fallback = '';
+    VENDA.status = 'Vendas do DARF carregadas. Confira e copie o corpo do e-mail.'; VENDA.statusTipo = 'html';
+    ST.aba = 'rvacoes'; render(); return true;
+  }
+  if (!vendaPodeEditar() || !VENDA.aberta) return false;
+  vendaIniciar();
+  function mudou() { VENDA.copiado = false; VENDA.status = ''; VENDA.fallback = ''; render(); }
+  if (ach('[data-venda-todas]')) { VENDA.linhas.forEach(function (l) { l.sel = true; if (!l.fora) l.qtd = l.posicao; }); mudou(); return true; }
+  if (ach('[data-venda-limpar]')) { VENDA.linhas.forEach(function (l) { l.sel = false; }); mudou(); return true; }
+  if ((el = ach('[data-venda-tudo]'))) { var lt = VENDA.linhas[Number(el.getAttribute('data-venda-tudo'))]; if (lt) { lt.sel = true; lt.qtd = lt.posicao; } mudou(); return true; }
+  if ((el = ach('[data-venda-remover]'))) { VENDA.linhas.splice(Number(el.getAttribute('data-venda-remover')), 1); mudou(); return true; }
+  if (ach('[data-venda-adicionar]')) {
+    var ticker = (document.getElementById('venda-ativo').value || '').trim().toUpperCase();
+    var qtd = parseInt(document.getElementById('venda-qtd-fora').value, 10);
+    VENDA.erro = !/^[A-Z]{4}\d{1,2}$/.test(ticker) ? 'Informe o ativo no padrão da bolsa, por exemplo ABCD3.'
+      : VENDA.linhas.some(function (l) { return l.ticker === ticker; }) ? ticker + ' já está na lista. Ajuste a quantidade na linha dele.'
+      : (!Number.isInteger(qtd) || qtd < 1) ? 'Informe a quantidade a vender, de pelo menos 1.' : '';
+    if (!VENDA.erro) VENDA.linhas.push({ ticker: ticker, nome: 'Adicionado manualmente, conferir na conta', posicao: null, preco: 0, saldo: 0, sel: true, qtd: qtd, fora: true });
+    mudou(); return true;
+  }
+  if (ach('[data-venda-copiar]')) { vendaCopiar(); return true; }
+  return false;
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target;
+  if (!t || !t.getAttribute || !vendaPodeEditar() || !VENDA.aberta) return;
+  if (t.getAttribute('data-venda-check') !== null) {
+    vendaIniciar();
+    var l = VENDA.linhas[Number(t.getAttribute('data-venda-check'))];
+    if (l) { l.sel = t.checked; if (l.sel && (!Number.isInteger(l.qtd) || l.qtd < 1)) l.qtd = l.fora ? 100 : l.posicao; }
+    VENDA.copiado = false; VENDA.status = ''; VENDA.fallback = ''; render(); return;
+  }
+  if (t.getAttribute('data-venda-qtd') !== null) {
+    vendaIniciar();
+    var lq = VENDA.linhas[Number(t.getAttribute('data-venda-qtd'))];
+    var v = parseInt(t.value, 10);
+    if (lq) lq.qtd = isNaN(v) ? NaN : v;
+    VENDA.copiado = false; VENDA.status = ''; VENDA.fallback = ''; render(); return;
+  }
+  if (t.getAttribute('data-venda-codigo') !== null) {
+    VENDA.codigoManual = String(t.value || '').replace(/[^\d]/g, '');
+    VENDA.copiado = false; VENDA.status = ''; VENDA.fallback = ''; render();
+  }
+});
 // ── Venda de ativos e cálculo de DARF (transplantado da antiga análise por planilha) ──
 // Ações: 15% com isenção até R$ 20.000 de vendas no mês. FIIs: 20% sem isenção.
 // Prejuízo compensa só na mesma classe, em ordem cronológica, e mês isento não consome prejuízo.
 var DARF_PREJ = { acoes: 0, fiis: 0 }, DARF_PREJ_DONO = '';
-var DARF = { chave: '', lancamentos: null, descartados: {}, snapshot: null, msg: '', erro: '', ordemAberta: false };
+var DARF = { chave: '', lancamentos: null, descartados: {}, snapshot: null, msg: '', erro: '' };
 function darfNormalizarPrej(v) {
   v = v && typeof v === 'object' ? v : {};
   return { acoes: Math.max(0, Number(v.acoes) || 0), fiis: Math.max(0, Number(v.fiis) || 0) };
@@ -7524,7 +7718,7 @@ function darfHojeISO() {
 function darfIniciar() {
   var chave = (CLI && CLI.id ? CLI.id : '') + '|' + darfAtivos().map(function (a) { return a.ticker; }).join(',');
   if (DARF.lancamentos && DARF.chave === chave) return;
-  DARF.chave = chave; DARF.descartados = {}; DARF.snapshot = null; DARF.msg = ''; DARF.erro = ''; DARF.ordemAberta = false;
+  DARF.chave = chave; DARF.descartados = {}; DARF.snapshot = null; DARF.msg = ''; DARF.erro = '';
   var hoje = darfHojeISO(), p = hoje.split('-');
   DARF.lancamentos = darfAtivos().filter(function (a) { return a.qtd > 0 && a.preco > 0; }).map(function (a) {
     return { ticker: a.ticker, classe: a.classe, precoMedio: a.pm, quantidade: a.qtd, precoVenda: Math.round(a.preco * 100) / 100, custos: 0, ano: Number(p[0]), mes: Number(p[1]), data: hoje, automatico: true };
@@ -7644,7 +7838,7 @@ PAGINAS.darf = function () {
   var acoesBtn = pode ? '<div class="barra-sl" style="margin:12px 0 0;gap:10px;flex-wrap:wrap;">' +
     '<button type="button" class="btn" data-darf-equilibrar="1" title="Reduz a quantidade vendida dos ativos com lucro, em cada mês e classe, até o lucro caber no prejuízo dos vendidos com perda.">⚖ Equilibrar vendas</button>' +
     (DARF.snapshot ? '<button type="button" class="btn" data-darf-restaurar="1">↺ Restaurar quantidades</button>' : '') +
-    '<button type="button" class="btn btn-primary" data-darf-ordem="1">✉ Enviar ordem por e-mail</button></div>' : '';
+    '<button type="button" class="btn btn-primary" data-venda-darf="1">Copiar corpo do e-mail destas vendas</button></div>' : '';
   h += tile('t12', 'Venda de ativos e cálculo de DARF',
     '<p class="nota" style="margin:0 0 12px;">A tabela já vem com a venda da posição inteira de cada ação e FII, pela cotação atual. Exclua o que não vai vender, ajuste quantidade, preço médio e preço de venda na linha, ou adicione uma venda manual. Venda já feita no mês fora desta simulação precisa ser lançada manualmente para a isenção de R$ 20.000 fechar. O preço médio informado fica guardado por cliente.</p>' +
     form +
@@ -7687,18 +7881,6 @@ PAGINAS.darf = function () {
         '<div class="barra-sl" style="margin:0 0 14px;"><button type="button" class="btn btn-primary" data-darf-copiar="' + g.comp + '">Copiar dados da guia ' + g.comp + '</button></div>';
     }).join('') : '<p class="vazio">Sem DARF a pagar nos meses lançados, nada para emitir.</p>'));
 
-  if (DARF.ordemAberta && pode) {
-    h += '<div style="position:fixed;inset:0;background:rgba(17,17,17,.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;">' +
-      '<div style="background:#fff;border-radius:14px;width:100%;max-width:380px;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.25);">' +
-      '<h3 style="margin:0 0 6px;font-size:16px;">Enviar ordem por e-mail</h3>' +
-      '<p style="margin:0 0 14px;font-size:12.5px;color:#5c5c5c;line-height:1.4;">A tabela da ordem é copiada para a área de transferência e o cliente de e-mail abre para colar com Ctrl+V.</p>' +
-      '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Código do cliente</label>' +
-      '<input type="text" id="darf-ordem-codigo" style="width:100%;padding:9px 10px;border:1.5px solid #E2E2E2;border-radius:8px;font-family:inherit;margin-bottom:12px;box-sizing:border-box;">' +
-      '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Operação</label>' +
-      '<select id="darf-ordem-op" style="width:100%;padding:9px 10px;border:1.5px solid #E2E2E2;border-radius:8px;font-family:inherit;margin-bottom:14px;box-sizing:border-box;"><option value="VENDA" selected>VENDA</option><option value="COMPRA">COMPRA</option></select>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn" data-darf-ordem-fechar="1">Cancelar</button>' +
-      '<button type="button" class="btn btn-primary" data-darf-ordem-enviar="1">Copiar e abrir e-mail</button></div></div></div>';
-  }
   return h + '</div>';
 };
 function aplicarAcaoDarf(t) {
@@ -7760,36 +7942,6 @@ function aplicarAcaoDarf(t) {
     DARF_PREJ = restante; DARF_PREJ_DONO = CLI.id || '';
     DARF.msg = 'Prejuízo acumulado atualizado: ações ' + fmtBRL(restante.acoes) + ', FIIs ' + fmtBRL(restante.fiis) + '.';
     agendarGravacao(); render(); return true;
-  }
-  if (ach('[data-darf-ordem]')) {
-    if (!DARF.lancamentos.length) { crToast('erro', 'Não há ativos na tabela para gerar a ordem.'); return true; }
-    DARF.ordemAberta = true; render(); return true;
-  }
-  if (ach('[data-darf-ordem-fechar]')) { DARF.ordemAberta = false; render(); return true; }
-  if (ach('[data-darf-ordem-enviar]')) {
-    var codigo = (document.getElementById('darf-ordem-codigo').value || '').trim();
-    var operacao = document.getElementById('darf-ordem-op').value;
-    if (!codigo) { crToast('erro', 'Informe o código do cliente.'); return true; }
-    var cel = 'border:1px solid #999;padding:8px 16px;text-align:center;';
-    var tabelaHtml = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px;"><thead><tr>' +
-      ['Ativo', 'Operação', 'Quantidade', 'Código', 'Preço'].map(function (c) { return '<th style="' + cel + 'font-weight:700;">' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      DARF.lancamentos.map(function (l) {
-        return '<tr><td style="' + cel + '">' + esc(l.ticker) + '</td><td style="' + cel + '">' + operacao + '</td><td style="' + cel + '">' + fmtQtd(l.quantidade) + '</td><td style="' + cel + '">' + esc(codigo) + '</td><td style="' + cel + '">MERCADO</td></tr>';
-      }).join('') + '</tbody></table>';
-    var tabelaTexto = 'Ativo\tOperação\tQuantidade\tCódigo\tPreço\n' + DARF.lancamentos.map(function (l) {
-      return l.ticker + '\t' + operacao + '\t' + fmtQtd(l.quantidade) + '\t' + codigo + '\tMERCADO';
-    }).join('\n');
-    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
-      crToast('erro', 'Este navegador não permite copiar tabelas para a área de transferência.');
-      return true;
-    }
-    navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([tabelaHtml], { type: 'text/html' }), 'text/plain': new Blob([tabelaTexto], { type: 'text/plain' }) })]).then(function () {
-      DARF.ordemAberta = false; render();
-      crToast('ok', 'Tabela copiada. Cole no corpo do e-mail com Ctrl+V.');
-      window.location.href = 'mailto:?subject=' + encodeURIComponent('Ordem de ' + operacao.toLowerCase() + ' - cliente ' + codigo) +
-        '&body=' + encodeURIComponent('Olá,\n\nSegue ordem de ' + operacao.toLowerCase() + ' para o cliente ' + codigo + '.\n\nCole aqui a tabela (Ctrl+V), ela já foi copiada para a área de transferência.\n\nAtenciosamente.');
-    }).catch(function (e) { crToast('erro', 'Não foi possível copiar a tabela: ' + e.message); });
-    return true;
   }
   return false;
 }
@@ -7871,7 +8023,7 @@ document.addEventListener('click', function (ev) {
   var t = ev.target;
   function ach(sel) { return t && t.closest ? t.closest(sel) : null; }
   var el;
-  if (aplicarAcaoCriterio(t) || aplicarAcaoInst(t) || aplicarAcaoHist(t) || aplicarAcaoPerfil(t) || aplicarAcaoCotacao(t) || aplicarAcaoBT(t) || aplicarAcaoTesouro(t) || aplicarAcaoTroca(t) || aplicarAcaoPos(t) || aplicarAcaoInteresse(t) || aplicarAcaoDarf(t)) return;
+  if (aplicarAcaoCriterio(t) || aplicarAcaoInst(t) || aplicarAcaoHist(t) || aplicarAcaoPerfil(t) || aplicarAcaoCotacao(t) || aplicarAcaoBT(t) || aplicarAcaoTesouro(t) || aplicarAcaoTroca(t) || aplicarAcaoPos(t) || aplicarAcaoInteresse(t) || aplicarAcaoVenda(t) || aplicarAcaoDarf(t)) return;
   if ((el = ach('[data-rm]'))) { var pr = el.getAttribute('data-rm'), ix = pr.indexOf('|'); alternar(pr.slice(0, ix), pr.slice(ix + 1)); render(); return; }
   if ((el = ach('[data-limpar]'))) { ST.f = {}; render(); return; }
   if ((el = ach('[data-aba]'))) { ST.aba = el.getAttribute('data-aba'); render(); return; }
