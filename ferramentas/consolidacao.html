@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cr-ocultar>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7034,6 +7034,7 @@ document.addEventListener('click', function (ev) {
   cap.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:28px;width:max-content;min-width:1100px;font-family:' + getComputedStyle(document.body).fontFamily + ';';
   var cl = alvo.cloneNode(true);
   var bt = cl.querySelector('[data-ff-print]'); if (bt) bt.remove();
+  if (window.crOcultarLimparClone) crOcultarLimparClone(cl);
   var mt = cl.querySelector('[data-ff-mostrar-todos]'); if (mt) mt.remove();
   var w = cl.querySelector('.ff-wrap'); if (w) w.style.overflow = 'visible';
   cap.appendChild(cl); document.body.appendChild(cap);
@@ -7656,7 +7657,7 @@ function htmlVendaAcoes(contexto) {
     (VENDA.status ? '<p style="text-align:center;font-size:13.5px;font-weight:700;margin:10px 0 0;color:' + (VENDA.statusTipo === 'plain' ? '#7a5b00' : '#137a3a') + ';">' + esc(VENDA.status) + '</p>' : '') +
     '<p style="text-align:center;color:#888;font-size:12.5px;line-height:1.5;">Copia formatado, com a tabela, para colar no Outlook.<br>Se o navegador bloquear a formatação, copia em texto simples e avisa aqui.</p>' +
     (VENDA.fallback ? '<p class="nota" style="margin:12px 0 8px;">A cópia automática foi bloqueada. Selecione o texto abaixo e copie com Ctrl+C:</p><textarea id="venda-fallback" readonly style="width:100%;min-height:150px;border:1.5px solid #d9d9d4;border-radius:12px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;box-sizing:border-box;">' + esc(VENDA.fallback) + '</textarea>' : '');
-  return '<div class="tiles"><div class="tile t12"><div class="tile-tit">' + tituloVenda + '</div>' +
+  return '<div class="tiles" data-sem-ocultar><div class="tile t12"><div class="tile-tit">' + tituloVenda + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;align-items:start;"><div>' + esquerda + '</div><div>' + direita + '</div></div></div></div>';
 }
 function vendaCopiarEmail() {

@@ -382,7 +382,7 @@ window.crRotuloCliente = crRotuloCliente;
 function crOcultarExibir() {
   if (!document.documentElement.hasAttribute('data-cr-ocultar')) return;
   var SELETOR_CARD = '.kpi,.calc-stat,.stat,.metric,.hero-stat,.fii-kpi-card,.ff-card,.res-card,.painel-card,.foco-stat,.tile';
-  var FORA = '[data-sem-ocultar],.tab-dg,.suc-tab,.modal,.modal-pos,[role="dialog"]';
+  var FORA = '[data-sem-ocultar],.tab-dg,.suc-tab,.modal,.modal-pos,.overlay,#form-overlay,#login-overlay,dialog,[role="dialog"]';
   function usuario() {
     try {
       var bruto = localStorage.getItem('sb-segeufywrjmstfmfscdi-auth-token');
@@ -413,7 +413,8 @@ function crOcultarExibir() {
   function texto(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
   function rotuloCard(el) {
     var r = el.querySelector('.kpi-rot,.calc-stat-label,.stat-label,.metric-label,.hero-stat-label,.fii-kpi-label,.ff-rot,.tile-tit,.card-titulo,h1,h2,h3,h4');
-    var t = texto(r);
+    var t = '';
+    if (r) { var copia = r.cloneNode(true); copia.querySelectorAll('.tip-box,.tile-dica').forEach(function (x) { x.remove(); }); t = texto(copia); }
     if (!t) t = texto(el).split(' ').slice(0, 6).join(' ');
     return t || 'quadrante';
   }
@@ -541,7 +542,13 @@ function crOcultarExibir() {
     var contTab = {};
     document.querySelectorAll('table').forEach(function (tab) {
       if (fora(tab)) return;
-      var alvo = tab.closest('.tabela-wrap') || tab;
+      var alvo = tab;
+      var WRAPS = ['tabela-wrap','tbl-wrap','tb-wrap','cp-table-wrap','focus-table-wrap','basileia-table-wrap','td-table-wrap','calc-tabela-wrap','tabela-rolagem','rolar'];
+      var anc = tab.parentElement;
+      for (var w = 0; w < 3 && anc; w++) {
+        if (WRAPS.some(function (c) { return anc.classList.contains(c); })) alvo = anc;
+        anc = anc.parentElement;
+      }
       if (fora(alvo)) return;
       var titulo = tituloTabela(tab);
       var base = 'tabela:' + normalizar(titulo);
@@ -593,6 +600,15 @@ function crOcultarExibir() {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   window.crOcultarAplicar = aplicar;
+  // Documento gerado a partir de clone da tela sai completo: remove
+  // controles e desfaz o oculto apenas no clone.
+  window.crOcultarLimparClone = function (raiz) {
+    if (!raiz || !raiz.querySelectorAll) return raiz;
+    raiz.querySelectorAll('.cr-oc-olho,.cr-oc-tab-barra,.cr-oc-barra').forEach(function (x) { x.remove(); });
+    if (raiz.classList) raiz.classList.remove('cr-oc-oculto');
+    raiz.querySelectorAll('.cr-oc-oculto').forEach(function (x) { x.classList.remove('cr-oc-oculto'); });
+    return raiz;
+  };
   window.crOcultarVarrer = varrer;
 }
 crOcultarExibir();
