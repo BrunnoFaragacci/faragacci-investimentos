@@ -987,6 +987,7 @@ function crOcultarExibir() {
   // sai completo: remove controles e desfaz o oculto apenas no clone.
   window.crOcultarLimparClone = function (raiz) {
     if (!raiz || !raiz.querySelectorAll) return raiz;
+    if (window.crMarcarCelula) crMarcarCelula.limparClone(raiz);
     if (window.crNoCalculo) crNoCalculo.limparCloneExcel(raiz);
     raiz.querySelectorAll('.cr-oc-olho,.cr-oc-tab-barra,.cr-oc-barra').forEach(function (x) { x.remove(); });
     if (raiz.classList) raiz.classList.remove('cr-oc-oculto');
@@ -1024,3 +1025,227 @@ function crOcultarExibir() {
   window.crOcultarVarrer = varrer;
 }
 crOcultarExibir();
+
+
+// Marcar célula com botão direito (aprovado em 29/12/2026). Controle
+// único compartilhado, ativo em toda tela que carrega este arquivo:
+// botão direito marca e desmarca qualquer célula de tabela de tela,
+// sem abrir o menu do navegador nela. Fora de tabela o menu continua
+// normal. A marca é anotação temporária da sessão de leitura: não
+// salva no banco nem no navegador, não persiste entre clientes,
+// sessões ou aparelhos, e sobrevive a recolher tabela, ocultar
+// quadrante e rerender da mesma tela pela chave de tabela, linha e
+// coluna. Print de seção e impressão direta levam a marca, junto com
+// print só com o não oculto e a coluna No cálculo fora. Documento
+// gerado, como PDF e Excel, sai sem marca. Fora: documento, imagem
+// gerada, diálogo e célula com campo de formulário. Celular sem
+// toque longo nesta etapa, só mouse e teclado.
+function crInstalarMarcarCelula() {
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  var FORA_MC = '[data-sem-ocultar],.tab-dg,.suc-tab,.modal,.modal-pos,.overlay,#form-overlay,#login-overlay,dialog,[role="dialog"]';
+  var marcadas = {};
+  var barra = null;
+  if (document.head && !document.getElementById('cr-mc-style')) {
+    var st = document.createElement('style');
+    st.id = 'cr-mc-style';
+    st.textContent =
+      'td.cr-mc-marcada,th.cr-mc-marcada{background:#f6dc8a!important;color:#241a02!important;font-weight:700;box-shadow:inset 0 0 0 2px #c9a227;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+      'td.cr-mc-marcada .pos,td.cr-mc-marcada .positivo,th.cr-mc-marcada .pos{color:#0b6b2f!important;}' +
+      'td.cr-mc-marcada .neg,td.cr-mc-marcada .negativo,th.cr-mc-marcada .neg{color:#b42318!important;}' +
+      'tr.cr-nc-fora td.cr-mc-marcada,tr.cr-nc-fora th.cr-mc-marcada{opacity:1;}' +
+      'td[data-cr-mc-chave]:focus-visible,th[data-cr-mc-chave]:focus-visible{outline:2px solid #c9a227;outline-offset:-2px;}' +
+      '.cr-mc-barra{position:fixed;right:16px;bottom:16px;z-index:9001;display:flex;align-items:center;gap:8px;background:#111;color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 18px 44px rgba(0,0,0,.22);font-family:Poppins,Inter,"Segoe UI",Arial,sans-serif;font-size:12.5px;}' +
+      '.cr-mc-barra .cr-mc-cont{font-weight:700;color:#E8C98A;white-space:nowrap;padding:0 2px;}' +
+      '.cr-mc-barra button{background:#262626;color:#fff;border:1px solid #3A3A3A;border-radius:999px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;min-height:34px;}' +
+      '.cr-mc-barra button:hover{background:#333;}' +
+      '.cr-mc-barra button:focus-visible{outline:2px solid #E8C98A;outline-offset:2px;}' +
+      '@media (max-width:640px){.cr-mc-barra{right:8px;bottom:64px;}}' +
+      '@media print{.cr-mc-barra{display:none!important;}}';
+    document.head.appendChild(st);
+  }
+  function normalizar(t) {
+    return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+  }
+  function texto(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function contexto() {
+    var sel = document.getElementById('sel-cliente');
+    return sel ? String(sel.value || '') : '';
+  }
+  function elegivel(cel) {
+    if (!cel || !cel.closest) return false;
+    if (cel.classList && cel.classList.contains('cr-nc-col')) return false;
+    if (cel.closest(FORA_MC)) return false;
+    if (cel.querySelector && cel.querySelector('input,select,textarea,[contenteditable="true"]')) return false;
+    var tab = cel.closest('table');
+    return !!(tab && !tab.closest(FORA_MC));
+  }
+  function tituloTabela(tab) {
+    var cap = tab.querySelector('caption');
+    if (texto(cap)) return texto(cap);
+    var no = tab;
+    for (var nivel = 0; nivel < 5 && no; nivel++) {
+      var irmao = no.previousElementSibling;
+      while (irmao) {
+        if (/^(H1|H2|H3|H4)$/.test(irmao.tagName) && texto(irmao) &&
+            !irmao.classList.contains('cr-oc-tab-barra')) return texto(irmao);
+        var tit = irmao.querySelector ? irmao.querySelector('.tile-tit,.card-titulo,h1,h2,h3,h4') : null;
+        if (tit && texto(tit) && !irmao.querySelector('table')) return texto(tit);
+        irmao = irmao.previousElementSibling;
+      }
+      no = no.parentElement;
+      if (no) {
+        var proprio = no.querySelector(':scope > .tile-tit,:scope > .card-titulo,:scope > h1,:scope > h2,:scope > h3,:scope > h4');
+        if (proprio && texto(proprio)) return texto(proprio);
+      }
+    }
+    var ths = tab.querySelectorAll('thead th');
+    var nomes = [];
+    for (var i = 0; i < Math.min(ths.length, 4); i++) nomes.push(texto(ths[i]));
+    return nomes.join(' ') || 'Tabela';
+  }
+  function idTabela(tab, contagem) {
+    var alvo = tab.closest ? tab.closest('[data-cr-oc-tabela]') : null;
+    var base = (alvo && alvo.getAttribute('data-cr-oc-tabela')) ||
+      tab.getAttribute('data-cr-nc-tabela') ||
+      ('tabela:' + normalizar(tituloTabela(tab)));
+    contagem[base] = (contagem[base] || 0) + 1;
+    return base + '#' + contagem[base];
+  }
+  function idLinha(tr, contagem) {
+    if (!tr) return 'linha';
+    if (tr.closest && tr.closest('thead')) return 'cabecalho';
+    var bruto = tr.getAttribute('data-id') || tr.getAttribute('data-cr-nc-chave') || '';
+    if (!bruto) {
+      var primeira = tr.querySelector('td,th');
+      var copia = primeira ? primeira.cloneNode(true) : null;
+      if (copia) copia.querySelectorAll('.cr-nc-selo,.cr-oc-olho').forEach(function (x) { x.remove(); });
+      bruto = copia ? texto(copia) : '';
+    }
+    var base = normalizar(bruto) || 'linha';
+    contagem[base] = (contagem[base] || 0) + 1;
+    return base + '#' + contagem[base];
+  }
+  function idColuna(tab, cel) {
+    var indice = cel.cellIndex || 0;
+    var cab = tab.querySelectorAll('thead th')[indice];
+    return indice + ':' + normalizar(cab ? texto(cab) : '');
+  }
+  function atualizarBarra() {
+    var total = Object.keys(marcadas).length;
+    if (!total) {
+      if (barra) barra.style.display = 'none';
+      return;
+    }
+    if (!barra) {
+      barra = document.createElement('div');
+      barra.className = 'cr-mc-barra';
+      barra.setAttribute('aria-label', 'Células marcadas nesta tela');
+      barra.innerHTML = '<span class="cr-mc-cont" aria-live="polite"></span>' +
+        '<button type="button" data-cr-mc-limpar="1">Limpar marcas</button>';
+      barra.addEventListener('click', function (ev) {
+        if (ev.target.closest && ev.target.closest('[data-cr-mc-limpar]')) limpar();
+      });
+      document.body.appendChild(barra);
+    }
+    barra.style.display = '';
+    barra.querySelector('.cr-mc-cont').textContent =
+      total + (total === 1 ? ' célula marcada' : ' células marcadas');
+  }
+  function limpar() {
+    marcadas = {};
+    document.querySelectorAll('.cr-mc-marcada').forEach(function (x) {
+      x.classList.remove('cr-mc-marcada');
+    });
+    atualizarBarra();
+  }
+  function alternar(chave) {
+    if (marcadas[chave]) delete marcadas[chave];
+    else marcadas[chave] = true;
+    document.querySelectorAll('[data-cr-mc-chave="' + chave + '"]').forEach(function (cel) {
+      cel.classList.toggle('cr-mc-marcada', !!marcadas[chave]);
+    });
+    atualizarBarra();
+  }
+  function varrer() {
+    if (!document.body) return;
+    var contTab = {};
+    document.querySelectorAll('table').forEach(function (tab) {
+      if (tab.closest && tab.closest(FORA_MC)) return;
+      var idTab = idTabela(tab, contTab);
+      var contLinha = {};
+      tab.querySelectorAll('tr').forEach(function (tr) {
+        var idLin = idLinha(tr, contLinha);
+        Array.prototype.forEach.call(tr.children, function (cel) {
+          if (cel.tagName !== 'TD' && cel.tagName !== 'TH') return;
+          if (!elegivel(cel)) {
+            cel.classList.remove('cr-mc-marcada');
+            cel.removeAttribute('data-cr-mc-chave');
+            return;
+          }
+          var chave = contexto() + '|' + idTab + '|' + idLin + '|' + idColuna(tab, cel);
+          cel.setAttribute('data-cr-mc-chave', chave);
+          if (!cel.hasAttribute('tabindex')) cel.setAttribute('tabindex', '-1');
+          if (!cel.hasAttribute('title')) cel.title = 'Botão direito ou tecla M para marcar';
+          cel.classList.toggle('cr-mc-marcada', !!marcadas[chave]);
+        });
+      });
+    });
+    atualizarBarra();
+  }
+  document.addEventListener('contextmenu', function (ev) {
+    var cel = ev.target && ev.target.closest ? ev.target.closest('td,th') : null;
+    if (!elegivel(cel)) return;
+    ev.preventDefault();
+    var chave = cel.getAttribute('data-cr-mc-chave');
+    if (!chave) { varrer(); chave = cel.getAttribute('data-cr-mc-chave'); }
+    if (chave) alternar(chave);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key !== 'm' && ev.key !== 'M') return;
+    var cel = ev.target && ev.target.closest ? ev.target.closest('td,th') : null;
+    if (!elegivel(cel)) return;
+    ev.preventDefault();
+    var chave = cel.getAttribute('data-cr-mc-chave');
+    if (!chave) { varrer(); chave = cel.getAttribute('data-cr-mc-chave'); }
+    if (chave) alternar(chave);
+  });
+  // Trocar de cliente limpa as marcas: marca de leitura não atravessa
+  // de um cliente para outro.
+  document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'sel-cliente') limpar();
+  });
+  var agendado = null;
+  function iniciar() {
+    varrer();
+    new MutationObserver(function (muts) {
+      var relevante = muts.some(function (m) {
+        return Array.prototype.some.call(m.addedNodes, function (n) {
+          return n.nodeType === 1 && !(n.classList && n.classList.contains('cr-mc-barra'));
+        });
+      });
+      if (!relevante || agendado) return;
+      agendado = setTimeout(function () { agendado = null; varrer(); }, 120);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+  window.crMarcarCelula = {
+    limpar: limpar,
+    varrer: varrer,
+    total: function () { return Object.keys(marcadas).length; },
+    // Documento gerado a partir de clone da tela, como Excel
+    // exportado, sai sem marca. Print usa o caminho próprio e mantém.
+    limparClone: function (raiz) {
+      if (!raiz || !raiz.querySelectorAll) return raiz;
+      if (raiz.classList) raiz.classList.remove('cr-mc-marcada');
+      raiz.querySelectorAll('.cr-mc-marcada').forEach(function (x) {
+        x.classList.remove('cr-mc-marcada');
+      });
+      raiz.querySelectorAll('.cr-mc-barra').forEach(function (x) { x.remove(); });
+      return raiz;
+    }
+  };
+}
+crInstalarMarcarCelula();
