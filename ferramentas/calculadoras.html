@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-cr-ocultar>
+<html lang="pt-BR" data-cr-ocultar data-cr-no-calculo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -272,10 +272,10 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
             <div class="calc-stat"><div class="calc-stat-label">Renda mensal bruta</div><div class="calc-stat-valor" id="cml-bruta">—</div></div>
             <div class="calc-stat"><div class="calc-stat-label">Renda líquida no 1º mês</div><div class="calc-stat-valor" id="cml-liquida-inicial">—</div></div>
             <div class="calc-stat"><div class="calc-stat-label">Renda líquida após 720 dias</div><div class="calc-stat-valor" id="cml-liquida-final">—</div></div>
-            <div class="calc-stat"><div class="calc-stat-label">Total líquido recebido no período</div><div class="calc-stat-valor destaque" id="cml-total-liquido">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total líquido recebido no período</div><div class="calc-stat-valor destaque" id="cml-total-liquido" data-cr-nc-card="cml-renda:4">—</div></div>
           </div>
           <div class="calc-tabela-wrap">
-            <table class="calc-tabela"><thead><tr><th>Mês</th><th>Dias corridos</th><th>IR aplicável</th><th>Renda bruta</th><th>Renda líquida</th></tr></thead><tbody id="cml-corpo"></tbody></table>
+            <table class="calc-tabela" data-cr-nc-tabela="cml-renda"><thead><tr><th>Mês</th><th>Dias corridos</th><th>IR aplicável</th><th>Renda bruta</th><th>Renda líquida</th></tr></thead><tbody id="cml-corpo"></tbody></table>
           </div>
           <p class="calc-nota">A renda mensal bruta é constante (juros simples sobre o capital investido, que não é reinvestido). Para o CDB, o Imposto de Renda segue a tabela regressiva aplicada a cada pagamento, com base no tempo decorrido desde a aplicação (22,5% até 180 dias; 20% de 181 a 360 dias; 17,5% de 361 a 720 dias; 15% acima de 720 dias). A LCA é isenta de IR para pessoa física. O capital investido é devolvido integralmente no vencimento, sem desconto.</p>
         </div>
@@ -548,11 +548,11 @@ body{font-family:'Inter','Poppins','Segoe UI',sans-serif;background:var(--bg-sof
         <div class="calc-resultado" id="pp-resultado">
           <div class="calc-resultado-grid">
             <div class="calc-stat"><div class="calc-stat-label">Valor da parcela</div><div class="calc-stat-valor" id="pp-parcela">—</div></div>
-            <div class="calc-stat"><div class="calc-stat-label">Total pago</div><div class="calc-stat-valor" id="pp-total">—</div></div>
-            <div class="calc-stat"><div class="calc-stat-label">Total em juros</div><div class="calc-stat-valor alerta" id="pp-juros-total">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total pago</div><div class="calc-stat-valor" id="pp-total" data-cr-nc-card="pp-parcelas:1">—</div></div>
+            <div class="calc-stat"><div class="calc-stat-label">Total em juros</div><div class="calc-stat-valor alerta" id="pp-juros-total" data-cr-nc-card="pp-parcelas:2">—</div></div>
           </div>
           <div class="calc-tabela-wrap">
-            <table class="calc-tabela"><thead><tr><th>Parcela</th><th>Valor</th><th>Juros</th><th>Amortização</th><th>Saldo devedor</th></tr></thead><tbody id="pp-corpo"></tbody></table>
+            <table class="calc-tabela" data-cr-nc-tabela="pp-parcelas"><thead><tr><th>Parcela</th><th>Valor</th><th>Juros</th><th>Amortização</th><th>Saldo devedor</th></tr></thead><tbody id="pp-corpo"></tbody></table>
           </div>
           <p class="calc-nota">Cálculo pela Tabela Price (parcelas fixas), com juros incidentes sobre o saldo devedor a cada mês. A taxa de juros pode variar entre instituições financeiras; confirme sempre as condições reais antes de parcelar.</p>
         </div>
