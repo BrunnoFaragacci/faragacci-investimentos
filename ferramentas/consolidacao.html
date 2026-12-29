@@ -5332,9 +5332,11 @@ function mediaPonderada(linhas, fn) {
   return d > 0 ? n / d : null;
 }
 function celNum(v, casas, suf) { return v === null || v === undefined || isNaN(v) ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) + (suf || ''); }
+function celVacanciaFII(d) { var v = crVacanciaFII(d && d.tipoFundo, d && d.vacancia); return '<td' + (v.naoSeAplica ? ' style="font-style:italic;color:var(--ink-soft);"' : '') + '>' + esc(v.texto) + '</td>'; }
+var NOTA_VACANCIA_FII = 'Vacância física: percentual de área vaga segundo o Investidor10, sem data de referência publicada pela fonte. Fundo de papel, FI-Infra e fundo de fundos não têm vacância própria, por isso a coluna mostra não se aplica. ';
 function celSinal(v) { return v === null || v === undefined || isNaN(v) ? '<td>—</td>' : '<td class="' + (v >= 0 ? 'pos' : 'neg') + '">' + (v >= 0 ? '▲ ' : '▼ ') + celNum(Math.abs(v), 2, '%') + '</td>'; }
 function tabelaAnalise(linhas, fii) {
-  var cab = ['Ativo', fii ? 'Segmento' : 'Setor'].concat(fii ? ['Tipo de FII'] : [], ['Quantidade', 'Posição', 'Cotação', 'Var. dia'], fii ? [] : ['P/L'], ['P/VP', 'DY (12m)'], fii ? [] : ['ROE'], ['Próximo provento', 'Preço-alvo XP', 'Upside', 'Valor de mercado', 'Liquidez diária'], fii ? ['Vacância'] : []);
+  var cab = ['Ativo', fii ? 'Segmento' : 'Setor'].concat(fii ? ['Tipo de FII'] : [], ['Quantidade', 'Posição', 'Cotação', 'Var. dia'], fii ? [] : ['P/L'], ['P/VP', 'DY (12m)'], fii ? [] : ['ROE'], ['Próximo provento', 'Preço-alvo XP', 'Upside', 'Valor de mercado', 'Liquidez diária'], fii ? ['Vacância física'] : []);
   var h = '<div class="tabela-wrap"><table class="tb"><thead><tr>' + cab.map(function (c, i) { return '<th' + (i < (fii ? 3 : 2) ? ' class="e"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
   linhas.forEach(function (l, i) {
     var d = l.d;
@@ -5342,7 +5344,7 @@ function tabelaAnalise(linhas, fii) {
       '<td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td>' + celSinal(d.var) + (fii ? '' : '<td>' + celNum(d.pl, 2) + '</td>') +
       '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + '</td>' + (fii ? '' : '<td>' + celNum(d.roe, 2, '%') + '</td>') +
       '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td><td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + celSinal(l.upside) +
-      '<td>' + (d.mercado ? (d.mercado >= 1e9 ? 'R$ ' + celNum(d.mercado / 1e9, 2, ' bi') : 'R$ ' + celNum(d.mercado / 1e6, 2, ' mi')) : '—') + '</td><td>' + esc(d.liquidez || '—') + '</td>' + (fii ? '<td>' + esc(d.vacancia || '—') + '</td>' : '') + '</tr>';
+      '<td>' + (d.mercado ? (d.mercado >= 1e9 ? 'R$ ' + celNum(d.mercado / 1e9, 2, ' bi') : 'R$ ' + celNum(d.mercado / 1e6, 2, ' mi')) : '—') + '</td><td>' + esc(d.liquidez || '—') + '</td>' + (fii ? celVacanciaFII(d) : '') + '</tr>';
   });
   return h + '</tbody></table></div>';
 }
@@ -5415,7 +5417,7 @@ PAGINAS.analise = function () {
     var arr = ls.filter(function (l) { return g[1](l.d.classe || (l.a.tipo === 'fii' ? 'fii' : l.a.tipo === 'etf' ? 'etf' : 'acao')); });
     if (arr.length) h += tile('t12', g[0] + ' (' + arr.length + ')', tabelaAnalise(arr, g[2]), fmtRS(soma(arr, function (l) { return l.a.saldo; })));
   });
-  h += '</div><p class="resumo" style="font-size:12px;">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. † Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. A posição é a registrada na consolidação. Fontes: Brapi, Investidor10 e carteira recomendada XP; confirme os dados antes de qualquer decisão.</p><div class="tiles">';
+  h += '</div><p class="resumo" style="font-size:12px;">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. † Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. A posição é a registrada na consolidação. ' + NOTA_VACANCIA_FII + 'Fontes: Brapi, Investidor10 e carteira recomendada XP; confirme os dados antes de qualquer decisão.</p><div class="tiles">';
   var hist = tabelaHistProventos(ls.filter(function (l) { return l.d.classe === 'acao'; })), div = tabelaDivulgacoes(ls);
   if (hist) h += tile('t12', 'Histórico anual de dividendos', hist, 'proventos por ação × quantidade atual; somente ativos com histórico disponível na fonte');
   if (div) h += tile('t12', 'Próximas divulgações de resultado', div, 'fonte: Yahoo Finance');
@@ -5442,7 +5444,7 @@ var COL_FII = [
   ['Próximos proventos', 'Proventos anunciados e ainda não pagos. Com a marca †, estimativa mensal pelo dividend yield.'],
   ['Valor de mercado', 'Cotação multiplicada pelo número de cotas emitidas.'],
   ['Liquidez diária', 'Volume financeiro médio negociado por dia.'],
-  ['Vacância média', 'Percentual médio de área sem locação nos imóveis do fundo.']
+  ['Vacância física', 'Percentual de área vaga segundo o Investidor10, sem data de referência publicada pela fonte. Fundo de papel, FI-Infra e fundo de fundos não têm vacância própria.']
 ];
 function linhasFII() {
   var fiis = {};
@@ -5479,9 +5481,9 @@ function quadroFII(q) {
     h += '<tr class="' + (i % 2 ? 'zebra' : '') + '"><td class="e"><b>' + esc(tk) + '</b></td><td class="e">' + esc(d.segmento || (AN.tentados[tk] && !AN.carregando ? 'Não consultado' : '…')) + '</td><td class="e">' + esc(d.tipoFundo || '—') + '</td>' +
       '<td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + campo + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td>' + variacao +
       '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + '</td><td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td>' +
-      '<td>' + (d.mercado ? (d.mercado >= 1e9 ? 'R$ ' + celNum(d.mercado / 1e9, 2, ' bi') : 'R$ ' + celNum(d.mercado / 1e6, 2, ' mi')) : '—') + '</td><td>' + esc(d.liquidez || '—') + '</td><td>' + esc(d.vacancia || '—') + '</td></tr>';
+      '<td>' + (d.mercado ? (d.mercado >= 1e9 ? 'R$ ' + celNum(d.mercado / 1e9, 2, ' bi') : 'R$ ' + celNum(d.mercado / 1e6, 2, ' mi')) : '—') + '</td><td>' + esc(d.liquidez || '—') + '</td>' + celVacanciaFII(d) + '</tr>';
   });
-  h += '</tbody></table></div><p class="resumo" style="font-size:12px;margin-top:8px;">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. † Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. d Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi e Investidor10; confirme os dados antes de qualquer decisão.</p>';
+  h += '</tbody></table></div><p class="resumo" style="font-size:12px;margin-top:8px;">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. † Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. d Variação do dia, exibida quando não há preço médio informado. ' + NOTA_VACANCIA_FII + 'Fontes: Brapi e Investidor10; confirme os dados antes de qualquer decisão.</p>';
   return tile('t12', 'Fundos imobiliários · análise detalhada (' + ls.length + ')', h);
 }
 document.addEventListener('change', function (ev) {
@@ -5913,22 +5915,22 @@ function rvTela(fiis) {
     (yP !== null ? card('Yield papel (mês)', fmtP(yP, 2), true) : '') + (yT !== null ? card('Yield tijolo (mês)', fmtP(yT, 2), true) : '') +
     (up !== null ? card('Potencial de upside (XP)', fmtPs(up, 2), false) : '') +
     (anual > 0 ? card('Dividend yield 12m (R$)', fmtBRL(anual), true, '', fmtP(anual / base12 * 100, 2) + ' ao ano') : '') + '</div>';
-  var so = fiis ? ['P/L', 'ROE', 'Preço Alvo (XP)', 'Upside (XP)'] : ['Tipo de FII', 'Vacância média', 'Próximos proventos', 'Valor de mercado', 'Liquidez diária'];   // colunas que não se aplicam à classe
-  var cab = ['Ativo', 'Segmento', 'Tipo de FII', 'Quantidade', 'Preço médio', 'Cotação atual', 'Valor total', 'Variação', 'P/L', 'P/VP', 'Dividend Yield (12m)', 'ROE', 'Próximos proventos', 'Preço Alvo (XP)', 'Upside (XP)', 'Valor de mercado', 'Liquidez diária', 'Vacância média'].filter(function (t) { return so.indexOf(t) === -1; }).map(function (t) { return '<th>' + t + '</th>'; }).join('');
+  var so = fiis ? ['P/L', 'ROE', 'Preço Alvo (XP)', 'Upside (XP)'] : ['Tipo de FII', 'Vacância física', 'Próximos proventos', 'Valor de mercado', 'Liquidez diária'];   // colunas que não se aplicam à classe
+  var cab = ['Ativo', 'Segmento', 'Tipo de FII', 'Quantidade', 'Preço médio', 'Cotação atual', 'Valor total', 'Variação', 'P/L', 'P/VP', 'Dividend Yield (12m)', 'ROE', 'Próximos proventos', 'Preço Alvo (XP)', 'Upside (XP)', 'Valor de mercado', 'Liquidez diária', 'Vacância física'].filter(function (t) { return so.indexOf(t) === -1; }).map(function (t) { return '<th>' + t + '</th>'; }).join('');
   var linhas = ls.map(function (l) {
     var d = l.d, tk = l.a.ticker;
     var variacao = l.varPM !== null ? '<td class="' + (l.varPM >= 0 ? 'pos' : 'neg') + '">' + (l.varPM >= 0 ? '+' : '-') + celNum(Math.abs(l.varPM), 2, '%') + (l.ganho !== null ? '<span style="display:block;font-size:11.5px">' + ffSinal(l.ganho) + '</span>' : '') + '</td>' : (d.var === null || d.var === undefined || !d.preco ? '<td>—</td>' : '<td class="' + (d.var >= 0 ? 'pos' : 'neg') + '">' + (d.var >= 0 ? '+' : '-') + celNum(Math.abs(d.var), 2, '%') + ' <small>d</small></td>');
     var up2 = l.upside === null || l.upside === undefined ? '<td>—</td>' : '<td class="' + (l.upside >= 0 ? 'pos' : 'neg') + '">' + (l.upside >= 0 ? '+' : '-') + celNum(Math.abs(l.upside), 2, '%') + '</td>';
     return '<tr><td class="n">' + esc(tk) + '</td><td>' + esc(d.segmento || (AN.tentados[tk] && !AN.carregando ? 'Não consultado' : '…')) + '</td>' + (fiis ? '<td>' + esc(d.tipoFundo || '—') + '</td>' : '') + '<td>' + (l.qtd ? fmtQtd(Math.round(l.qtd * 100) / 100) + (l.estimada ? '*' : '') : '—') + '</td><td>' + (l.pm ? fmtBRL(l.pm) : '—') + '</td><td>' + (d.preco ? fmtBRL(d.preco) : '—') + '</td><td>' + fmtBRL(l.a.saldo) + '</td>' + variacao +
       (fiis ? '' : '<td>' + celNum(d.pl, 2) + '</td>') + '<td>' + celNum(d.pvp, 2) + '</td><td>' + celNum(d.dy, 2, '%') + (l.anual ? '<span style="display:block;font-size:11.5px">' + fmtBRL(l.anual) + '</span>' : '') + '</td>' + (fiis ? '<td>' + (l.prov ? fmtBRL(l.prov) + (l.provEst ? '†' : '') : '—') + '</td>' : '<td>' + celNum(d.roe, 2, '%') + '</td>') + (fiis ? '' : '<td>' + (l.alvo ? fmtBRL(l.alvo) : '—') + '</td>' + up2) +
-      (fiis ? '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td><td>' + esc(d.vacancia || '—') + '</td>' : '') + '</tr>';
+      (fiis ? '<td>' + rvMercado(d.mercado) + '</td><td>' + esc(d.liquidez || '—') + '</td>' + celVacanciaFII(d) : '') + '</tr>';
   }).join('');
   var ctxVenda = fiis ? 'fiis' : 'acoes', painelAberto = VENDA.aberta && VENDA.contexto === ctxVenda;
   var topo = '<div class="barra-sl">' + (vendaPodeEditar() ? '<button type="button" class="btn btn-peq btn-primary" data-venda-abrir="' + ctxVenda + '">' + (painelAberto ? (fiis ? 'Fechar venda de FIIs' : 'Fechar venda de ações') : (fiis ? 'Vender FIIs' : 'Vender ações')) + '</button>' : '') + '<button type="button" class="btn btn-peq" data-an="atualizar"' + (AN.carregando ? ' disabled' : '') + '>↻ Atualizar indicadores</button><span style="font-size:12px;color:var(--ink-soft);">' + (AN.carregando ? 'Consultando ' + AN.feitos + ' de ' + AN.total + ' ativos…' : AN.em ? 'Consultado em ' + esc(dataHoraBR(new Date(AN.em).toISOString())) : '') + '</span></div>';
   var colar = MODO_CLIENTE ? '' : '<div class="ff-colar"><div class="ff-rot" style="margin-bottom:8px;">Preços médios por texto</div><textarea id="pm-texto" class="in-crit" rows="4" placeholder="Cole aqui as linhas da posição por ativo (código, quantidades, preço médio, rentabilidade, última cotação e posição)" style="width:100%;min-width:0;font-family:inherit;"></textarea><div class="barra-sl" style="margin:8px 0 0;"><button type="button" class="btn btn-peq" data-pm-colar="1">Importar preços médios</button><span id="pm-msg" class="resumo' + (PM_MSG && PM_MSG.erro ? ' neg' : '') + '" style="margin:0;">' + (PM_MSG ? esc(PM_MSG.t) : '') + '</span></div></div>';
   return topo + htmlVendaAcoes(ctxVenda) + colar + '<div id="rv-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">' + (fiis ? 'Fundos imobiliários' : 'Ações, ETFs e BDRs') + '</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="rv-captura">📷 Tirar print</button></div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
-    '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. ' + (fiis ? '† Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. ' : 'O valor em reais do dividend yield é uma estimativa sobre a posição atual. ') + 'd Variação do dia, exibida quando não há preço médio informado. Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
+    '<p class="ff-nota">* Quantidade calculada pela posição e pela cotação, por não constar na carteira. ' + (fiis ? '† Estimativa mensal pelo dividend yield dos últimos 12 meses, sem anúncio confirmado. ' : 'O valor em reais do dividend yield é uma estimativa sobre a posição atual. ') + 'd Variação do dia, exibida quando não há preço médio informado. ' + (fiis ? NOTA_VACANCIA_FII : '') + 'Fontes: Brapi, Yahoo Finance e Investidor10; confirme os dados antes de qualquer decisão.</p></div>';
 };
 PAGINAS.rvacoes = function () { return rvTela(false); };
 PAGINAS.rvsite = function () { return rvTela(true); };
