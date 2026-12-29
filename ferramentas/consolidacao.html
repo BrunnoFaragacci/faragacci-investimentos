@@ -1652,6 +1652,229 @@ function lerPosicaoDetalhadaXP(linhas) {
   return { cab: cab, kpi: { per: {}, patrimonio: patr !== null ? patr : tot }, bench: {}, anos: {}, evol: [], estrategias: estr, posicoes: itens, movs: [], semRent: true, origem: 'XP · Posição detalhada (Excel)' };
 }
 
+// XP "Posição Consolidada" (Excel, aba Carteira Distribuída): seções "NN% | Classe", subclasses com o
+// cabeçalho na própria linha e classes com cabeçalho "Ativo" na linha seguinte. Sem rentabilidade histórica.
+var MACROS_CONSOLIDADA = { acoes: 'Ações', rendafixa: 'Renda Fixa', fundosdeinvestimento: 'Fundos de Investimento', fundosdeinvestimentos: 'Fundos de Investimento', previdenciaprivada: 'Previdência Privada', coe: 'COE', proventos: 'Proventos', produtosestruturados: 'Produtos Estruturados', aluguel: 'Aluguel', carteiraadministrada: 'Carteira Administrada', custodiaremunerada: 'Custódia remunerada', saldoprojetado: 'Saldo projetado' };
+function assinaturaPosicaoConsolidadaXP(nomeAba, linhas) {
+  if (compacto(nomeAba) !== 'carteiradistribuida') return false;
+  var topo = linhas.slice(0, 10).map(function (l) { return l.join(' '); }).join(' ');
+  if (!/\bXP\b/.test(topo)) return false;
+  if (compacto(topo).indexOf('patrimonio') === -1) return false;
+  if (!/Conta:\s*\d+\s*\|\s*\d{2}\/\d{2}\/\d{4}/.test(topo)) return false;
+  return linhas.some(function (l) {
+    var m = /^[\d.,]+%\s*\|\s*(.+)$/.exec(String(l[0] === undefined || l[0] === null ? '' : l[0]).trim());
+    return !!m && !!MACROS_CONSOLIDADA[compacto(m[1])];
+  });
+}
+function colsConsolidada(l) {
+  var cols = {};
+  l.forEach(function (c, j) {
+    var t = compacto(c);
+    if (!t || j === 0) return;
+    if (t === 'posicao') cols.saldo = j;
+    else if (t === 'valorliquido') cols.liquido = j;
+    else if (t === 'valoraplicado') cols.aplicado = j;
+    else if (t === 'qtdtotal' || t === 'quantidadetotal') cols.qtd = j;
+    else if (t === 'qtdcotas' || t === 'quantidadedecotas') cols.qtd = j;
+    else if (t === 'quantidade' || t === 'qtd') { if (cols.qtd === undefined) cols.qtd = j; }
+    else if (t === 'precomedio') cols.pm = j;
+    else if (t === 'ultimacotacao') cols.cotacao = j;
+    else if (t === 'vencimento') cols.venc = j;
+    else if (t === 'taxa') cols.taxa = j;
+    else if (t === 'aplicacao' || t === 'dataaplicacao') cols.aplicacao = j;
+    else if (t === 'carencia') cols.carencia = j;
+    else if (t === 'datacota') cols.dataCota = j;
+    else if (t === 'valorcota') cols.valorCota = j;
+    else if (t === 'emcotizacao') cols.cotizacao = j;
+    else if (t === 'plano') cols.plano = j;
+    else if (t === 'tributacao') cols.tributacao = j;
+    else if (t === 'emissor') cols.emissor = j;
+    else if (t === 'indexador') cols.indexador = j;
+    else if (t.indexOf('dataprovisao') === 0) cols.dataProv = j;
+    else if (t === 'quantidadeprovisionada') cols.qtdProv = j;
+    else if (t === 'provisionado') cols.saldo = j;
+    else if (t === 'preco') cols.preco = j;
+    else if (t.indexOf('financeiro') === 0) cols.financeiro = j;
+  });
+  return cols;
+}
+function lerPosicaoConsolidadaXP(linhas) {
+  var cab = { conta: '', assessor: '', data: '' }, patr = null, disp = null;
+  var macro = '', classe = '', cols = null, itens = [], provisionado = 0, nProv = 0;
+  var avisos = [], nEstrut = 0, nAluguel = 0, custodia = null, temFundoFechado = false;
+  var precosMedios = {};
+  linhas.forEach(function (l, idx) {
+    var c0 = String(l[0] === undefined || l[0] === null ? '' : l[0]).trim();
+    l.forEach(function (c) { var m = /Conta:\s*(\d+)\s*\|\s*(\d{2}\/\d{2}\/\d{4})/.exec(String(c)); if (m) { cab.conta = m[1]; cab.data = m[2]; } });
+    if (patr === null && idx < 10 && compacto(c0).indexOf('patrimonio') !== -1) {
+      var prox = linhas[idx + 1] || [];
+      patr = numExtrato(prox[0]);
+      l.forEach(function (c, j) { if (compacto(c) === 'saldodisponivel') disp = numExtrato(prox[j]); });
+      return;
+    }
+    if (!c0) return;
+    var mSec = /^[\d.,]+%\s*\|\s*(.+)$/.exec(c0);
+    var nomeSec = mSec ? mSec[1].trim() : c0;
+    var nc = compacto(nomeSec);
+    if (MACROS_CONSOLIDADA[nc] && (mSec || nc === 'aluguel' || nc === 'custodiaremunerada')) {
+      macro = nc; classe = MACROS_CONSOLIDADA[nc]; cols = null;
+      if (nc === 'custodiaremunerada') { for (var j = 1; j < l.length; j++) { var v = numExtrato(l[j]); if (v !== null) { custodia = v; break; } } }
+      return;
+    }
+    if (mSec && (macro === 'rendafixa' || macro === 'fundosdeinvestimento' || macro === 'fundosdeinvestimentos' || macro === 'produtosestruturados')) {
+      classe = nomeSec; cols = colsConsolidada(l);
+      return;
+    }
+    if (compacto(c0) === 'ativo' && macro) { cols = colsConsolidada(l); return; }
+    if (!macro || macro === 'saldoprojetado' || macro === 'custodiaremunerada') return;
+    if (macro === 'carteiraadministrada') {
+      var vAdm = numExtrato(l[1]);
+      if (vAdm !== null && vAdm > 0) itens.push({ nome: c0, estrategia: 'Carteira Administrada', chave: 'outros', saldo: vAdm, macro: macro, semDetalhe: true });
+      return;
+    }
+    if (!cols || cols.saldo === undefined) {
+      if (macro === 'produtosestruturados' && cols && cols.financeiro !== undefined) nEstrut++;
+      return;
+    }
+    var saldo = numExtrato(l[cols.saldo]);
+    if (macro === 'produtosestruturados') { nEstrut++; return; }
+    if (macro === 'aluguel') { nAluguel++; return; }
+    if (saldo === null || !(saldo > 0)) return;
+    if (macro === 'proventos') { provisionado += saldo; nProv++; return; }
+    var ch = chaveClasse(classe) || 'outros';
+    var p = { nome: c0, estrategia: CLASSE_CANON[ch] || classe, chave: ch, saldo: saldo, macro: macro };
+    if (cols.qtd !== undefined) p.qtd = numQtd(l[cols.qtd]);
+    if (cols.liquido !== undefined) { var liq = numExtrato(l[cols.liquido]); if (liq !== null) p.valorLiquido = liq; }
+    if (cols.aplicado !== undefined) { var apl = numExtrato(l[cols.aplicado]); if (apl !== null) p.valorAplicado = apl; }
+    if (cols.pm !== undefined) { var pm = numExtrato(l[cols.pm]); if (pm !== null && pm > 0) p.pmArquivo = pm; }
+    if (cols.cotacao !== undefined) { var cot = numExtrato(l[cols.cotacao]); if (cot !== null && cot > 0) p.cotacao = cot; }
+    if (cols.taxa !== undefined && l[cols.taxa]) p.taxaTxt = String(l[cols.taxa]).trim();
+    if (cols.venc !== undefined) p.vencData = vencDeData(l[cols.venc]);
+    if (cols.aplicacao !== undefined && l[cols.aplicacao]) p.dataAplicacao = String(l[cols.aplicacao]).trim();
+    if (cols.carencia !== undefined && l[cols.carencia]) p.carencia = String(l[cols.carencia]).trim();
+    if (cols.dataCota !== undefined && l[cols.dataCota]) p.dataCota = String(l[cols.dataCota]).trim();
+    if (cols.valorCota !== undefined) { var vc = numExtrato(l[cols.valorCota]); if (vc !== null && vc > 0) p.valorCota = vc; }
+    if (cols.cotizacao !== undefined) { var cz = numExtrato(l[cols.cotizacao]); if (cz !== null) p.emCotizacao = cz; }
+    if (cols.plano !== undefined && l[cols.plano]) p.plano = String(l[cols.plano]).trim();
+    if (cols.tributacao !== undefined && l[cols.tributacao]) p.tributacao = String(l[cols.tributacao]).trim();
+    if (cols.emissor !== undefined && l[cols.emissor]) p.emissorArquivo = String(l[cols.emissor]).trim();
+    itens.push(p);
+  });
+  if (!itens.length && !(disp > 0) && !(provisionado > 0)) return null;
+  itens.forEach(function (p) {
+    detalharAtivo(p);
+    if (p.macro === 'previdenciaprivada') p.tipo = 'prev';
+    else if (p.macro === 'coe') { p.tipo = 'coe'; if (p.emissorArquivo) p.emissor = p.emissorArquivo; if (p.vencData) p.venc = p.vencData; }
+    else if (p.macro === 'carteiraadministrada') p.tipo = 'fundo';
+    if (p.tipo === 'rf') { if (p.taxaTxt && !p.taxa) p.taxa = p.taxaTxt; if (p.vencData) p.venc = p.vencData; }
+    if (p.ticker && p.pmArquivo > 0) precosMedios[p.ticker] = p.pmArquivo;
+    if (/\bFII\b|FIAGRO|FUNDO FECHADO|CETIP/i.test(p.nome)) temFundoFechado = true;
+    delete p.macro; delete p.taxaTxt; delete p.vencData; delete p.emissorArquivo;
+  });
+  var porE = {};
+  itens.forEach(function (p) { var e = porE[p.estrategia] || (porE[p.estrategia] = { nome: p.estrategia, chave: p.chave, saldo: 0 }); e.saldo += p.saldo; });
+  var estr = Object.keys(porE).map(function (k) { return porE[k]; }).sort(function (a, b) { return b.saldo - a.saldo; });
+  if (disp > 0) estr.push({ nome: 'Caixa', chave: 'caixa', saldo: disp });
+  if (provisionado > 0) estr.push({ nome: 'Proventos', chave: 'caixa', saldo: provisionado });
+  var tot = soma(estr, function (e) { return e.saldo; });
+  estr.forEach(function (e) { e.aloc = tot > 0 ? e.saldo / tot * 100 : 0; e.mes = null; e.ano = null; e.m12 = null; e.m24 = null; });
+  itens.forEach(function (p) { p.aloc = tot > 0 ? p.saldo / tot * 100 : 0; });
+  if (nEstrut) avisos.push('Produtos estruturados (' + nEstrut + (nEstrut > 1 ? ' itens' : ' item') + ') entram só como aviso, sem somar no patrimônio, para não duplicar posição.');
+  if (nAluguel) avisos.push('Aluguel de ações (' + nAluguel + (nAluguel > 1 ? ' itens' : ' item') + ') entra só como aviso, sem somar no patrimônio, porque a quantidade total das ações já reflete a posição.');
+  if (custodia !== null && custodia > 0) avisos.push('Custódia remunerada de ' + fmtBRL(custodia) + ' ficou fora das posições, só para conferência.');
+  if (temFundoFechado) avisos.push('Fundo fechado continua na seção Fundos Fechados, com a ocultação salva reaplicada depois da importação.');
+  if (Object.keys(precosMedios).length) avisos.push('Preço médio das ações é aproveitado no DARF, sem sobrescrever preço médio já editado por você.');
+  if (itens.some(function (p) { return p.semDetalhe; })) avisos.push('Carteira Administrada entra como posição agregada única por estratégia, sinalizada sem detalhe.');
+  var porClasse = {};
+  itens.forEach(function (p) {
+    var rot = p.semDetalhe ? 'Carteira Administrada' : (p.tipo === 'prev' ? 'Previdência Privada' : (p.tipo === 'coe' ? 'COE' : (p.chave === 'rvb' ? 'Ações' : (p.tipo === 'rf' ? 'Renda Fixa' : 'Fundos de Investimento'))));
+    var g = porClasse[rot] || (porClasse[rot] = { nome: rot, qtd: 0, valor: 0 });
+    g.qtd++; g.valor += p.saldo;
+  });
+  var caixaProv = (disp > 0 ? disp : 0) + (provisionado > 0 ? provisionado : 0);
+  if (caixaProv > 0) porClasse['Caixa e proventos'] = { nome: 'Caixa e proventos', qtd: (disp > 0 ? 1 : 0) + nProv, valor: caixaProv };
+  var classes = Object.keys(porClasse).map(function (k) { return porClasse[k]; }).sort(function (a, b) { return b.valor - a.valor; });
+  var rel = { cab: cab, kpi: { per: {}, patrimonio: patr !== null ? patr : tot }, bench: {}, anos: {}, evol: [], estrategias: estr, posicoes: itens, movs: [], semRent: true, origem: 'XP · Posição consolidada (Excel)' };
+  rel.conferencia = { conta: cab.conta, data: cab.data, patrimonioArquivo: patr, totalLido: tot, divergencia: patr !== null ? tot - patr : null, classes: classes, itens: itens.length + (disp > 0 ? 1 : 0) + nProv, avisos: avisos };
+  rel.precosMediosArquivo = precosMedios;
+  return rel;
+}
+function contaSalvaCliente() {
+  var partes = String((CLI && CLI.nome) || '').split('|');
+  if (partes.length > 1 && /^\d+$/.test(partes[0].trim())) return partes[0].trim();
+  if (CLI && CLI.id && DONO === CLI.id && D && D.cab && D.cab.conta) return String(D.cab.conta);
+  return '';
+}
+function htmlConferenciaExcel(f, contaSalva) {
+  var c = f.rel.conferencia || {};
+  var divergente = !!(contaSalva && c.conta && contaSalva !== c.conta);
+  var divTotal = c.divergencia !== null && c.divergencia !== undefined && Math.abs(c.divergencia) > 1;
+  var h = '<div role="dialog" aria-modal="true" aria-label="Conferência antes de salvar" style="background:#fff;color:#111;border-radius:14px;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);">';
+  h += '<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;"><div style="flex:1;min-width:220px;"><h2 style="margin:0;font-size:22px;">Conferência antes de salvar</h2><p style="margin:5px 0 0;color:#666;font-size:14px;">Confira o que foi lido de ' + esc(f.arq) + '. A carteira atual só muda depois da sua confirmação.</p></div>' +
+    '<span style="background:#111;color:#e6c65c;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;">Nada é salvo antes de confirmar</span></div>';
+  if (divergente) h += '<div style="margin-top:16px;background:#fdecec;border:1px solid #f3b3b3;border-radius:12px;padding:14px 16px;color:#7a1616;font-size:14px;line-height:1.55;"><b style="display:block;font-size:15px;">Atenção: conta do arquivo diferente da conta salva</b>Confira se este arquivo é mesmo deste cliente antes de continuar.</div>';
+  else h += '<div style="margin-top:16px;background:#e9f7ee;border:1px solid #a9dcbc;border-radius:12px;padding:14px 16px;color:#14532d;font-size:14px;line-height:1.55;"><b style="display:block;font-size:15px;">Arquivo reconhecido: XP Posição Consolidada em Excel</b>O padrão do arquivo foi identificado e a leitura abaixo já vem separada por classe.</div>';
+  function fato(rot, val, nota, ruim) {
+    return '<div style="border:1px solid #e4e4e4;border-radius:12px;padding:13px;"><small style="display:block;color:#777;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;">' + rot + '</small><strong style="display:block;font-size:17px;margin-top:4px;">' + val + '</strong><em style="display:block;font-style:normal;font-size:12.5px;font-weight:700;margin-top:3px;color:' + (ruim ? '#b42318' : '#16703a') + ';">' + nota + '</em></div>';
+  }
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin-top:14px;">' +
+    fato('Conta do arquivo', esc(c.conta || 'Não identificada'), divergente ? 'Diferente da conta salva: ' + esc(contaSalva) : (contaSalva ? 'Confere com a conta salva do cliente' : (CLI && CLI.id ? 'Sem conta salva para conferir' : 'Sem cliente selecionado: painel sem salvar')), divergente) +
+    fato('Data de referência', esc(c.data || 'Não identificada'), 'Data da posição no arquivo') +
+    fato('Patrimônio no arquivo', c.patrimonioArquivo !== null && c.patrimonioArquivo !== undefined ? fmtBRL(c.patrimonioArquivo) : 'Não identificado', 'Valor declarado no arquivo') +
+    fato('Itens lidos', c.itens + (c.itens === 1 ? ' item' : ' itens'), 'Em ' + c.classes.length + (c.classes.length === 1 ? ' classe' : ' classes')) + '</div>';
+  h += '<div style="margin-top:13px;background:#f4f4f5;border:1px solid #e4e4e4;border-radius:12px;padding:13px 15px;font-size:14px;line-height:1.6;color:#3d3d3d;"><b>Este arquivo não traz histórico de rentabilidade.</b> Ele atualiza a posição atual da carteira. Para rentabilidade, continua valendo o <b>XPerformance</b>, como hoje.</div>';
+  h += '<div style="margin-top:16px;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;"><table style="width:100%;border-collapse:collapse;font-size:14.5px;"><thead><tr style="background:#0d0d0d;color:#fff;text-align:left;"><th style="padding:12px 15px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;">Classe</th><th style="padding:12px 15px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;text-align:right;">Ativos</th><th style="padding:12px 15px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;text-align:right;">Valor lido</th><th style="padding:12px 15px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;text-align:right;">Participação</th></tr></thead><tbody>';
+  c.classes.forEach(function (g, i) {
+    h += '<tr style="background:' + (i % 2 ? '#fafafa' : '#fff') + ';"><td style="padding:12px 15px;border-top:1px solid #ececec;font-weight:700;">' + esc(g.nome) + '</td><td style="padding:12px 15px;border-top:1px solid #ececec;text-align:right;">' + g.qtd + (g.qtd === 1 ? ' ativo' : ' ativos') + '</td><td style="padding:12px 15px;border-top:1px solid #ececec;text-align:right;">' + fmtBRL(g.valor) + '</td><td style="padding:12px 15px;border-top:1px solid #ececec;text-align:right;color:#777;">' + (c.totalLido > 0 ? fmtP(g.valor / c.totalLido * 100, 1) : '0,0%') + '</td></tr>';
+  });
+  h += '</tbody><tfoot><tr style="background:#111;color:#fff;"><td style="padding:14px 15px;font-weight:800;">Total lido: ' + c.itens + (c.itens === 1 ? ' item' : ' itens') + '</td><td colspan="2" style="padding:14px 15px;font-weight:800;text-align:right;">' + fmtBRL(c.totalLido) + '</td><td style="padding:14px 15px;text-align:right;">' + (divTotal ? '<span style="color:#ffb3ab;font-weight:800;">Divergência de ' + fmtBRL(c.divergencia) + '</span> contra o patrimônio do arquivo' : '<span style="color:#7ee2a8;font-weight:800;">Confere</span> com o patrimônio do arquivo') + '</td></tr></tfoot></table></div>';
+  var avisos = (c.avisos || []).slice();
+  if (divTotal) avisos.unshift('O total lido diverge do patrimônio declarado no arquivo em ' + fmtBRL(c.divergencia) + '. Confira as classes antes de confirmar.');
+  if (avisos.length) {
+    h += '<div style="margin-top:15px;background:#fff6dd;border:1px solid #ecd28a;border-radius:12px;padding:15px;color:#5c4704;"><h3 style="margin:0 0 8px;font-size:15px;">Pontos de atenção desta importação</h3><ul style="margin:0;padding-left:19px;line-height:1.65;font-size:14px;">' +
+      avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div>';
+  }
+  if (divergente) {
+    h += '<div style="margin-top:15px;background:#fdecec;border:1px solid #f3b3b3;border-radius:12px;padding:15px;color:#7a1616;font-size:14px;line-height:1.6;"><b>A conta do arquivo é diferente da conta salva deste cliente.</b><br>Arquivo da conta <b>' + esc(c.conta) + '</b>, cliente com conta salva <b>' + esc(contaSalva) + '</b>. Para importar mesmo assim, confirme expressamente. Sem essa confirmação, o botão de importar fica bloqueado.<br>' +
+      '<button type="button" id="conf-excel-expressa" aria-pressed="false" style="margin-top:11px;background:#b42318;border:1px solid #b42318;color:#fff;border-radius:10px;padding:11px 18px;font-weight:800;font-family:inherit;cursor:pointer;">Confirmo expressamente: importar para este cliente</button></div>';
+  }
+  h += '<div style="display:flex;gap:11px;align-items:center;flex-wrap:wrap;margin-top:18px;"><p id="conf-excel-dica" style="flex:1;min-width:200px;margin:0;font-size:13px;color:#777;line-height:1.5;">' +
+    (divergente ? 'Importação bloqueada até a confirmação expressa acima.' : 'Ao confirmar, a posição deste cliente passa a ser a do arquivo, com data de referência ' + esc(c.data || '') + '.') + '</p>' +
+    '<button type="button" id="conf-excel-cancelar" style="background:#fff;color:#111;border:1px solid #cfcfcf;border-radius:10px;padding:11px 19px;font-weight:800;font-family:inherit;cursor:pointer;">Cancelar</button>' +
+    '<button type="button" id="conf-excel-confirmar"' + (divergente ? ' disabled' : '') + ' style="background:' + (divergente ? '#d8d8d8' : '#c9a227') + ';color:' + (divergente ? '#8a8a8a' : '#171205') + ';border:1px solid ' + (divergente ? '#d8d8d8' : '#c9a227') + ';border-radius:10px;padding:11px 19px;font-weight:800;font-family:inherit;cursor:' + (divergente ? 'not-allowed' : 'pointer') + ';">Confirmar importação</button></div>';
+  return h + '</div>';
+}
+function confirmarConferenciaExcel(f) {
+  return new Promise(function (resolve) {
+    var contaSalva = contaSalvaCliente();
+    var fundo = document.createElement('div');
+    fundo.className = 'modal-pos';
+    fundo.style.display = 'flex';
+    fundo.innerHTML = htmlConferenciaExcel(f, contaSalva);
+    document.body.appendChild(fundo);
+    var btnConf = fundo.querySelector('#conf-excel-confirmar');
+    var btnCanc = fundo.querySelector('#conf-excel-cancelar');
+    var btnExpr = fundo.querySelector('#conf-excel-expressa');
+    var dica = fundo.querySelector('#conf-excel-dica');
+    var expressa = false;
+    function fechar(ok) { fundo.remove(); resolve(ok); }
+    if (btnExpr) btnExpr.onclick = function () {
+      expressa = !expressa;
+      btnExpr.setAttribute('aria-pressed', String(expressa));
+      btnExpr.textContent = expressa ? 'Confirmação expressa registrada. Toque para desfazer' : 'Confirmo expressamente: importar para este cliente';
+      btnConf.disabled = !expressa;
+      btnConf.style.background = expressa ? '#c9a227' : '#d8d8d8';
+      btnConf.style.borderColor = expressa ? '#c9a227' : '#d8d8d8';
+      btnConf.style.color = expressa ? '#171205' : '#8a8a8a';
+      btnConf.style.cursor = expressa ? 'pointer' : 'not-allowed';
+      if (dica) dica.textContent = expressa ? 'Você confirmou expressamente. Ao importar, a posição da conta ' + f.rel.conferencia.conta + ' entra neste cliente.' : 'Importação bloqueada até a confirmação expressa acima.';
+    };
+    btnConf.onclick = function () { if (!btnConf.disabled) fechar(true); };
+    btnCanc.onclick = function () { fechar(false); };
+    fundo.onclick = function (ev) { if (ev.target === fundo) fechar(false); };
+  });
+}
+
 // Nubank: Extrato de Custódia (PDF). Caixinhas (RDB), Renda Fixa (CDB, debêntures) e Tesouro Direto; usa o saldo bruto.
 function lerExtratoNubank(linhas) {
   var txt = linhas.join(' ');
@@ -1863,14 +2086,16 @@ function identificarPDF(linhas, nomeArq) {
   }
   return { arq: nomeArq, tipo: 'generico', itens: lerExtratoLinhasPDF(linhas).map(classificarItemGenerico), inst: detectarBanco(linhas.slice(0, 25).join(' '), nomeArq), rotulo: 'Extrato em PDF (leitura genérica)', info: 'Leitura genérica de ' + nomeArq + ': confira o nome, a classe, o instrumento e o valor de cada ativo.' };
 }
-// Planilhas: posição detalhada da XP, carteira em dólar ou leitura genérica
+// Planilhas: posição consolidada da XP, posição detalhada da XP, carteira em dólar ou leitura genérica
 function identificarPlanilha(wb, nomeArq) {
-  var rel = null, topo = wb.SheetNames.join(' ');
+  var rel = null, topo = wb.SheetNames.join(' '), consolidada = null;
   wb.SheetNames.forEach(function (nm) {
     var linhas = XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: '' });
     linhas.slice(0, 8).forEach(function (l) { topo += ' ' + l.join(' '); });
+    if (!consolidada && assinaturaPosicaoConsolidadaXP(nm, linhas)) consolidada = lerPosicaoConsolidadaXP(linhas);
     if (!rel) rel = lerPosicaoDetalhadaXP(linhas);
   });
+  if (consolidada) return { arq: nomeArq, tipo: 'xpconsolidada', rel: consolidada, inst: 'XP', rotulo: 'XP · Posição consolidada (Excel)' };
   if (rel) return { arq: nomeArq, tipo: 'xpexcel', rel: rel, inst: 'XP', rotulo: 'XP · Posição detalhada (Excel)' };
   var usd = lerCarteiraUSD(wb);
   var banco = detectarBanco(topo, nomeArq);
@@ -1926,7 +2151,7 @@ function consolidarFontes(fontes, modo, nomeForcado) {
       baseAtual = null;
     }
   }
-  if (!baseAtual) baseF = ok.filter(function (f) { return f.tipo === 'xperf'; })[0] || ok.filter(function (f) { return f.tipo === 'xpexcel'; })[0] || null;
+  if (!baseAtual) baseF = ok.filter(function (f) { return f.tipo === 'xperf'; })[0] || ok.filter(function (f) { return f.tipo === 'xpexcel' || f.tipo === 'xpconsolidada'; })[0] || null;
   if (novo) { OUTRAS = []; D = baseF ? baseF.rel : baseVazia(); }
   else if (baseF) D = baseF.rel;
   else if (!D) D = baseVazia();
@@ -1971,6 +2196,16 @@ function processarArquivos(lista, modo) {
       return fontes;
     });
   }).then(function (fontes) {
+    var fila = fontes.filter(function (f) { return f.tipo === 'xpconsolidada'; });
+    var passo = Promise.resolve();
+    fila.forEach(function (f) {
+      passo = passo.then(function () {
+        return confirmarConferenciaExcel(f).then(function (okConf) { if (!okConf) f.tipo = 'cancelado'; });
+      });
+    });
+    return passo.then(function () { return fontes.filter(function (f) { return f.tipo !== 'cancelado'; }); });
+  }).then(function (fontes) {
+    if (!fontes.length) { dizer('Importação cancelada. Nada foi salvo e a carteira atual continua como estava.', false); return; }
     var r = consolidarFontes(fontes, modo, forcado);
     if (!r.ok) {
       dizer(r.erros.join(' ') || 'Nenhum arquivo pôde ser lido.', true);
@@ -1981,6 +2216,10 @@ function processarArquivos(lista, modo) {
     r.lidos.forEach(function (l) {
       var a = arqs.filter(function (x) { return x.name === l.arq; })[0];
       if (a) delete ARQS[a.name];
+    });
+    fontes.forEach(function (f) {
+      if (f.tipo !== 'xpconsolidada' || !f.rel.precosMediosArquivo) return;
+      Object.keys(f.rel.precosMediosArquivo).forEach(function (tk) { if (!(PMEDIO[tk] > 0)) PMEDIO[tk] = f.rel.precosMediosArquivo[tk]; });
     });
     msgInst = { t: r.erros.concat(r.infos).join(' '), erro: r.erros.length > 0 };
     ST.novaInst = '';
