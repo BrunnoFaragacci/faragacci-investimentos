@@ -381,7 +381,7 @@ window.crRotuloCliente = crRotuloCliente;
 // acao, tabela de documento e previa de e-mail ficam fora.
 function crOcultarExibir() {
   if (!document.documentElement.hasAttribute('data-cr-ocultar')) return;
-  var SELETOR_CARD = '.kpi,.calc-stat,.stat,.metric,.hero-stat,.fii-kpi-card,.ff-card,.res-card,.painel-card,.foco-stat,.tile';
+  var SELETOR_CARD = '.kpi,.calc-stat,.stat,.metric,.hero-stat,.fii-kpi-card,.ff-card,.res-card,.painel-card,.foco-stat,.tile,[data-cr-ocultar-card]';
   var FORA = '[data-sem-ocultar],.tab-dg,.suc-tab,.modal,.modal-pos,.overlay,#form-overlay,#login-overlay,dialog,[role="dialog"]';
   function usuario() {
     try {
@@ -445,11 +445,18 @@ function crOcultarExibir() {
   function ehCard(el) {
     if (fora(el)) return false;
     if (el.querySelector('input,select,textarea,table,canvas')) return false;
+    if (el.hasAttribute('data-cr-ocultar-card')) return true;
     var botoes = el.querySelectorAll('button,a[href]');
     for (var i = 0; i < botoes.length; i++) {
       if (!botoes[i].classList.contains('cr-oc-olho')) return false;
     }
     return true;
+  }
+  if (!document.getElementById('cr-oc-style')) {
+    var st = document.createElement('style');
+    st.id = 'cr-oc-style';
+    st.textContent = '.cr-oc-card{position:relative;}.cr-oc-olho{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border:none;border-radius:50%;background:transparent;color:#8A8A8A;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.55;}.cr-oc-olho:hover,.cr-oc-olho:focus-visible{opacity:1;background:rgba(0,0,0,.06);color:#111;outline:2px solid #B8863E;outline-offset:1px;}.cr-oc-oculto{display:none!important;}.cr-oc-tab-barra{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 8px;padding:2px 0;}.cr-oc-tab-btn{display:inline-flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:inherit;padding:8px 6px;min-height:36px;text-align:left;max-width:100%;}.cr-oc-tab-btn:focus-visible{outline:2px solid #B8863E;outline-offset:2px;border-radius:8px;}.cr-oc-seta{display:inline-block;transition:transform .15s;font-size:11px;color:#B8863E;flex-shrink:0;}.cr-oc-tab-btn[aria-expanded="false"] .cr-oc-seta{transform:rotate(-90deg);}.cr-oc-tab-cont{font-size:12px;font-weight:500;color:#8A8A8A;white-space:nowrap;}.cr-oc-barra{position:fixed;left:16px;bottom:16px;z-index:9000;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 32px);background:#111;color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 18px 44px rgba(0,0,0,.22);font-family:Poppins,Inter,"Segoe UI",Arial,sans-serif;font-size:12.5px;}.cr-oc-barra .cr-oc-rot{font-weight:700;color:#E8C98A;padding:0 4px;white-space:nowrap;}.cr-oc-barra button{background:#262626;color:#fff;border:1px solid #3A3A3A;border-radius:999px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;min-height:34px;}.cr-oc-barra button:hover{background:#333;}.cr-oc-barra button:focus-visible{outline:2px solid #E8C98A;outline-offset:2px;}.cr-oc-barra .cr-oc-ocultos{color:#E8C98A;font-weight:700;white-space:nowrap;padding:0 2px;}@media (max-width:640px){.cr-oc-barra{left:8px;bottom:8px;right:8px;max-width:none;}.cr-oc-barra .cr-oc-rot{display:none;}}@media print{.cr-oc-olho,.cr-oc-tab-barra,.cr-oc-barra{display:none!important;}}';
+    (document.head || document.documentElement).appendChild(st);
   }
   var barra = null;
   function atualizarBarra() {
