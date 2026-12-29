@@ -486,8 +486,8 @@ function renderRevisao() {
 function renderTudo() {
   renderArqs(); renderRevisao(); renderResultado();
   var n = (document.getElementById('in-nome').value || '').trim();
-  document.getElementById('titulo').textContent = n ? 'Inflação pessoal — ' + n : 'Inflação pessoal';
-  document.title = document.getElementById('titulo').textContent + ' — Faragacci Investimentos';
+  document.getElementById('titulo').textContent = n ? 'Inflação pessoal: ' + n : 'Inflação pessoal';
+  document.title = document.getElementById('titulo').textContent;
   var im = document.getElementById('in-meses');
   if (!MESES_USER) im.placeholder = String(mesesConsiderados());
 }
@@ -503,7 +503,6 @@ function relCss() {
     '.barra-tela button{background:#fff;color:#111;border:none;border-radius:8px;padding:8px 16px;font-weight:700;font-family:inherit;cursor:pointer}',
     '.slide{width:297mm;height:210mm;background:#fff;margin:14px auto;padding:12mm 15mm 0;position:relative;overflow:hidden;page-break-after:always;break-after:page;box-shadow:0 2px 14px rgba(0,0,0,.25)}',
     '.topo{display:flex;justify-content:space-between;align-items:flex-end;font-size:7.5pt;color:#1A1A1A;border-bottom:2px solid #DCDCDC;padding-bottom:2.6mm;height:10mm}.topo>span:first-child{font-weight:700}',
-    '.logo{display:flex;align-items:center;gap:2mm}.logo i{font-style:normal;background:#000;color:#fff;font-weight:700;font-size:7.5pt;width:5.4mm;height:5.4mm;border-radius:1.1mm;display:flex;align-items:center;justify-content:center}.logo b{font-weight:400;font-size:10.5pt;color:#000}',
     'h1{font-weight:300;font-size:22pt;letter-spacing:.01em;color:#666;margin-top:3.2mm;line-height:1.05}',
     'h2{font-weight:700;font-size:8.2pt;letter-spacing:.2em;color:#BC863E;margin:1mm 0 6mm}',
     '.resumo{font-size:10pt;line-height:1.5;max-width:255mm;margin-bottom:6.5mm}',
@@ -527,14 +526,13 @@ function relCss() {
     '.nt{font-size:8pt;color:#8E8E8E;margin-top:3mm;line-height:1.5}',
     '.leg-lin{display:flex;gap:16mm;font-size:8.6pt;margin:0 0 2mm 4mm}.leg-lin i{display:inline-block;width:3mm;height:3mm;border-radius:50%;margin-right:2mm;vertical-align:-.3mm}.graf{width:100%;height:auto}.ax{font-size:11px;fill:#8E8E8E}',
     '.capa{background:#000;color:#fff;padding:0;box-shadow:none}.capa .faixa{position:absolute;left:0;top:0;bottom:0;width:5mm;background:#BC863E}',
-    '.logo-capa{position:absolute;left:29mm;top:50mm;gap:2.6mm}.logo-capa i{background:#fff;color:#000;width:8.6mm;height:8.6mm;font-size:10.5pt;border-radius:1.8mm}.logo-capa b{color:#fff;font-size:15pt}',
-    '.capa .cc{position:absolute;left:29mm;top:74mm;right:30mm}',
+    '.capa .cc{position:absolute;left:29mm;top:54mm;right:30mm}',
     '.capa h1.gr{font-size:38pt;color:#fff;line-height:1.05;margin:0 0 7mm;font-weight:300;letter-spacing:.02em}.capa .cli{font-size:17pt;font-weight:700;color:#C99A55;margin-bottom:12mm}',
     '.lin-capa{font-size:10pt;color:#9A9A9A;margin:3.6mm 0}.lin-capa b{color:#fff}',
     '.fim .marca{font-size:7.6pt;letter-spacing:.1em;color:#BC863E;margin-bottom:8mm;font-weight:600}.fim .cc{top:36mm}',
     '.prs{display:grid;grid-template-columns:1fr 1fr;gap:8mm 18mm;margin-top:9mm}.pr{display:flex;gap:3.2mm}.pr .num{flex:none;width:6.2mm;height:6.2mm;border-radius:50%;background:#BC863E;color:#fff;font-weight:700;font-size:8pt;display:flex;align-items:center;justify-content:center;margin-top:.4mm}',
     '.pr h3{font-size:11pt;font-weight:600;margin-bottom:1.6mm;color:#fff}.pr p{font-size:8.6pt;line-height:1.55;color:#A8A8A8}',
-    '.assin{margin-top:12mm;border-top:1px solid #444;width:50mm;padding-top:4mm}.assin b{display:block;font-size:11pt;color:#BC863E}.assin span{font-size:8.5pt;color:#9A9A9A}',
+    '.assin{margin-top:12mm;border-top:1px solid #444;width:50mm;padding-top:4mm}.assin b{display:block;font-size:11pt;color:#BC863E}',
     '.aviso{margin-top:9mm;font-size:7.6pt;color:#777;max-width:200mm}.rod-fim{position:absolute;left:29mm;bottom:11mm;font-size:7.6pt;color:#777}',
     '@media print{body{background:#fff}.barra-tela{display:none}.slide{margin:0;box-shadow:none}}'
   ].join('\n');
@@ -579,15 +577,15 @@ function gerarRelatorio() {
   var dif = r.pessoal - IPCA.geral, S = [];
   var rows = r.rows.filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; });
   function slide(sub, resumo, corpo, seg) {
-    return '<section class="slide"><header class="topo"><span>Assessoria de investimentos</span><span class="logo"><i>FI</i><b>Faragacci Investimentos</b></span></header><h1>INFLAÇÃO PESSOAL</h1><h2>' + esc(sub) + '</h2>' + (resumo ? '<p class="resumo">' + resumo + '</p>' : '') + '<div class="corpo">' + corpo + '</div>' + (seg ? '<p class="seguinte">A seguir: ' + esc(seg) + '</p>' : '') +
-      '<footer class="rodape"><span>' + esc(nome) + ' · ' + fmtRS(r.tot) + ' por mês</span><span>Faragacci Investimentos · ' + dataTxt + ' · página @@N@@ de @@T@@</span></footer></section>';
+    return '<section class="slide"><header class="topo"><span>Assessoria de investimentos</span></header><h1>INFLAÇÃO PESSOAL</h1><h2>' + esc(sub) + '</h2>' + (resumo ? '<p class="resumo">' + resumo + '</p>' : '') + '<div class="corpo">' + corpo + '</div>' + (seg ? '<p class="seguinte">A seguir: ' + esc(seg) + '</p>' : '') +
+      '<footer class="rodape"><span>' + esc(nome) + ' · ' + fmtRS(r.tot) + ' por mês</span><span>' + dataTxt + ' · página @@N@@ de @@T@@</span></footer></section>';
   }
   function kpis(itens) { return '<div class="kpis">' + itens.map(function (k, i) { return '<div class="kp' + (i === 0 ? ' pri' : '') + '"><span class="kr">' + esc(k.r) + '</span><b' + (k.c ? ' class="' + k.c + '"' : '') + '>' + esc(k.v) + '</b><small>' + esc(k.s || '') + '</small>' + (i === 0 ? '<u></u>' : '') + '</div>'; }).join('') + '</div>'; }
   function sec(t, dir) { return '<div class="sec"><span><i></i>' + esc(t) + '</span>' + (dir ? '<em>' + esc(dir) + '</em>' : '') + '</div>'; }
   var sinal = function (v) { return (v > 0 ? '+' : '') + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 
   // capa
-  S.push('<section class="slide capa"><div class="faixa"></div><div class="logo logo-capa"><i>FI</i><b>Faragacci Investimentos</b></div><div class="cc"><h1 class="gr">INFLAÇÃO<br>PESSOAL</h1><div class="cli">' + esc(nome) + '</div>' +
+  S.push('<section class="slide capa"><div class="faixa"></div><div class="cc"><h1 class="gr">INFLAÇÃO<br>PESSOAL</h1><div class="cli">' + esc(nome) + '</div>' +
     '<div class="lin-capa"><span>Inflação pessoal em 12 meses</span> <b>' + fmtP(r.pessoal, 2) + '</b></div><div class="lin-capa"><span>IPCA oficial</span> <b>' + fmtP(IPCA.geral, 2) + ' (' + esc(IPCA.mes) + ')</b></div>' +
     '<div class="lin-capa"><span>Gasto mensal analisado</span> <b>' + fmtRS(r.tot) + '</b></div>' + (assessor ? '<div class="lin-capa"><span>Assessor</span> <b>' + esc(assessor) + '</b></div>' : '') + '<div class="lin-capa"><span>Emitido em</span> <b>' + dataTxt + '</b></div></div></section>');
 
@@ -635,7 +633,7 @@ function gerarRelatorio() {
     '<div class="pr"><span class="num">1</span><div><h3>Compare com o IPCA oficial</h3><p>Sua inflação pessoal é de ' + fmtP(r.pessoal, 2) + ' ao ano, contra ' + fmtP(IPCA.geral, 2) + ' do IPCA. A diferença decorre do peso de cada grupo no seu orçamento.</p></div></div>' +
     '<div class="pr"><span class="num">2</span><div><h3>Proteja o poder de compra</h3><p>Para apenas acompanhar a sua inflação, o patrimônio precisa render ao menos ' + fmtP(bruto, 2) + ' ao ano, brutos de Imposto de Renda.</p></div></div>' +
     '<div class="pr"><span class="num">3</span><div><h3>Atualize periodicamente</h3><p>O padrão de gastos e os índices mudam. Recomenda-se refazer a análise a cada trimestre, com novas faturas.</p></div></div></div>' +
-    '<div class="assin">' + (assessor ? '<b>' + esc(assessor) + '</b>' : '') + '<span>Faragacci Investimentos</span></div><p class="aviso">Estimativa com base nos gastos informados e nos índices de inflação do ' + esc(IPCA.fonte) + '. Material de caráter meramente informativo; não constitui recomendação de investimento.</p></div><div class="rod-fim">Faragacci Investimentos · ' + dataTxt + '</div></section>');
+    '<div class="assin"><b>' + esc(assessor || 'Brunno Faragacci') + '</b></div><p class="aviso">Estimativa com base nos gastos informados e nos índices de inflação do ' + esc(IPCA.fonte) + '. Material de caráter meramente informativo; não constitui recomendação de investimento.</p></div><div class="rod-fim">' + dataTxt + '</div></section>');
 
   var n = S.length;
   var corpo = S.map(function (x, i) { return x.split('@@N@@').join(String(i + 1)).split('@@T@@').join(String(n)); }).join('\n');
