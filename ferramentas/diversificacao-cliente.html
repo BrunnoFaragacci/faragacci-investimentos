@@ -109,14 +109,14 @@ function formatarNumero(v, casas) {
 }
 
 function carregarCliente() {
-  sb.from('clientes').select('nome').eq('id', CLIENTE_ID).is('excluido_em', null).single().then(function(r) {
+  sb.from('clientes').select('nome,codigo').eq('id', CLIENTE_ID).is('excluido_em', null).single().then(function(r) {
     if (r.error || !r.data) {
       document.getElementById('titulo-cliente').textContent = 'Cliente não encontrado';
       document.getElementById('div-nota').textContent = 'Não foi possível carregar este cliente (ele pode ter sido excluído, ou você não tem acesso a ele).';
       return;
     }
-    document.getElementById('titulo-cliente').textContent = r.data.nome;
-    document.title = r.data.nome + ' — Faragacci Investimentos';
+    document.getElementById('titulo-cliente').textContent = crNomeCliente(r.data);
+    document.title = crNomeCliente(r.data) + ' — Faragacci Investimentos';
   });
 }
 

@@ -227,10 +227,11 @@ function criar(tag, texto, classe) {
   return e;
 }
 function contaENome(c) {
-  var p = String(c.nome || '').split('|');
-  // há cadastros com o número da conta colado no início do nome
-  var limpo = function (n) { return n.trim().replace(/^[0-9]+(?=[^0-9])/, '').trim(); };
-  return p.length > 1 ? { conta: p[0].trim(), nome: limpo(p.slice(1).join('|')) } : { conta: '', nome: limpo(p[0]) };
+  // codigo na coluna propria; registro antigo com codigo colado no
+  // nome continua legivel pela reserva do comum.js
+  var s = crSepararCodigoNome(c || {});
+  var nome = s.nome.replace(/^[0-9]+(?=[^0-9])/, '').trim();
+  return { conta: s.codigo, nome: nome };
 }
 function primeiroNome(c) {
   var n = (contaENome(c).nome.split(' ')[0] || '').toLowerCase();
@@ -246,7 +247,7 @@ function exibidos() {
   var termo = $('busca').value.trim().toLowerCase();
   var curvas = Array.prototype.filter.call(document.querySelectorAll('#curvas input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
   return clientes.filter(function (c) {
-    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || (String(c.nome) + ' ' + String(c.apelido || '')).toLowerCase().indexOf(termo) > -1);
+    return curvas.indexOf(c.curva_relacionamento || '') > -1 && (!termo || (crNomeCliente(c) + ' ' + String(c.apelido || '') + ' ' + crCodigoCliente(c)).toLowerCase().indexOf(termo) > -1);
   });
 }
 function selecionados() { return clientes.filter(function (c) { return marcados[c.id] && temEmail(c) && (!AnexosClientes.ativo() || AnexosClientes.de(c.id).length); }); }
@@ -389,7 +390,7 @@ $('gerar').onclick = gerar;
     $('aviso-login').textContent = 'Seu usuário não tem permissão de e-mail em massa. Peça ao master para liberar em Gerenciar usuários.';
     return;
   }
-  var res = await sb.from('clientes').select('id,nome,apelido,email,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
+  var res = await sb.from('clientes').select('id,nome,codigo,apelido,email,curva_relacionamento').eq('user_id', sessao.user.id).is('excluido_em', null);
   if (res.error) { $('aviso-login').hidden = false; $('aviso-login').textContent = 'Não foi possível carregar os clientes: ' + res.error.message; return; }
   clientes = res.data.sort(function (a, b) { return contaENome(a).nome.localeCompare(contaENome(b).nome, 'pt-BR'); });
   ['A', 'B', 'C', 'D', ''].forEach(function (curva) {
