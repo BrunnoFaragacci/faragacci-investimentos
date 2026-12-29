@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cr-ocultar>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -945,7 +945,7 @@ document.getElementById('btn-exportar-excel-cr').addEventListener('click', funct
   var livro=XLSX.utils.book_new();
   var nomesUsados={};
   tabelas.forEach(function(tabela,i){
-    var clone=tabela.cloneNode(true);
+    var clone=tabela.cloneNode(true); if(window.crOcultarLimparClone)crOcultarLimparClone(clone);
     Array.prototype.forEach.call(clone.querySelectorAll('button, input'), function(el){ el.remove(); });
     var nomeBase=(NOMES_TABELAS[i]||('Tabela '+(i+1))).substring(0,31);
     var nome=nomeBase, contador=1;
