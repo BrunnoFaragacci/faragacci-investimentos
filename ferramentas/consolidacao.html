@@ -1376,7 +1376,7 @@ function renderSelCliente() {
 }
 function carregarClientes() {
   if (!sb || !logado) return Promise.resolve();
-  return sb.from('clientes').select('id,nome,apelido').is('excluido_em', null).order('nome', { ascending: true }).then(function (r) { CLIENTES = r.error ? [] : (r.data || []); renderSelCliente(); retomarUltimoCliente(); });
+  return sb.from('clientes').select('id,nome,apelido,email').is('excluido_em', null).order('nome', { ascending: true }).then(function (r) { CLIENTES = r.error ? [] : (r.data || []); renderSelCliente(); retomarUltimoCliente(); });
 }
 function carregarSalvas() {
   if (!sb || !logado) return Promise.resolve();
@@ -7495,7 +7495,7 @@ function htmlFiltros() {
   return '<div class="filtros"><b>Filtros ativos</b>' + chips + '<span class="filtros-n">' + n + ' de ' + R.itens.length + ' posições</span><button type="button" class="btn btn-peq" data-limpar="1">Limpar filtros</button></div>';
 }
 // ── Vender ações: seleção e corpo do e-mail copiado (só o corpo, sem assunto) ──
-var VENDA = { aberta: false, chave: '', linhas: null, codigoManual: '', erro: '', status: '', statusTipo: '', copiado: false, fallback: '' };
+var VENDA = { aberta: false, chave: '', linhas: null, codigoManual: '', erro: '', status: '', statusTipo: '', copiado: false, fallback: '', emailCopiado: false, emailStatus: '', emailErro: false };
 function vendaPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
 function vendaCliente() {
   var c = CLIENTES.filter(function (x) { return CLI && x.id === CLI.id; })[0] || {};
@@ -7503,7 +7503,8 @@ function vendaCliente() {
   var nome = nomeSemConta((CLI && CLI.nome) || nomeClienteAtual() || '');
   var saudacao = apelido || nome.split(/\s+/).filter(Boolean)[0] || '';
   if (saudacao) saudacao = saudacao.charAt(0).toUpperCase() + saudacao.slice(1);
-  return { saudacao: saudacao, codigo: contaSalvaCliente() || VENDA.codigoManual || '', temCodigoCadastro: !!contaSalvaCliente() };
+  var email = String(c.email || (CLI && CLI.email) || '').trim();
+  return { saudacao: saudacao, codigo: contaSalvaCliente() || VENDA.codigoManual || '', temCodigoCadastro: !!contaSalvaCliente(), email: email };
 }
 function vendaLinhasBase() {
   return ativosAnalise().filter(function (a) { return a.tipo === 'acao' && a.qtd > 0 && !a.semQtd; }).map(function (a) {
@@ -7514,7 +7515,7 @@ function vendaLinhasBase() {
 function vendaIniciar() {
   var chave = (CLI && CLI.id ? CLI.id : '') + '|' + vendaLinhasBase().map(function (l) { return l.ticker; }).join(',');
   if (VENDA.linhas && VENDA.chave === chave) return;
-  VENDA.chave = chave; VENDA.linhas = vendaLinhasBase(); VENDA.codigoManual = ''; VENDA.erro = ''; VENDA.status = ''; VENDA.copiado = false; VENDA.fallback = '';
+  VENDA.chave = chave; VENDA.linhas = vendaLinhasBase(); VENDA.codigoManual = ''; VENDA.erro = ''; VENDA.status = ''; VENDA.copiado = false; VENDA.fallback = ''; VENDA.emailCopiado = false; VENDA.emailStatus = ''; VENDA.emailErro = false;
 }
 function vendaLinhaValida(l) {
   return !l.sel || (Number.isInteger(l.qtd) && l.qtd >= 1 && (l.fora || l.posicao === null || l.qtd <= l.posicao));
@@ -7576,7 +7577,16 @@ function htmlVendaAcoes() {
     return '<tr><td style="border:1px solid #000;padding:6px 10px;">' + esc(l.ticker) + '</td><td style="border:1px solid #000;padding:6px 10px;">VENDA</td><td style="border:1px solid #000;padding:6px 10px;">' + (Number.isInteger(l.qtd) ? l.qtd : '') + '</td><td style="border:1px solid #000;padding:6px 10px;' + (c.codigo ? '' : 'color:#b3261e;font-weight:700;') + '">' + esc(c.codigo || 'sem código') + '</td></tr>';
   }).join('') : '<tr><td colspan="4" style="border:1px solid #000;padding:14px 10px;text-align:center;color:#999;">Selecione ao menos um ativo para montar a tabela.</td></tr>';
   var rotuloBotao = VENDA.copiado ? 'Copiado. Cole com Ctrl+V no Outlook' : !sel.length ? 'Selecione um ativo para copiar' : !validas ? 'Corrija a quantidade para copiar' : !c.saudacao ? 'Selecione o cliente para copiar' : !c.codigo ? 'Informe o código da conta para copiar' : 'Copiar corpo do e-mail';
-  var direita = '<p class="nota" style="margin:0 0 12px;">Exatamente o seu modelo. Sem assunto, sem abrir o Outlook: só o corpo, pronto para o Ctrl+V.</p>' +
+  var caixaEmail = c.email
+    ? '<div style="background:#fff3d1;border:1.5px solid #e3c26a;border-radius:14px;padding:16px 18px;color:#2b2110;margin-bottom:16px;">' +
+      '<p style="margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#7a5a06;">Para · E-mail do cliente</p>' +
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;"><span style="font-size:19px;font-weight:800;word-break:break-all;">' + esc(c.email) + '</span>' +
+      '<button type="button" data-venda-copiar-email="1" style="margin-left:auto;border:0;border-radius:10px;min-height:44px;padding:10px 16px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;' + (VENDA.emailCopiado ? 'background:#177245;color:#fff;' : 'background:#111110;color:#f5c542;') + '">' + (VENDA.emailCopiado ? 'E-mail copiado' : 'Copiar e-mail') + '</button></div>' +
+      '<p style="margin:10px 0 0;font-size:13.5px;color:#5c4a17;">Copie e cole no campo <b>Para</b> do Outlook, depois copie o corpo abaixo.</p>' +
+      (VENDA.emailStatus ? '<p style="margin:8px 0 0;font-size:14px;font-weight:700;color:' + (VENDA.emailErro ? '#b3261e' : '#146c43') + ';">' + esc(VENDA.emailStatus) + '</p>' : '') + '</div>'
+    : '<div style="border:1.5px dashed #cfc7b4;border-radius:14px;padding:16px 18px;color:#66635b;font-size:14.5px;line-height:1.5;margin-bottom:16px;">' +
+      '<b style="color:#171713;">Este cliente não tem e-mail cadastrado.</b> O corpo abaixo pode ser copiado normalmente. Para o e-mail aparecer aqui nas próximas vezes, cadastre em <a href="meus-clientes.html" target="_blank" rel="noopener" style="color:#9a6f06;font-weight:700;">Meus Clientes</a>.</div>';
+  var direita = caixaEmail + '<p class="nota" style="margin:0 0 12px;">Exatamente o seu modelo. Sem assunto, sem abrir o Outlook: só o corpo, pronto para o Ctrl+V.</p>' +
     '<div style="border:1px solid #e2e2de;border-radius:12px;padding:22px 20px;background:#fff;font-family:Calibri,Arial,sans-serif;font-size:15.5px;line-height:1.45;color:#000;">' +
     '<p style="margin:0 0 14px;">Olá, ' + esc(c.saudacao || 'cliente') + '.<br>Tudo bem?</p>' +
     '<p style="margin:0 0 14px;">Solicito seu “de acordo” para a movimentação, a preço de mercado, dos ativos abaixo, em sua conta código:</p>' +
@@ -7591,6 +7601,25 @@ function htmlVendaAcoes() {
     (VENDA.fallback ? '<p class="nota" style="margin:12px 0 8px;">A cópia automática foi bloqueada. Selecione o texto abaixo e copie com Ctrl+C:</p><textarea id="venda-fallback" readonly style="width:100%;min-height:150px;border:1.5px solid #d9d9d4;border-radius:12px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;box-sizing:border-box;">' + esc(VENDA.fallback) + '</textarea>' : '');
   return '<div class="tiles"><div class="tile t12"><div class="tile-tit">Vender ações</div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;align-items:start;"><div>' + esquerda + '</div><div>' + direita + '</div></div></div></div>';
+}
+function vendaCopiarEmail() {
+  if (!vendaPodeEditar()) return;
+  var email = vendaCliente().email;
+  if (!email) return;
+  function ok() { VENDA.emailCopiado = true; VENDA.emailErro = false; VENDA.emailStatus = 'E-mail copiado. Cole no Para.'; render(); }
+  function falha() { VENDA.emailCopiado = false; VENDA.emailErro = true; VENDA.emailStatus = 'Não foi possível copiar automaticamente. Selecione o e-mail acima e use Ctrl+C.'; render(); }
+  function reserva() {
+    var ta = document.createElement('textarea');
+    ta.value = email; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var feito = false;
+    try { feito = document.execCommand('copy'); } catch (e) { feito = false; }
+    document.body.removeChild(ta);
+    if (feito) ok(); else falha();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(email).then(ok, reserva);
+  else reserva();
 }
 function vendaCopiar() {
   if (!vendaPodeCopiar()) return;
@@ -7664,6 +7693,7 @@ function aplicarAcaoVenda(t) {
     if (!VENDA.erro) VENDA.linhas.push({ ticker: ticker, nome: 'Adicionado manualmente, conferir na conta', posicao: null, preco: 0, saldo: 0, sel: true, qtd: qtd, fora: true });
     mudou(); return true;
   }
+  if (ach('[data-venda-copiar-email]')) { vendaCopiarEmail(); return true; }
   if (ach('[data-venda-copiar]')) { vendaCopiar(); return true; }
   return false;
 }
