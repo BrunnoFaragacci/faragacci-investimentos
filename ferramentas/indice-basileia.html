@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cr-ocultar>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -468,7 +468,7 @@ function configurarSelecaoPrintBasileia() {
     captura.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:24px;width:max-content;' +
       'font-family:' + getComputedStyle(document.body).fontFamily + ';';
 
-    var wrapClone = wrapOriginal.cloneNode(true);
+    var wrapClone = wrapOriginal.cloneNode(true); if(window.crOcultarLimparClone)crOcultarLimparClone(wrapClone);
     wrapClone.style.overflow = 'visible';
     wrapClone.style.maxHeight = 'none';
     var tabelaClone = wrapClone.querySelector('.basileia-table');
@@ -533,7 +533,7 @@ document.getElementById('btn-exportar-excel-basileia').addEventListener('click',
   if (typeof XLSX === 'undefined') { crToast('erro', 'Não foi possível carregar o gerador de Excel. Tente novamente em instantes.'); return; }
   var tabela = document.querySelector('.basileia-table');
   if (!tabela) { crToast('info', 'Nenhuma tabela disponível para exportar.'); return; }
-  var clone = tabela.cloneNode(true);
+  var clone = tabela.cloneNode(true); if(window.crOcultarLimparClone)crOcultarLimparClone(clone);
   Array.prototype.forEach.call(clone.querySelectorAll('button, input[type="checkbox"], .th-tip-box'), function (el) { el.remove(); });
   var planilha = XLSX.utils.table_to_sheet(clone);
   var livro = XLSX.utils.book_new();
