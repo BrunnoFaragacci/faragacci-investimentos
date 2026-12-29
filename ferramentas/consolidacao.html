@@ -142,24 +142,6 @@ table.ff-tab a:hover{text-decoration:underline;}
 .ff-bw{flex:1;height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden;}
 .ff-bf{height:100%;background:#111;border-radius:5px;}
 .ff-bv{font-size:12px;color:var(--ink-soft);white-space:nowrap;min-width:170px;text-align:right;}
-.ff-aviso{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff7e0;border:1px solid #f0d488;border-radius:14px;padding:14px 18px;margin:0 0 22px;font-size:14px;line-height:1.5;color:#6b5510;max-width:980px;}
-.ff-aviso strong{color:#54420a;}
-.ff-aviso .ff-aviso-txt{flex:1 1 320px;}
-.ff-mostrar-todos{background:#fff;border:1px solid #d9b84a;color:#6b5510;border-radius:9px;padding:9px 16px;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;min-height:40px;}
-.ff-mostrar-todos:hover{background:#fff3cf;}
-.ff-mostrar-todos:disabled{opacity:.55;cursor:default;}
-.ff-selo{display:inline-block;margin-top:7px;background:#fff3cf;border:1px solid #ecd27e;color:#6b5510;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;}
-table.ff-tab tr.ff-oculto td:not(.ff-toggle-cel){opacity:.42;}
-table.ff-tab tr.ff-oculto td.n a,table.ff-tab tr.ff-oculto td.n .ff-nome{text-decoration:line-through;text-decoration-thickness:1px;}
-.ff-toggle{display:inline-flex;align-items:center;gap:9px;background:none;border:0;padding:8px 4px;min-height:40px;border-radius:10px;font-family:inherit;cursor:pointer;}
-.ff-toggle:disabled{cursor:default;}
-.ff-toggle:focus-visible,.ff-mostrar-todos:focus-visible{outline:3px solid #9ec5ff;outline-offset:2px;}
-.ff-switch{width:46px;height:26px;border-radius:999px;background:#12805c;position:relative;flex:none;transition:background .2s ease;}
-.ff-switch::after{content:"";position:absolute;top:3px;left:23px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s ease;}
-.ff-toggle[aria-checked="false"] .ff-switch{background:#c3c7cd;}
-.ff-toggle[aria-checked="false"] .ff-switch::after{left:3px;}
-.ff-toggle-txt{font-size:13px;font-weight:700;color:#12805c;white-space:nowrap;}
-.ff-toggle[aria-checked="false"] .ff-toggle-txt{color:#8a8f98;}
 .ff-qtd-sub{display:block;font-size:12.5px;font-weight:500;color:var(--ink-soft);margin-top:2px;}
 .ff-bl.ff-zero .ff-bn,.ff-bl.ff-zero .ff-bv{color:#a3a8b0;}
 .ff-sem-calculo{font-size:13.5px;color:var(--ink-soft);margin:0 0 22px;}
@@ -363,9 +345,14 @@ body.modo-cliente .col-acoes,body.modo-cliente [data-pos-novo],body.modo-cliente
 
 <script>
 var D = null, R = null, perfilSel = null;
-// Fundos fechados fora do cálculo da seção (escolha por cliente, salva no pacote da consolidação)
-var FF_OCULTOS = [], FF_OCULTOS_DONO = '';
-function ffNormalizarOcultos(lista) {
+// No cálculo em todas as tabelas (aprovado em 29/12/2026, opção A no
+// print). Escolha por cliente e por tabela, salva no pacote da
+// consolidação, reaplicada na reimportação por identificador com o
+// nome normalizado de reserva e trava de dono. Fora do cálculo tira a
+// linha só dos números da seção: patrimônio total, alocação geral,
+// rentabilidade, DARF, venda e envio ficam intactos.
+var NC_TABELAS = {}, NC_DONO = '';
+function ncNormalizarLista(lista) {
   var saida = [], vistos = {};
   (Array.isArray(lista) ? lista : []).forEach(function (x) {
     var id = '', nome = '';
@@ -379,20 +366,82 @@ function ffNormalizarOcultos(lista) {
   });
   return saida;
 }
-function ffDefinirOcultos(lista, dono) { FF_OCULTOS = ffNormalizarOcultos(lista); FF_OCULTOS_DONO = dono || ''; }
-function ffOcultosDados(id) {
-  if (FF_OCULTOS_DONO && id && FF_OCULTOS_DONO !== id) return [];
-  return FF_OCULTOS.map(function (x) { return { id: x.id, nome: x.nome }; });
+function ncNormalizarTabelas(dados, legadoFechados) {
+  var saida = {};
+  if (dados && typeof dados === 'object' && !Array.isArray(dados)) {
+    Object.keys(dados).forEach(function (tabela) {
+      var lista = ncNormalizarLista(dados[tabela]);
+      if (lista.length) saida[tabela] = lista;
+    });
+  }
+  if (!saida.fechados && legadoFechados) {
+    var legado = ncNormalizarLista(legadoFechados);
+    if (legado.length) saida.fechados = legado;
+  }
+  return saida;
 }
-function ffEstaOculto(c, p) {
-  var id = c && c.id ? String(c.id) : '';
-  var nomes = [compacto(c && c.nome), compacto(p && p.nome)];
-  return FF_OCULTOS.some(function (x) {
-    if (x.id && id && x.id === id) return true;
-    return !!x.nome && nomes.indexOf(x.nome) !== -1;
+function ncDefinir(dados, dono, legadoFechados) {
+  NC_TABELAS = ncNormalizarTabelas(dados, legadoFechados);
+  NC_DONO = dono || '';
+}
+function ncDados(id) {
+  if (NC_DONO && id && NC_DONO !== id) return {};
+  var saida = {};
+  Object.keys(NC_TABELAS).forEach(function (tabela) {
+    if (NC_TABELAS[tabela].length) saida[tabela] = NC_TABELAS[tabela].map(function (x) { return { id: x.id, nome: x.nome }; });
+  });
+  return saida;
+}
+function ncLista(tabela) { return NC_TABELAS[tabela] || []; }
+function ncEstaFora(tabela, id, nome) {
+  var idTxt = id === undefined || id === null ? '' : String(id);
+  var nomeTxt = compacto(nome || '');
+  return ncLista(tabela).some(function (x) {
+    if (x.id && idTxt && x.id === idTxt) return true;
+    return !!x.nome && !!nomeTxt && x.nome === nomeTxt;
   });
 }
-function ffPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
+function ncAlternar(tabela, id, nome) {
+  var idTxt = id === undefined || id === null ? '' : String(id);
+  var nomeTxt = compacto(nome || '');
+  if (ncEstaFora(tabela, idTxt, nome)) {
+    NC_TABELAS[tabela] = ncLista(tabela).filter(function (x) {
+      return !((x.id && idTxt && x.id === idTxt) || (x.nome && nomeTxt && x.nome === nomeTxt));
+    });
+  } else {
+    NC_TABELAS[tabela] = ncNormalizarLista(ncLista(tabela).concat([{ id: idTxt, nome: nomeTxt }]));
+  }
+  if (!NC_TABELAS[tabela].length) delete NC_TABELAS[tabela];
+  NC_DONO = CLI.id || NC_DONO;
+}
+function ncMostrarTodos(tabela) {
+  delete NC_TABELAS[tabela];
+  NC_DONO = CLI.id || NC_DONO;
+}
+function ncPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
+function ncInterruptor(tabela, id, nome, fora) {
+  if (window.crNoCalculo) return crNoCalculo.celula({ tabela: tabela, id: id || '', nome: nome || '', fora: fora, disabled: !ncPodeEditar() });
+  return '<td></td>';
+}
+function ncSelo(fora) { return fora && window.crNoCalculo ? crNoCalculo.selo() : ''; }
+function ncBotaoMostrar(tabela, quantidadeFora) {
+  return window.crNoCalculo ? crNoCalculo.mostrarTodos(tabela, quantidadeFora, !ncPodeEditar()) : '';
+}
+function ncForaNaPosicao(p) {
+  if (!p) return false;
+  return Object.keys(NC_TABELAS).some(function (tabela) {
+    return ncEstaFora(tabela, p.ticker || '', p.nome || '') || ncEstaFora(tabela, '', p.ticker || '');
+  });
+}
+// Compatibilidade com o pacote antigo de Fundos Fechados.
+function ffNormalizarOcultos(lista) { return ncNormalizarLista(lista); }
+function ffDefinirOcultos(lista, dono) { ncDefinir(null, dono, lista); }
+function ffOcultosDados(id) { return ncDados(id).fechados || []; }
+function ffEstaOculto(c, p) {
+  return ncEstaFora('fechados', c && c.id ? String(c.id) : '', (c && c.nome) || (p && p.nome) || '') ||
+    ncEstaFora('fechados', '', (p && p.nome) || '');
+}
+function ffPodeEditar() { return ncPodeEditar(); }
 var OUTRAS = [];   // extratos de outras instituições: [{ inst, arquivos, itens: [{ nome, estrategia, instr, valor }] }]
 
 // ── Utilitários ──
@@ -1439,7 +1488,7 @@ function salvarCarteira() {
     cliente_id: CLI.id || null, cliente_nome: nomeClienteAtual() || null, conta: D.cab.conta || null, data_ref: iso,
     patrimonio: D.kpi.patrimonio, patrimonio_outras: outrasTot,
     rent_ano: D.kpi.per.ano ? D.kpi.per.ano.rent : null, rent_12m: D.kpi.per.m12 ? D.kpi.per.m12.rent : null,
-    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(CLI.id), darfPrejuizo: darfPrejDados(CLI.id) }
+    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(CLI.id), noCalculo: ncDados(CLI.id), darfPrejuizo: darfPrejDados(CLI.id) }
   };
   dizer('Salvando...', false);
   var busca = iso ? sb.from('consolidacao_carteiras').select('id').eq('conta', D.cab.conta || '').eq('data_ref', iso) : null;
@@ -1463,7 +1512,7 @@ function abrirRegistro(id) {
   sb.from('consolidacao_carteiras').select('dados,cliente_id,cliente_nome,data_ref').eq('id', id).single().then(function (r) {
     var dd = r && r.data && r.data.dados;
     if (!r || r.error || !dd || !dd.D) { crToast('erro', 'Não foi possível abrir o registro' + (r && r.error ? ': ' + r.error.message : '.')); return; }
-    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, r.data.cliente_id || ''); darfDefinirPrej(dd.darfPrejuizo, r.data.cliente_id || ''); msgInst = { t: '', erro: false };
+    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, r.data.cliente_id || '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, r.data.cliente_id || ''); msgInst = { t: '', erro: false };
     D.inst = D.inst || INST_PADRAO;
     var cadReg = CLIENTES.filter(function (x) { return x.id === r.data.cliente_id; })[0];
     CLI = cadReg ? cliDeCliente(cadReg) : (r.data.cliente_id ? { id: r.data.cliente_id, nome: nomeSemConta(r.data.cliente_nome), codigo: crCodigoCliente(r.data.cliente_nome), apelido: '', email: '' } : { id: '', nome: '', codigo: '', apelido: '', email: '' });
@@ -3843,7 +3892,7 @@ function entrarModoCliente(row) {
 function sairModoCliente() {
   MODO_CLIENTE = false;
   document.body.classList.remove('modo-cliente');
-  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ffDefinirOcultos([], ''); CLI = { id: '', nome: '', codigo: '', apelido: '', email: '' };
+  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ncDefinir(null, ''); CLI = { id: '', nome: '', codigo: '', apelido: '', email: '' };
   zerarPerfis('');
   document.getElementById('in-cliente').value = '';
   sincronizarCamposCliente();
@@ -3881,7 +3930,7 @@ function atualizarRotuloCarregar() {
 }
 function limparCarteira() {
   clearTimeout(tGravar);
-  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ffDefinirOcultos([], '');
+  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ncDefinir(null, '');
   zerarPerfis('');
   msgInst = { t: '', erro: false }; ESTADO_GRAV = { t: '', erro: false };
   document.getElementById('painel').hidden = true;
@@ -3909,7 +3958,7 @@ function gravarConsolidacao() {
   var id = CLI.id, nome = CLI.nome;
   DONO = id;
   return Promise.resolve().then(function () {
-    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(id), darfPrejuizo: darfPrejDados(id) }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
+    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(id), noCalculo: ncDados(id), darfPrejuizo: darfPrejDados(id) }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
   }).then(function (r) {
     ESTADO_GRAV = r.error ? { t: 'Não foi possível salvar a consolidação: ' + r.error.message, erro: true } : { t: 'Dados salvos no site para ' + nome + ' em ' + dataHoraBR(new Date().toISOString()) + '. Os arquivos enviados não são armazenados.', erro: false };
     atualizarIndicadorGravacao();
@@ -3925,7 +3974,7 @@ function gerarResumoDe(id, nome) {
     var dd = r.data && r.data.dados;
     if (!dd || !dd.D) return null;
     MODO_CLIENTE = true; CLI = { id: '', nome: nomeSemConta(nome), codigo: crCodigoCliente(nome), apelido: '', email: '' }; DONO = '';
-    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, ''); darfDefinirPrej(dd.darfPrejuizo, '');
+    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, '');
     if (!D.vazia) D.inst = D.inst || INST_PADRAO;
     if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else zerarPerfis('');
     ST.cambio = dd.cambio || '';
@@ -3953,7 +4002,7 @@ function retomarUltimoCliente() {
   carregarConsolidacaoCliente(c.id, true);
 }
 function restaurarConsolidacao(dd) {
-  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ffDefinirOcultos(dd.fundosFechadosOcultos, CLI.id || ''); darfDefinirPrej(dd.darfPrejuizo, CLI.id || ''); DONO = CLI.id || ''; msgInst = { t: '', erro: false };
+  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, CLI.id || '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, CLI.id || ''); DONO = CLI.id || ''; msgInst = { t: '', erro: false };
   if (!D.vazia) D.inst = D.inst || INST_PADRAO;
   if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else { zerarPerfis(CLI.id); if (CLI.id) carregarPerfilCliente(CLI.id); }
   if (dd.cambio) ST.cambio = dd.cambio;
@@ -3972,7 +4021,7 @@ function carregarConsolidacaoCliente(id, silencioso) {
     var st = document.getElementById('status');
     if (!dd || !dd.D) {
       carregarPerfilCliente(id);
-      if (temDados) { if (FF_OCULTOS_DONO && FF_OCULTOS_DONO !== id) ffDefinirOcultos([], id); DONO = id; agendarGravacao(); agendarSalvarPerfil(); st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '.'; }
+      if (temDados) { if (NC_DONO && NC_DONO !== id) ncDefinir(null, id); DONO = id; agendarGravacao(); agendarSalvarPerfil(); st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '.'; }
       else { st.style.color = 'var(--ink-soft)'; st.textContent = 'Nenhuma consolidação salva para ' + CLI.nome + '. Carregue os arquivos do cliente.'; }
       atualizarRotuloCarregar();
       return;
@@ -3981,7 +4030,7 @@ function carregarConsolidacaoCliente(id, silencioso) {
       // arquivos enviados antes de escolher o cliente: atualizam a consolidação salva dele, sem pergunta
       if (silencioso) return;
       // reimportar não desfaz a ocultação salva deste cliente
-      if (!FF_OCULTOS.length || (FF_OCULTOS_DONO && FF_OCULTOS_DONO !== id)) ffDefinirOcultos(dd.fundosFechadosOcultos, id);
+      if (!Object.keys(NC_TABELAS).length || (NC_DONO && NC_DONO !== id)) ncDefinir(dd.noCalculo, id, dd.fundosFechadosOcultos);
       DONO = id; agendarGravacao(); agendarSalvarPerfil();
       st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '; a consolidação salva foi atualizada.';
       atualizarRotuloCarregar();
@@ -5576,7 +5625,7 @@ function massaRegistro(cli, dd) {
   var d = dd.D, k = d.kpi || { per: {} }, per = k.per || {}, iso = dataRefISO(d);
   return { cliente_id: cli.id, cliente_nome: crNomeCliente(cli), conta: (d.cab && d.cab.conta) || null, data_ref: iso, patrimonio: k.patrimonio, patrimonio_outras: massaValorOutras(dd.outras),
     rent_ano: per.ano ? per.ano.rent : null, rent_12m: per.m12 ? per.m12.rent : null,
-    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {}, fundosFechadosOcultos: ffNormalizarOcultos(dd.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(dd.darfPrejuizo) } };
+    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {}, fundosFechadosOcultos: ffNormalizarOcultos(dd.fundosFechadosOcultos), noCalculo: ncNormalizarTabelas(dd.noCalculo, dd.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(dd.darfPrejuizo) } };
 }
 function massaHistorico(cli, dd, substituir) {
   var iso = dataRefISO(dd.D);
@@ -5599,7 +5648,7 @@ function massaAplicar(cli, item) {
     if (antigo) ['sucessao', 'tesouro', 'tesouroItens', 'cupons'].forEach(function (k) { if (antigo[k] !== undefined && novo[k] === undefined) novo[k] = antigo[k]; });
     var conta = novo.cab.conta;
     var dd = { versao: 2, D: novo, outras: ((velho && velho.outras) || []).filter(function (o) { return o.conta !== conta; }), perfis: velho ? velho.perfis : undefined,
-      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {}, fundosFechadosOcultos: ffNormalizarOcultos(velho && velho.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(velho && velho.darfPrejuizo) };
+      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {}, fundosFechadosOcultos: ffNormalizarOcultos(velho && velho.fundosFechadosOcultos), noCalculo: ncNormalizarTabelas(velho && velho.noCalculo, velho && velho.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(velho && velho.darfPrejuizo) };
     var guardarAnterior = antigo && !antigo.vazia ? massaHistorico(cli, velho, false) : Promise.resolve();
     return guardarAnterior.then(function () {
       return sb.from('consolidacao_atual').upsert({ cliente_id: cli.id, dados: dd, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
@@ -6969,10 +7018,10 @@ PAGINAS.fechados = function () {
     var p = x.p, c = x.c;
     var nome = c.laminaUrl ? '<a href="' + esc(c.laminaUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(p.nome) + '</a>' : '<span class="ff-nome">' + esc(p.nome) + '</span>';
     if (x.ipca) nome += '<span class="ff-ipca">IPCA+</span>';
-    if (x.oculto) nome += '<br><span class="ff-selo">Fora do cálculo</span>';
+    nome += ncSelo(x.oculto);
     var val = x.ganho === null ? '—' : '<span class="' + (x.ganho >= 0 ? 'pos' : 'neg') + '" style="font-weight:400">' + (x.ganhoP >= 0 ? '+' : '-') + fmtP(Math.abs(x.ganhoP)) + '<span style="display:block;font-size:11.5px">' + ffSinal(x.ganho) + '</span></span>';
-    var interruptor = '<button type="button" class="ff-toggle" role="switch" aria-checked="' + (x.oculto ? 'false' : 'true') + '" data-ff-ocultar="' + esc(x.chave) + '" aria-label="' + (x.oculto ? 'Incluir ' : 'Ocultar ') + esc(p.nome) + (x.oculto ? ' no cálculo' : ' do cálculo') + '"' + (podeEditar ? '' : ' disabled') + '><span class="ff-switch" aria-hidden="true"></span><span class="ff-toggle-txt">' + (x.oculto ? 'Oculto' : 'No cálculo') + '</span></button>';
-    linhas += '<tr' + (x.oculto ? ' class="ff-oculto"' : '') + '><td class="n">' + nome + '</td><td>' + ffDataBR(c.dataInicio) + '</td><td>' + (x.qtdTxt || (typeof p.qtd === 'number' ? Math.round(p.qtd).toLocaleString('pt-BR') : '—')) + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td><td>' + val + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + (c.diaPagamento ? c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (x.dTot !== null ? fmtBRL(x.dTot) : '—') + '</td><td' + (x.y !== null ? ' class="pos" style="font-weight:400"' : '') + '>' + (x.y !== null ? fmtP(x.y) : '—') + '</td><td class="ff-toggle-cel">' + interruptor + '</td></tr>';
+    var interruptor = ncInterruptor('fechados', x.c.id ? String(x.c.id) : '', p.nome, x.oculto);
+    linhas += '<tr' + (x.oculto ? ' class="cr-nc-fora"' : '') + '><td class="n">' + nome + '</td><td>' + ffDataBR(c.dataInicio) + '</td><td>' + (x.qtdTxt || (typeof p.qtd === 'number' ? Math.round(p.qtd).toLocaleString('pt-BR') : '—')) + '</td><td>' + (typeof x.cota === 'number' ? fmtBRL(x.cota) : '—') + '</td><td>' + (x.aplicado !== null ? fmtBRL(x.aplicado) : '—') + '</td><td>' + val + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + (c.diaPagamento ? c.diaPagamento + 'º dia útil' : '—') + '</td><td>' + (x.dTot !== null ? fmtBRL(x.dTot) : '—') + '</td><td' + (x.y !== null ? ' class="pos" style="font-weight:400"' : '') + '>' + (x.y !== null ? fmtP(x.y) : '—') + '</td>' + interruptor + '</tr>';
   });
   var cards = '<div class="ff-cards">' +
     '<div class="ff-card"><span class="ff-rot">Total em fundos fechados</span><span class="ff-val">' + fmtBRL(tot) + '</span></div>' +
@@ -6984,39 +7033,30 @@ PAGINAS.fechados = function () {
     var v = T.porTipo[k] || 0, pc = tot ? v / tot * 100 : 0;
     return '<div class="ff-bl' + (v ? '' : ' ff-zero') + '"><span class="ff-bn">' + esc(k) + '</span><div class="ff-bw"><div class="ff-bf" style="width:' + pc.toFixed(1) + '%"></div></div><span class="ff-bv">' + fmtP(pc, 1) + ' <b>(' + fmtBRL(v) + ')</b></span></div>';
   }).join('');
-  var aviso = T.nOcultos ? '<div class="ff-aviso" role="alert"><span class="ff-aviso-txt"><strong>' + T.nOcultos + (T.nOcultos === 1 ? ' fundo fora do cálculo.</strong> Os totais desta seção estão sem ele.' : ' fundos fora do cálculo.</strong> Os totais desta seção estão sem eles.') + ' O patrimônio total da carteira não muda.</span><button type="button" class="ff-mostrar-todos" data-ff-mostrar-todos="1"' + (podeEditar ? '' : ' disabled') + '>Mostrar todos</button></div>' : '';
   var semCalculo = T.nAtivos ? '' : '<p class="ff-sem-calculo">Nenhum fundo no cálculo: os totais desta seção estão zerados. Use o interruptor de um fundo, ou Mostrar todos, para incluir de volta.</p>';
-  var cab = ['Fundo', 'Data da aplicação', 'Qtd. cotas', 'Valor da cota', 'Valor aplicado', 'Valorização', 'Valor líquido', 'Dia pag. rendimento', 'Último dividendo pago', 'Yield (mês)', 'No cálculo'].map(function (t) { return '<th>' + t + '</th>'; }).join('');
+  var mostrarTodos = ncBotaoMostrar('fechados', T.nOcultos);
+  var cab = ['Fundo', 'Data da aplicação', 'Qtd. cotas', 'Valor da cota', 'Valor aplicado', 'Valorização', 'Valor líquido', 'Dia pag. rendimento', 'Último dividendo pago', 'Yield (mês)'].map(function (t) { return '<th>' + t + '</th>'; }).join('') + (window.crNoCalculo ? crNoCalculo.cabecalho() : '');
   var temIpca = T.linhas.some(function (x) { return x.ipca; });
   return '<div id="ff-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="ff-captura">📷 Tirar print</button></div>' + aviso + semCalculo + '<div class="ff-barras">' + barras + '</div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     (temIpca ? '<div class="ff-leg"><span class="ff-ipca">IPCA+</span> fundos com este selo rendem a variação do IPCA todo mês, além do pagamento do dividendo.</div>' : '') + '</div>';
 };
-// Ocultar fundo do cálculo da seção: a escolha fica salva no pacote da consolidação do cliente.
+// Interruptor No cálculo: a escolha fica salva no pacote da
+// consolidação do cliente, por tabela. Somente leitura e conta de
+// cliente veem o resultado com o interruptor desabilitado.
 document.addEventListener('click', function (ev) {
   var t = ev.target;
-  if (!t || !t.closest || !ffPodeEditar()) return;
-  var mostrar = t.closest('[data-ff-mostrar-todos]');
+  if (!t || !t.closest || !ncPodeEditar()) return;
+  var mostrar = t.closest('[data-cr-nc-mostrar]');
   if (mostrar) {
-    if (!FF_OCULTOS.length) return;
-    FF_OCULTOS = [];
-    FF_OCULTOS_DONO = CLI.id || FF_OCULTOS_DONO;
+    ncMostrarTodos(mostrar.getAttribute('data-cr-nc-mostrar') || '');
     render();
     if (CLI.id) agendarGravacao();
     return;
   }
-  var b = t.closest('[data-ff-ocultar]');
+  var b = t.closest('[data-cr-nc-toggle]');
   if (!b) return;
-  var chave = b.getAttribute('data-ff-ocultar');
-  var linha = ffLinhas().linhas.filter(function (x) { return x.chave === chave; })[0];
-  if (!linha) return;
-  if (linha.oculto) {
-    FF_OCULTOS = FF_OCULTOS.filter(function (x) { return !((x.id && linha.c.id && x.id === String(linha.c.id)) || (x.nome && (x.nome === compacto(linha.c.nome) || x.nome === compacto(linha.p.nome)))); });
-  } else {
-    FF_OCULTOS.push({ id: linha.c.id ? String(linha.c.id) : '', nome: compacto(linha.c.nome || linha.p.nome) });
-    FF_OCULTOS = ffNormalizarOcultos(FF_OCULTOS);
-  }
-  FF_OCULTOS_DONO = CLI.id || FF_OCULTOS_DONO;
+  ncAlternar(b.getAttribute('data-cr-nc-tabela') || '', b.getAttribute('data-cr-nc-id') || '', b.getAttribute('data-cr-nc-nome') || '');
   render();
   if (CLI.id) agendarGravacao();
 });
@@ -7035,7 +7075,6 @@ document.addEventListener('click', function (ev) {
   var cl = alvo.cloneNode(true);
   var bt = cl.querySelector('[data-ff-print]'); if (bt) bt.remove();
   if (window.crOcultarPrepararPrintClone) crOcultarPrepararPrintClone(cl);
-  var mt = cl.querySelector('[data-ff-mostrar-todos]'); if (mt) mt.remove();
   var w = cl.querySelector('.ff-wrap'); if (w) w.style.overflow = 'visible';
   cap.appendChild(cl); document.body.appendChild(cap);
   var L = cap.scrollWidth, A = cap.scrollHeight;
@@ -8355,7 +8394,13 @@ document.getElementById('btn-excel').addEventListener('click', function () {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(est), 'Estratégias');
   function linhasPos(lista) {
     var pos = [['Ativo', 'Estratégia', 'Instrumento', 'Quantidade', 'Saldo bruto (R$)', '% carteira', 'Mês (%)', 'Ano (%)', '% CDI (ano)', '24 meses (%)', 'Disponibilidade', 'Tributação', 'Instituição']];
-    lista.forEach(function (p) { pos.push([p.nome, p.estrategia, p.instr, p.qtd, p.saldo, Math.round(p.pct * 100) / 100, p.mes, p.ano, p.acdi, p.m24, rotLiq[p.liq], rotTrib[p.trib], p.inst]); });
+    var totalNoCalculo = 0;
+    lista.forEach(function (p) {
+      var fora = ncForaNaPosicao(p);
+      if (!fora && typeof p.saldo === 'number') totalNoCalculo += p.saldo;
+      pos.push([p.nome + (fora ? ' (fora do cálculo)' : ''), p.estrategia, p.instr, p.qtd, p.saldo, Math.round(p.pct * 100) / 100, p.mes, p.ano, p.acdi, p.m24, rotLiq[p.liq], rotTrib[p.trib], p.inst]);
+    });
+    pos.push(['Total no cálculo', '', '', '', totalNoCalculo, '', '', '', '', '', '', '', '']);
     return pos;
   }
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(linhasPos(R.itens)), 'Posições');

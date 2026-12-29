@@ -371,6 +371,125 @@ window.crNomeCliente = crNomeCliente;
 window.crCodigoCliente = crCodigoCliente;
 window.crRotuloCliente = crRotuloCliente;
 
+// No cálculo em todas as tabelas (aprovado em 29/12/2026, opção A no
+// print). Controle único compartilhado: coluna No cálculo com
+// interruptor, linha fora esmaecida com nome riscado e selo, botão
+// Mostrar todos discreto só quando há linha fora. Fora do cálculo tira
+// a linha só dos números da seção ou ferramenta. Print e impressão
+// direta nunca mostram a coluna, o interruptor, o selo, o Mostrar
+// todos nem a linha fora. Excel exportado sai sem interruptor, com a
+// linha fora marcada na primeira coluna e o total seguindo a tela.
+function crInstalarNoCalculo() {
+  function escNC(t) {
+    return String(t === undefined || t === null ? '' : t)
+      .split('&').join('&amp;').split('"').join('&quot;')
+      .split('<').join('&lt;').split('>').join('&gt;');
+  }
+  function normalizarNome(t) {
+    return String(t === undefined || t === null ? '' : t)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+  function usuarioNC() {
+    try {
+      var bruto = localStorage.getItem('sb-segeufywrjmstfmfscdi-auth-token');
+      var sessao = bruto ? JSON.parse(bruto) : null;
+      var token = sessao && (sessao.access_token || (sessao.currentSession && sessao.currentSession.access_token));
+      if (token) {
+        var parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        var dados = JSON.parse(decodeURIComponent(escape(atob(parte))));
+        if (dados && dados.sub) return String(dados.sub);
+      }
+    } catch (e) {}
+    return 'sem-login';
+  }
+  if (typeof document !== 'undefined' && document.head && !document.getElementById('cr-nc-style')) {
+    var st = document.createElement('style');
+    st.id = 'cr-nc-style';
+    st.textContent =
+      '.cr-nc-toggle{display:inline-flex;align-items:center;gap:9px;background:none;border:0;padding:6px 2px;min-height:44px;min-width:44px;font-family:inherit;cursor:pointer;border-radius:10px;}' +
+      '.cr-nc-toggle:disabled{cursor:default;}' +
+      '.cr-nc-toggle:focus-visible{outline:2px solid #c9a227;outline-offset:2px;}' +
+      '.cr-nc-switch{width:50px;height:28px;border-radius:999px;background:#0e7a4f;position:relative;transition:background .2s ease;flex:0 0 auto;display:inline-block;}' +
+      '.cr-nc-switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s ease;}' +
+      '.cr-nc-toggle[aria-checked="true"] .cr-nc-switch::after{transform:translateX(22px);}' +
+      '.cr-nc-toggle[aria-checked="false"] .cr-nc-switch{background:#c9c9c4;}' +
+      '.cr-nc-toggle-txt{font-size:13px;font-weight:700;color:#0b6b43;white-space:nowrap;}' +
+      '.cr-nc-toggle[aria-checked="false"] .cr-nc-toggle-txt{color:#8a8a84;}' +
+      'th.cr-nc-col{color:#e8c96a;}' +
+      'tr.cr-nc-fora td:not(.cr-nc-col){opacity:.45;}' +
+      'tr.cr-nc-fora td:first-child{text-decoration:line-through;text-decoration-thickness:1px;}' +
+      '.cr-nc-selo{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;color:#7a5c14;background:#f7ecd0;border:1px solid #e4d29a;border-radius:999px;padding:2px 9px;white-space:nowrap;text-decoration:none;}' +
+      '.cr-nc-mostrar{background:transparent;border:1px solid #cfcabd;color:#4a4433;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;padding:8px 14px;min-height:38px;cursor:pointer;}' +
+      '.cr-nc-mostrar:hover{border-color:#c9a227;color:#141414;}' +
+      '.cr-nc-mostrar:disabled{opacity:.55;cursor:default;}' +
+      '.cr-nc-mostrar:focus-visible{outline:2px solid #c9a227;outline-offset:2px;}' +
+      '.cr-nc-mostrar[hidden]{display:none;}' +
+      '@media (max-width:560px){.cr-nc-toggle-txt{display:none;}}' +
+      '@media print{.cr-nc-col,.cr-nc-mostrar,.cr-nc-selo{display:none!important;}tr.cr-nc-fora{display:none!important;}}';
+    document.head.appendChild(st);
+  }
+  function interruptor(op) {
+    op = op || {};
+    var fora = !!op.fora;
+    var nome = String(op.nome || '');
+    return '<button type="button" class="cr-nc-toggle" role="switch" aria-checked="' + (fora ? 'false' : 'true') + '"' +
+      ' data-cr-nc-toggle="1" data-cr-nc-tabela="' + escNC(op.tabela || '') + '"' +
+      ' data-cr-nc-chave="' + escNC(op.chave || '') + '" data-cr-nc-id="' + escNC(op.id || '') + '"' +
+      ' data-cr-nc-nome="' + escNC(nome) + '"' +
+      ' aria-label="' + escNC((fora ? 'Incluir ' : 'Ocultar ') + nome + (fora ? ' no cálculo' : ' do cálculo')) + '"' +
+      (op.disabled ? ' disabled' : '') + '>' +
+      '<span class="cr-nc-switch" aria-hidden="true"></span>' +
+      '<span class="cr-nc-toggle-txt">' + (fora ? 'Oculto' : 'No cálculo') + '</span></button>';
+  }
+  function celula(op) { return '<td class="cr-nc-col">' + interruptor(op) + '</td>'; }
+  function cabecalho() { return '<th class="cr-nc-col">No cálculo</th>'; }
+  function selo() { return '<br><span class="cr-nc-selo">Fora do cálculo</span>'; }
+  function mostrarTodos(tabela, quantidadeFora, disabled) {
+    if (!quantidadeFora) return '';
+    return '<button type="button" class="cr-nc-mostrar" data-cr-nc-mostrar="' + escNC(tabela || '') + '"' +
+      (disabled ? ' disabled' : '') + '>Mostrar todos</button>';
+  }
+  // Print, opção A aprovada: sem coluna, sem interruptor, sem selo,
+  // sem Mostrar todos e sem a linha fora. Vale para o caminho único
+  // de captura. A impressão direta usa o CSS de print acima.
+  function prepararPrintClone(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return raiz;
+    raiz.querySelectorAll('tr.cr-nc-fora').forEach(function (x) { x.remove(); });
+    raiz.querySelectorAll('.cr-nc-col,.cr-nc-mostrar,.cr-nc-selo').forEach(function (x) { x.remove(); });
+    return raiz;
+  }
+  // Excel: sem interruptor nem coluna, linha fora marcada na primeira
+  // coluna. O total já vem recalculado da tela.
+  function limparCloneExcel(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return raiz;
+    raiz.querySelectorAll('tr.cr-nc-fora').forEach(function (tr) {
+      var primeira = tr.querySelector('td,th');
+      tr.querySelectorAll('.cr-nc-selo').forEach(function (x) { x.remove(); });
+      if (primeira && primeira.textContent.indexOf('fora do cálculo') === -1) {
+        primeira.appendChild(document.createTextNode(' (fora do cálculo)'));
+      }
+      tr.classList.remove('cr-nc-fora');
+      tr.removeAttribute('style');
+    });
+    raiz.querySelectorAll('.cr-nc-col,.cr-nc-mostrar,.cr-nc-selo').forEach(function (x) { x.remove(); });
+    return raiz;
+  }
+  window.crNoCalculo = {
+    esc: escNC,
+    normalizarNome: normalizarNome,
+    usuario: usuarioNC,
+    interruptor: interruptor,
+    celula: celula,
+    cabecalho: cabecalho,
+    selo: selo,
+    mostrarTodos: mostrarTodos,
+    prepararPrintClone: prepararPrintClone,
+    limparCloneExcel: limparCloneExcel
+  };
+}
+crInstalarNoCalculo();
+
 // Ocultar e exibir tabelas e quadrantes (aprovado em 29/12/2026).
 // Controle unico, ativado por tela com data-cr-ocultar no elemento html.
 // Olho discreto oculta o quadrante de indicador, seta no titulo recolhe
@@ -615,6 +734,7 @@ function crOcultarExibir() {
   // sai completo: remove controles e desfaz o oculto apenas no clone.
   window.crOcultarLimparClone = function (raiz) {
     if (!raiz || !raiz.querySelectorAll) return raiz;
+    if (window.crNoCalculo) crNoCalculo.limparCloneExcel(raiz);
     raiz.querySelectorAll('.cr-oc-olho,.cr-oc-tab-barra,.cr-oc-barra').forEach(function (x) { x.remove(); });
     if (raiz.classList) raiz.classList.remove('cr-oc-oculto');
     raiz.querySelectorAll('.cr-oc-oculto').forEach(function (x) { x.classList.remove('cr-oc-oculto'); });
@@ -645,6 +765,7 @@ function crOcultarExibir() {
       }
     });
     raiz.querySelectorAll('.cr-oc-oculto').forEach(function (x) { x.remove(); });
+    if (window.crNoCalculo) crNoCalculo.prepararPrintClone(raiz);
     return raiz;
   };
   window.crOcultarVarrer = varrer;
