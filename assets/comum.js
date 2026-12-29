@@ -370,3 +370,229 @@ window.crSepararCodigoNome = crSepararCodigoNome;
 window.crNomeCliente = crNomeCliente;
 window.crCodigoCliente = crCodigoCliente;
 window.crRotuloCliente = crRotuloCliente;
+
+// Ocultar e exibir tabelas e quadrantes (aprovado em 29/12/2026).
+// Controle unico, ativado por tela com data-cr-ocultar no elemento html.
+// Olho discreto oculta o quadrante de indicador, seta no titulo recolhe
+// a tabela mantendo a contagem de linhas. A escolha fica no navegador,
+// por tela e usuario, com padrao tudo visivel. Ocultar e so exibicao:
+// calculo, salvamento, exportacao, PDF, imagem e envio nao mudam, e
+// card oculto continua contando nos totais. Card de formulario ou de
+// acao, tabela de documento e previa de e-mail ficam fora.
+function crOcultarExibir() {
+  if (!document.documentElement.hasAttribute('data-cr-ocultar')) return;
+  var SELETOR_CARD = '.kpi,.calc-stat,.stat,.metric,.hero-stat,.fii-kpi-card,.ff-card,.res-card,.painel-card,.foco-stat,.tile';
+  var FORA = '[data-sem-ocultar],.tab-dg,.suc-tab,.modal,.modal-pos,[role="dialog"]';
+  function usuario() {
+    try {
+      var bruto = localStorage.getItem('sb-segeufywrjmstfmfscdi-auth-token');
+      var sessao = bruto ? JSON.parse(bruto) : null;
+      var token = sessao && (sessao.access_token || (sessao.currentSession && sessao.currentSession.access_token));
+      if (token) {
+        var parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        var dados = JSON.parse(decodeURIComponent(escape(atob(parte))));
+        if (dados && dados.sub) return String(dados.sub);
+      }
+    } catch (e) {}
+    return 'sem-login';
+  }
+  var tela = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  var chaveEstado = 'cr_ocultar_v1:' + usuario() + ':' + tela;
+  var estado = { cards: [], tabelas: [] };
+  try {
+    var salvo = JSON.parse(localStorage.getItem(chaveEstado) || 'null');
+    if (salvo && Array.isArray(salvo.cards) && Array.isArray(salvo.tabelas)) estado = salvo;
+  } catch (e) {}
+  function gravar() {
+    try { localStorage.setItem(chaveEstado, JSON.stringify(estado)); } catch (e) {}
+  }
+  function normalizar(t) {
+    return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+  }
+  function texto(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function rotuloCard(el) {
+    var r = el.querySelector('.kpi-rot,.calc-stat-label,.stat-label,.metric-label,.hero-stat-label,.fii-kpi-label,.ff-rot,.tile-tit,.card-titulo,h1,h2,h3,h4');
+    var t = texto(r);
+    if (!t) t = texto(el).split(' ').slice(0, 6).join(' ');
+    return t || 'quadrante';
+  }
+  function tituloTabela(tab) {
+    var cap = tab.querySelector('caption');
+    if (texto(cap)) return texto(cap);
+    var no = tab;
+    for (var nivel = 0; nivel < 5 && no; nivel++) {
+      var irmao = no.previousElementSibling;
+      while (irmao) {
+        if (/^(H1|H2|H3|H4)$/.test(irmao.tagName) && texto(irmao)) return texto(irmao);
+        var tit = irmao.querySelector ? irmao.querySelector('.tile-tit,.card-titulo,h1,h2,h3,h4') : null;
+        if (tit && texto(tit) && !irmao.querySelector('table')) return texto(tit);
+        irmao = irmao.previousElementSibling;
+      }
+      no = no.parentElement;
+      if (no) {
+        var proprio = no.querySelector(':scope > .tile-tit,:scope > .card-titulo,:scope > h1,:scope > h2,:scope > h3,:scope > h4');
+        if (proprio && texto(proprio)) return texto(proprio);
+      }
+    }
+    var ths = tab.querySelectorAll('thead th');
+    var nomes = [];
+    for (var i = 0; i < Math.min(ths.length, 4); i++) nomes.push(texto(ths[i]));
+    return nomes.join(' ') || 'Tabela';
+  }
+  function fora(el) { return !el || (el.closest && el.closest(FORA)); }
+  function ehCard(el) {
+    if (fora(el)) return false;
+    if (el.querySelector('input,select,textarea,table,canvas')) return false;
+    var botoes = el.querySelectorAll('button,a[href]');
+    for (var i = 0; i < botoes.length; i++) {
+      if (!botoes[i].classList.contains('cr-oc-olho')) return false;
+    }
+    return true;
+  }
+  var barra = null;
+  function atualizarBarra() {
+    var cards = document.querySelectorAll('[data-cr-oc-card]');
+    var tabelas = document.querySelectorAll('[data-cr-oc-tabela]');
+    if (!cards.length && !tabelas.length) {
+      if (barra) barra.style.display = 'none';
+      return;
+    }
+    if (!barra) {
+      barra = document.createElement('div');
+      barra.className = 'cr-oc-barra';
+      barra.setAttribute('aria-label', 'Ocultar e exibir nesta tela');
+      barra.innerHTML = '<span class="cr-oc-rot">Nesta tela</span>' +
+        '<span class="cr-oc-ocultos" hidden></span>' +
+        '<button type="button" data-cr-oc-acao="recolher">Recolher tabelas</button>' +
+        '<button type="button" data-cr-oc-acao="expandir">Expandir tabelas</button>' +
+        '<button type="button" data-cr-oc-acao="mostrar" hidden>Mostrar quadrantes ocultos</button>' +
+        '<button type="button" data-cr-oc-acao="padrao">Voltar ao padrão</button>';
+      barra.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('[data-cr-oc-acao]') : null;
+        if (!b) return;
+        var acao = b.getAttribute('data-cr-oc-acao');
+        if (acao === 'recolher' || acao === 'expandir') {
+          estado.tabelas = acao === 'recolher'
+            ? Array.prototype.map.call(document.querySelectorAll('[data-cr-oc-tabela]'), function (t) { return t.getAttribute('data-cr-oc-tabela'); })
+            : [];
+        } else if (acao === 'mostrar') {
+          estado.cards = [];
+        } else if (acao === 'padrao') {
+          estado = { cards: [], tabelas: [] };
+        }
+        gravar();
+        aplicar();
+      });
+      document.body.appendChild(barra);
+    }
+    barra.style.display = '';
+    var ocultos = document.querySelectorAll('[data-cr-oc-card].cr-oc-oculto').length;
+    var rot = barra.querySelector('.cr-oc-ocultos');
+    rot.hidden = !ocultos;
+    rot.textContent = ocultos ? ocultos + (ocultos === 1 ? ' quadrante oculto' : ' quadrantes ocultos') : '';
+    barra.querySelector('[data-cr-oc-acao="mostrar"]').hidden = !ocultos;
+    barra.querySelector('[data-cr-oc-acao="recolher"]').hidden = !tabelas.length;
+    barra.querySelector('[data-cr-oc-acao="expandir"]').hidden = !tabelas.length;
+  }
+  function aplicar() {
+    document.querySelectorAll('[data-cr-oc-card]').forEach(function (el) {
+      el.classList.toggle('cr-oc-oculto', estado.cards.indexOf(el.getAttribute('data-cr-oc-card')) !== -1);
+    });
+    document.querySelectorAll('[data-cr-oc-tabela]').forEach(function (alvo) {
+      var recolhida = estado.tabelas.indexOf(alvo.getAttribute('data-cr-oc-tabela')) !== -1;
+      alvo.classList.toggle('cr-oc-oculto', recolhida);
+      var btn = alvo.previousElementSibling && alvo.previousElementSibling.querySelector
+        ? alvo.previousElementSibling.querySelector('.cr-oc-tab-btn') : null;
+      if (btn) btn.setAttribute('aria-expanded', recolhida ? 'false' : 'true');
+    });
+    atualizarBarra();
+  }
+  function varrer() {
+    if (!document.body) return;
+    var contagem = {};
+    document.querySelectorAll(SELETOR_CARD).forEach(function (el) {
+      if (!ehCard(el)) return;
+      if (el.parentElement && el.parentElement.closest('[data-cr-oc-card]')) return;
+      var base = 'card:' + normalizar(rotuloCard(el));
+      contagem[base] = (contagem[base] || 0) + 1;
+      var chave = base + ':' + contagem[base];
+      if (el.getAttribute('data-cr-oc-card') === chave && el.querySelector(':scope > .cr-oc-olho')) return;
+      el.setAttribute('data-cr-oc-card', chave);
+      el.classList.add('cr-oc-card');
+      if (!el.querySelector(':scope > .cr-oc-olho')) {
+        var olho = document.createElement('button');
+        olho.type = 'button';
+        olho.className = 'cr-oc-olho';
+        olho.title = 'Ocultar este quadrante';
+        olho.setAttribute('aria-label', 'Ocultar quadrante ' + rotuloCard(el));
+        olho.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        olho.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var k = el.getAttribute('data-cr-oc-card');
+          if (estado.cards.indexOf(k) === -1) estado.cards.push(k);
+          gravar();
+          aplicar();
+        });
+        el.appendChild(olho);
+      }
+    });
+    var contTab = {};
+    document.querySelectorAll('table').forEach(function (tab) {
+      if (fora(tab)) return;
+      var alvo = tab.closest('.tabela-wrap') || tab;
+      if (fora(alvo)) return;
+      var titulo = tituloTabela(tab);
+      var base = 'tabela:' + normalizar(titulo);
+      contTab[base] = (contTab[base] || 0) + 1;
+      var chave = base + ':' + contTab[base];
+      var linhas = tab.querySelectorAll('tbody tr').length || Math.max(tab.querySelectorAll('tr').length - 1, 0);
+      var barraTab = alvo.previousElementSibling;
+      if (!(barraTab && barraTab.classList.contains('cr-oc-tab-barra'))) {
+        barraTab = document.createElement('div');
+        barraTab.className = 'cr-oc-tab-barra';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cr-oc-tab-btn';
+        btn.setAttribute('aria-expanded', 'true');
+        btn.innerHTML = '<span class="cr-oc-seta" aria-hidden="true">▾</span><span class="cr-oc-tab-tit"></span><span class="cr-oc-tab-cont"></span>';
+        btn.addEventListener('click', function () {
+          var k = alvo.getAttribute('data-cr-oc-tabela');
+          var i = estado.tabelas.indexOf(k);
+          if (i === -1) estado.tabelas.push(k); else estado.tabelas.splice(i, 1);
+          gravar();
+          aplicar();
+        });
+        barraTab.appendChild(btn);
+        alvo.parentNode.insertBefore(barraTab, alvo);
+      }
+      alvo.setAttribute('data-cr-oc-tabela', chave);
+      var btn2 = barraTab.querySelector('.cr-oc-tab-btn');
+      btn2.querySelector('.cr-oc-tab-tit').textContent = titulo;
+      btn2.querySelector('.cr-oc-tab-cont').textContent = linhas + (linhas === 1 ? ' linha' : ' linhas');
+      btn2.setAttribute('aria-label', 'Recolher ou expandir tabela ' + titulo);
+    });
+    aplicar();
+  }
+  var agendado = null;
+  function agendar() {
+    if (agendado) return;
+    agendado = setTimeout(function () { agendado = null; varrer(); }, 120);
+  }
+  function iniciar() {
+    varrer();
+    new MutationObserver(function (muts) {
+      var relevante = muts.some(function (m) {
+        return Array.prototype.some.call(m.addedNodes, function (n) {
+          return n.nodeType === 1 && !(n.classList && (n.classList.contains('cr-oc-barra') || n.classList.contains('cr-oc-tab-barra') || n.classList.contains('cr-oc-olho')));
+        });
+      });
+      if (relevante) agendar();
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  window.crOcultarAplicar = aplicar;
+  window.crOcultarVarrer = varrer;
+}
+crOcultarExibir();
