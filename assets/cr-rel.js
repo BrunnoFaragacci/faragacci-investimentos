@@ -19,7 +19,6 @@ var CR_REL = (function () {
       '.barra-tela button{background:#fff;color:#111;border:none;border-radius:8px;padding:8px 16px;font-weight:700;font-family:inherit;cursor:pointer}',
       '.slide{width:297mm;height:210mm;background:#fff;margin:14px auto;padding:12mm 15mm 0;position:relative;overflow:hidden;page-break-after:always;break-after:page;box-shadow:0 2px 14px rgba(0,0,0,.25)}',
       '.topo{display:flex;justify-content:space-between;align-items:flex-end;font-size:7.5pt;color:#1A1A1A;border-bottom:2px solid #DCDCDC;padding-bottom:2.6mm;height:10mm}.topo>span:first-child{font-weight:700}',
-      '.logo{display:flex;align-items:center;gap:2mm}.logo i{font-style:normal;background:#000;color:#fff;font-weight:700;font-size:7.5pt;width:5.4mm;height:5.4mm;border-radius:1.1mm;display:flex;align-items:center;justify-content:center}.logo b{font-weight:400;font-size:10.5pt;color:#000}',
       'h1{font-weight:300;font-size:22pt;letter-spacing:.01em;color:#666;margin-top:3.2mm;line-height:1.05}',
       'h2{font-weight:700;font-size:8.2pt;letter-spacing:.2em;color:#BC863E;margin:1mm 0 6mm}',
       '.resumo{font-size:10pt;line-height:1.5;max-width:255mm;margin-bottom:6.5mm}',
@@ -47,14 +46,13 @@ var CR_REL = (function () {
       '.txt p{font-size:9.6pt;line-height:1.6;margin-bottom:3mm;max-width:250mm}',
       '.barras .lb{display:grid;grid-template-columns:36% 1fr 14%;gap:3mm;align-items:center;padding:1.4mm 0}.barras .nm{font-size:9pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.barras .tr{height:4mm;background:#F1F2F4;border-radius:2mm;overflow:hidden}.barras .fl{height:4mm;background:#BC863E;border-radius:2mm}.barras .vl{text-align:right;font-weight:700;font-size:9pt}',
       '.capa{background:#000;color:#fff;padding:0;box-shadow:none}.capa .faixa{position:absolute;left:0;top:0;bottom:0;width:5mm;background:#BC863E}',
-      '.logo-capa{position:absolute;left:29mm;top:50mm;gap:2.6mm}.logo-capa i{background:#fff;color:#000;width:8.6mm;height:8.6mm;font-size:10.5pt;border-radius:1.8mm}.logo-capa b{color:#fff;font-size:15pt}',
-      '.capa .cc{position:absolute;left:29mm;top:74mm;right:30mm}',
+      '.capa .cc{position:absolute;left:29mm;top:54mm;right:30mm}',
       '.capa h1.gr{font-size:38pt;color:#fff;line-height:1.05;margin:0 0 7mm;font-weight:300;letter-spacing:.02em}.capa .cli{font-size:17pt;font-weight:700;color:#C99A55;margin-bottom:12mm}',
       '.lin-capa{font-size:10pt;color:#9A9A9A;margin:3.6mm 0}.lin-capa b{color:#fff}',
       '.fim .marca{font-size:7.6pt;letter-spacing:.1em;color:#BC863E;margin-bottom:8mm;font-weight:600}.fim .cc{top:36mm}',
       '.prs{display:grid;grid-template-columns:1fr 1fr;gap:8mm 18mm;margin-top:9mm}.pr{display:flex;gap:3.2mm}.pr .num{flex:none;width:6.2mm;height:6.2mm;border-radius:50%;background:#BC863E;color:#fff;font-weight:700;font-size:8pt;display:flex;align-items:center;justify-content:center;margin-top:.4mm}',
       '.pr h3{font-size:11pt;font-weight:600;margin-bottom:1.6mm;color:#fff}.pr p{font-size:8.6pt;line-height:1.55;color:#A8A8A8}',
-      '.assin{margin-top:12mm;border-top:1px solid #444;width:50mm;padding-top:4mm}.assin b{display:block;font-size:11pt;color:#BC863E}.assin span{font-size:8.5pt;color:#9A9A9A}',
+      '.assin{margin-top:12mm;border-top:1px solid #444;width:50mm;padding-top:4mm}.assin b{display:block;font-size:11pt;color:#BC863E}',
       '.aviso{margin-top:9mm;font-size:7.6pt;color:#777;max-width:200mm}.rod-fim{position:absolute;left:29mm;bottom:11mm;font-size:7.6pt;color:#777}',
       '@media print{body{background:#fff}.barra-tela{display:none}.slide{margin:0;box-shadow:none}}'
     ].join('\n');
@@ -95,20 +93,20 @@ var CR_REL = (function () {
     }).join('') + '</tbody></table>';
   }
   function slide(ctx, o) {
-    return '<section class="slide"><header class="topo"><span>Assessoria de investimentos</span><span class="logo"><i>FI</i><b>Faragacci Investimentos</b></span></header><h1>' + esc(ctx.titulo) + '</h1><h2>' + esc(o.sub) + '</h2>' + (o.resumo ? '<p class="resumo">' + o.resumo + '</p>' : '') +
+    return '<section class="slide"><header class="topo"><span>Assessoria de investimentos</span></header><h1>' + esc(ctx.titulo) + '</h1><h2>' + esc(o.sub) + '</h2>' + (o.resumo ? '<p class="resumo">' + o.resumo + '</p>' : '') +
       '<div class="corpo">' + o.corpo + '</div>' + (o.seg ? '<p class="seguinte">A seguir: ' + esc(o.seg) + '</p>' : '') +
-      '<footer class="rodape"><span>' + esc(ctx.rodape || '') + '</span><span>Faragacci Investimentos · ' + ctx.data + ' · página @@N@@ de @@T@@</span></footer></section>';
+      '<footer class="rodape"><span>' + esc(ctx.rodape || '') + '</span><span>' + ctx.data + ' · página @@N@@ de @@T@@</span></footer></section>';
   }
   // capa: { titulo: ['ANÁLISE', 'DE CARTEIRA'], cliente, linhas: [[rótulo, valor]] }
   function capa(o) {
-    return '<section class="slide capa"><div class="faixa"></div><div class="logo logo-capa"><i>FI</i><b>Faragacci Investimentos</b></div><div class="cc"><h1 class="gr">' + o.titulo.map(esc).join('<br>') + '</h1><div class="cli">' + esc(o.cliente) + '</div>' +
+    return '<section class="slide capa"><div class="faixa"></div><div class="cc"><h1 class="gr">' + o.titulo.map(esc).join('<br>') + '</h1><div class="cli">' + esc(o.cliente) + '</div>' +
       o.linhas.map(function (l) { return '<div class="lin-capa"><span>' + esc(l[0]) + '</span> <b>' + esc(l[1]) + '</b></div>'; }).join('') + '</div></section>';
   }
   // encerramento: { marca, titulo: ['A', 'B'], itens: [{ t, p }], assinatura, aviso, data }
   function fim(o) {
     return '<section class="slide capa fim"><div class="faixa"></div><div class="cc"><div class="marca">' + o.marca.split(' ').map(function (w) { return esc(w).split('').join(' '); }).join(' &nbsp; ') + '</div><h1 class="gr">' + o.titulo.map(esc).join('<br>') + '</h1><div class="prs">' +
       o.itens.map(function (it, i) { return '<div class="pr"><span class="num">' + (i + 1) + '</span><div><h3>' + esc(it.t) + '</h3><p>' + esc(it.p) + '</p></div></div>'; }).join('') + '</div>' +
-      '<div class="assin">' + (o.assinatura ? '<b>' + esc(o.assinatura) + '</b>' : '') + '<span>Faragacci Investimentos</span></div><p class="aviso">' + esc(o.aviso || 'Material de caráter meramente informativo; não constitui recomendação de investimento.') + '</p></div><div class="rod-fim">Faragacci Investimentos · ' + o.data + '</div></section>';
+      '<div class="assin"><b>' + esc(o.assinatura || 'Brunno Faragacci') + '</b></div><p class="aviso">' + esc(o.aviso || 'Material de caráter meramente informativo; não constitui recomendação de investimento.') + '</p></div><div class="rod-fim">' + o.data + '</div></section>';
   }
   // abre o relatório em uma janela (a janela pode ser aberta pelo chamador, no clique, para não ser bloqueada)
   function abrir(titulo, slides, janela, nome) {

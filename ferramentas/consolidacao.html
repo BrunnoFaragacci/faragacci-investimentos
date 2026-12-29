@@ -2233,10 +2233,10 @@ function dgDados() {
   return d;
 }
 function dgSlide(o) {
-  return '<section class="slide" data-sub="' + esc(o.sub) + '"><header class="topo"><span>Assessoria de investimentos</span><span class="logo"><i>FI</i><b>Faragacci Investimentos</b></span></header>' +
+  return '<section class="slide" data-sub="' + esc(o.sub) + '"><header class="topo"><span>Assessoria de investimentos</span></header>' +
     '<h1>DIAGNÓSTICO</h1><h2>' + esc(o.sub) + '</h2>' + (o.resumo ? '<p class="resumo">' + o.resumo + '</p>' : '') +
     '<div class="corpo">' + o.corpo + '</div>' + (o.seguinte ? '<p class="seguinte">A seguir: ' + esc(o.seguinte) + '</p>' : '') +
-    '<footer class="rodape"><span>' + esc(o.cliente) + ' · ' + fmtRS(o.tot) + (o.perfil ? ' · ' + esc(o.perfil) : '') + '</span><span>Faragacci Investimentos · ' + o.data + ' · página @@N@@ de @@T@@</span></footer></section>';
+    '<footer class="rodape"><span>' + esc(o.cliente) + ' · ' + fmtRS(o.tot) + (o.perfil ? ' · ' + esc(o.perfil) : '') + '</span><span>' + o.data + ' · página @@N@@ de @@T@@</span></footer></section>';
 }
 function dgSecao(t, dir) { return '<div class="sec"><span><i></i>' + esc(t) + '</span>' + (dir ? '<em>' + esc(dir) + '</em>' : '') + '</div>'; }
 function dgMi(v) {
@@ -2567,7 +2567,7 @@ function dgSlides(d) {
   var tot = d.tot, pi = d.pi, perfis = R.matriz.perfis;
 
   // capa
-  S.push('<section class="slide capa"><div class="faixa"></div><div class="logo logo-capa"><i>FI</i><b>Faragacci Investimentos</b></div><div class="cc"><h1 class="gr">DIAGNÓSTICO<br>DE CARTEIRA</h1><div class="cli">' + esc(d.cliente) + '</div>' +
+  S.push('<section class="slide capa"><div class="faixa"></div><div class="cc"><h1 class="gr">DIAGNÓSTICO<br>DE CARTEIRA</h1><div class="cli">' + esc(d.cliente) + '</div>' +
     '<div class="lin-capa"><span>Patrimônio analisado</span> <b>' + fmtRS(tot) + '</b></div><div class="lin-capa"><span>Perfil de investimento</span> <b>' + esc(d.rotPerfil) + '</b></div>' +
     (d.assessor ? '<div class="lin-capa"><span>Assessor</span> <b>' + esc(d.assessor) + '</b></div>' : '') + '<div class="lin-capa"><span>Posições em</span> <b>' + esc(d.dataExt) + '</b></div></div></section>');
 
@@ -2952,8 +2952,8 @@ function dgSlides(d) {
   var prio = al.filter(function (a) { return a.n !== 'baixo'; }).sort(function (a, b) { return ord[a.n] - ord[b.n]; }).slice(0, 4);
   var itensP = prio.map(function (a, i) { return '<div class="pr"><span class="num">' + (i + 1) + '</span><div><h3>' + esc(a.t) + '</h3><p>' + esc(a.x) + '</p></div></div>'; }).join('');
   itensP += '<div class="pr"><span class="num">' + (prio.length + 1) + '</span><div><h3>Acompanhamento periódico</h3><p>Revisões periódicas com relatório de posição e ajuste de rota conforme mudanças de cenário ou de circunstância.</p></div></div>';
-  S.push('<section class="slide capa fim" data-sub="PRÓXIMOS PASSOS"><div class="faixa"></div><div class="cc"><div class="marca">P R Ó X I M O S &nbsp; P A S S O S</div><h1 class="gr">PRIORIDADES<br>DE AJUSTE.</h1><div class="prs">' + itensP + '</div>' + (d.assessor ? '<div class="assin"><b>' + esc(d.assessor) + '</b><span>Faragacci Investimentos</span></div>' : '<div class="assin"><span>Faragacci Investimentos</span></div>') +
-    '<p class="aviso-dg">Material de caráter meramente informativo, elaborado com base nos arquivos carregados. Não constitui oferta, solicitação ou recomendação de compra ou venda de qualquer ativo.</p></div><div class="rod-fim">Faragacci Investimentos · ' + esc(d.dataCurta) + '</div></section>');
+  S.push('<section class="slide capa fim" data-sub="PRÓXIMOS PASSOS"><div class="faixa"></div><div class="cc"><div class="marca">P R Ó X I M O S &nbsp; P A S S O S</div><h1 class="gr">PRIORIDADES<br>DE AJUSTE.</h1><div class="prs">' + itensP + '</div>' + '<div class="assin"><b>' + esc(d.assessor || 'Brunno Faragacci') + '</b></div>' +
+    '<p class="aviso-dg">Material de caráter meramente informativo, elaborado com base nos arquivos carregados. Não constitui oferta, solicitação ou recomendação de compra ou venda de qualquer ativo.</p></div><div class="rod-fim">' + esc(d.dataCurta) + '</div></section>');
   return dgOrdenar(S);
 }
 // o "A seguir" de cada página descreve a página seguinte, qualquer que seja a composição do relatório
@@ -2997,7 +2997,6 @@ function dgCss() {
     '.barra-tela button{background:#fff;color:#111;border:none;border-radius:8px;padding:8px 16px;font-weight:700;font-family:inherit;cursor:pointer}',
     '.slide{width:297mm;height:210mm;background:#fff;margin:14px auto;padding:12mm 15mm 0;position:relative;overflow:hidden;page-break-after:always;break-after:page;box-shadow:0 2px 14px rgba(0,0,0,.25)}',
     '.topo{display:flex;justify-content:space-between;align-items:flex-end;font-size:7.5pt;color:#1A1A1A;border-bottom:2px solid #DCDCDC;padding-bottom:2.6mm;height:10mm}.topo>span:first-child{font-weight:700}',
-    '.logo{display:flex;align-items:center;gap:2mm}.logo i{font-style:normal;background:#000;color:#fff;font-weight:700;font-size:7.5pt;width:5.4mm;height:5.4mm;border-radius:1.1mm;display:flex;align-items:center;justify-content:center;letter-spacing:-.02em}.logo b{font-weight:400;font-size:10.5pt;letter-spacing:-.01em;color:#000}',
     'h1{font-weight:300;font-size:22pt;letter-spacing:.01em;color:#666;margin-top:3.2mm;line-height:1.05}',
     'h2{font-weight:700;font-size:8.2pt;letter-spacing:.2em;color:#BC863E;margin:1mm 0 6mm}',
     '.resumo{font-size:10pt;line-height:1.5;max-width:255mm;margin-bottom:6.5mm}',
@@ -3037,14 +3036,13 @@ function dgCss() {
     '.card-al .nv{position:absolute;left:5.5mm;bottom:4mm;font-size:7.8pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#3D3936}.card-al.alto .nv{color:#9B2C1E}.card-al.medio .nv{color:#BC863E}',
     '.graf-dg{width:100%;height:auto;max-width:215mm}',
     '.capa{background:#000;color:#fff;padding:0;box-shadow:none}.capa .faixa{position:absolute;left:0;top:0;bottom:0;width:5mm;background:#BC863E}',
-    '.logo-capa{position:absolute;left:29mm;top:50mm;gap:2.6mm}.logo-capa i{background:#fff;color:#000;width:8.6mm;height:8.6mm;font-size:10.5pt;border-radius:1.8mm}.logo-capa b{color:#fff;font-size:15pt}',
-    '.capa .cc{position:absolute;left:29mm;top:74mm;right:30mm}',
+    '.capa .cc{position:absolute;left:29mm;top:54mm;right:30mm}',
     '.capa h1.gr{font-size:38pt;color:#fff;line-height:1.05;margin:0 0 7mm;font-weight:300;letter-spacing:.02em}.capa .cli{font-size:17pt;font-weight:700;color:#C99A55;margin-bottom:12mm}',
     '.lin-capa{font-size:10pt;color:#9A9A9A;margin:3.6mm 0}.lin-capa b{color:#fff}',
     '.fim .marca{font-size:7.6pt;letter-spacing:.1em;color:#BC863E;margin-bottom:8mm;font-weight:600}.fim .cc{top:36mm}',
     '.prs{display:grid;grid-template-columns:1fr 1fr;gap:8mm 18mm;margin-top:9mm}.pr{display:flex;gap:3.2mm}.pr .num{flex:none;width:6.2mm;height:6.2mm;border-radius:50%;background:#BC863E;color:#fff;font-weight:700;font-size:8pt;display:flex;align-items:center;justify-content:center;margin-top:.4mm}',
     '.pr h3{font-size:11pt;font-weight:600;margin-bottom:1.6mm;color:#fff}.pr p{font-size:8.6pt;line-height:1.55;color:#A8A8A8}',
-    '.assin{margin-top:12mm;border-top:1px solid #444;width:50mm;padding-top:4mm}.assin b{display:block;font-size:11pt;color:#BC863E}.assin span{font-size:8.5pt;color:#9A9A9A}',
+    '.assin{margin-top:12mm;border-top:1px solid #444;width:50mm;padding-top:4mm}.assin b{display:block;font-size:11pt;color:#BC863E}',
     '.aviso-dg{margin-top:9mm;font-size:7.6pt;color:#777;max-width:200mm}.rod-fim{position:absolute;left:29mm;bottom:11mm;font-size:7.6pt;color:#777}',
     '.suc-arv{position:relative}.suc-bx{position:absolute;border:1px solid #E2E2E2;border-radius:2mm;padding:3mm 3.8mm;background:#fff;overflow:hidden}.suc-bx.tit{background:#1A1A1A;border-color:#1A1A1A;color:#fff}.suc-bx.ex{border-style:dashed;background:#FAFAFA;color:#8E8E8E}.suc-bx.cinza{background:#F4F4F4;border-color:#F4F4F4}',
     '.suc-r{display:block;font-size:6.3pt;letter-spacing:.14em;text-transform:uppercase;color:#8E8E8E;font-weight:600;margin-bottom:1.3mm}.suc-bx.tit .suc-r{color:#BC863E}.suc-n{display:block;font-size:11pt;font-weight:600;margin-bottom:.7mm;line-height:1.2}.suc-bx.tit .suc-n{font-size:12.5pt;font-weight:400}',
@@ -3244,7 +3242,6 @@ function desenharResumo() {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
   ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF'; ctx.font = '700 44px ' + F; ctx.fillText('Resumo da carteira', M, 74);
   ctx.font = '500 24px ' + F; ctx.fillStyle = OURO; ctx.fillText(d.cliente + ' · posição em ' + d.dataCurta, M, 118);
-  ctx.textAlign = 'right'; ctx.font = '700 22px ' + F; ctx.fillText('Faragacci Investimentos', W - M, 74);
   ctx.textAlign = 'left';
 
   var y = 190, esp = 16, larg = (W - 2 * M - esp * (kpis.length - 1)) / kpis.length;
@@ -3449,7 +3446,6 @@ function desenharResumoRV(r) {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
   txt('Resumo de renda variável', M, 74, '700', 44, '#FFFFFF');
   ajustado(d.cliente + ' · posição em ' + d.dataCurta, M, 118, '500', 24, OURO, W - 2 * M);
-  txt('Faragacci Investimentos', W - M, 74, '700', 22, OURO, 'right');
 
   var kpis = [['Renda variável', fmtRS(r.tot), r.n + (r.n === 1 ? ' ativo · ' : ' ativos · ') + fmtP(r.pct, 1) + ' do total']].concat(r.rent.map(function (x) { return [x[0] + (x[3] ? ' *' : ''), fmtP(x[1], 2), x[2] !== null ? 'CDI: ' + fmtP(x[2], 2) : '']; }));
   var y = 190, esp = 16, larg = (W - 2 * M - esp * (kpis.length - 1)) / kpis.length;
@@ -6154,7 +6150,6 @@ function desenharTroca(s) {
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, 164);
   txt('Comparativo de ativos', M, 98, '700', 44, '#FFFFFF');
-  txt('Faragacci Investimentos', W - M, 94, '700', 22, OURO, 'right');
 
   var cartoes = [['ATIVO ATUAL', s.nomeK, s.taxaK, s.isK, s.manter, ganhoK, '#8E8E8E', s.vencK], ['NOVO ATIVO', s.nomeN, s.taxaN, s.isN, s.trocar, ganhoN, OURO, s.vencN]];
   cartoes.forEach(function (c, i) {
@@ -6556,7 +6551,7 @@ function sucGerarPdf() {
     return i === -1 || j === -1 ? x : x.slice(0, i) + rod + x.slice(j + 7);
   });
   if (!lista.length) { crToast('erro', 'Não foi possível montar as páginas de sucessão.'); return; }
-  var capa = '<section class="slide capa"><div class="faixa"></div><div class="logo logo-capa"><i>FI</i><b>Faragacci Investimentos</b></div><div class="cc"><h1 class="gr">PLANEJAMENTO<br>SUCESSÓRIO</h1><div class="cli">' + esc(d.cliente) + '</div>' +
+  var capa = '<section class="slide capa"><div class="faixa"></div><div class="cc"><h1 class="gr">PLANEJAMENTO<br>SUCESSÓRIO</h1><div class="cli">' + esc(d.cliente) + '</div>' +
     '<div class="lin-capa"><span>Patrimônio mapeado</span> <b>' + fmtRS(patM) + '</b></div>' + (d.assessor ? '<div class="lin-capa"><span>Assessor</span> <b>' + esc(d.assessor) + '</b></div>' : '') + '<div class="lin-capa"><span>Referência</span> <b>' + esc(d.dataExt) + '</b></div></div></section>';
   gerarDiagnostico(d, [capa].concat(lista), 'Planejamento sucessório');
 }

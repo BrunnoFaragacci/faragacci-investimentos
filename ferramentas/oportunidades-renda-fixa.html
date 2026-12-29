@@ -605,10 +605,7 @@ function gerarImagem() {
     var w1 = ctx.measureText(t1).width;
     ctx.fillStyle = OURO; ctx.fillText('do Dia', M + w1, 70);
     ctx.font = '500 28px ' + F1; ctx.fillStyle = '#fff';
-    ctx.fillText('Renda Fixa — ' + new Date().toLocaleDateString('pt-BR'), M, 114);
-    ctx.font = '700 22px ' + F1; ctx.fillStyle = OURO; ctx.textAlign = 'right';
-    ctx.fillText('Faragacci Investimentos', W - M, 70);
-    ctx.textAlign = 'left';
+    ctx.fillText('Renda Fixa: ' + new Date().toLocaleDateString('pt-BR'), M, 114);
     var y = HH, x0 = M, tw = W - 2 * M;
     ctx.fillStyle = OURO; ctx.fillRect(x0, y, tw, TH);
     var cab = ['Ativo', 'Indexador', 'Rating', 'Vencimento'];
