@@ -5372,7 +5372,7 @@ document.addEventListener('click', function (ev) {
 });
 PAGINAS.analise = function () {
   var ativos = ativosAnalise();
-  if (!ativos.length) return (!fiis && VENDA.aberta && vendaPodeEditar() ? htmlVendaAcoes() : '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>');
+  if (!ativos.length) return '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
   if (!ST.imprimir && !AN.carregando && ativos.some(function (a) { return !AN.tentados[a.ticker]; })) setTimeout(carregarAnaliseAtivos, 0);
   var q = compacto(ST.busca), todas = linhasAnalise(), ls = todas;
   if (q) ls = ls.filter(function (l) { return compacto(l.a.ticker).indexOf(q) !== -1 || compacto(l.d.segmento || '').indexOf(q) !== -1; });
@@ -5868,7 +5868,7 @@ function massaIniciar() {
 // Ações (com ETFs e BDRs) e fundos imobiliários são apresentados em telas separadas
 function rvTela(fiis) {
   var ativos = ativosAnalise();
-  if (!ativos.length) return '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>';
+  if (!ativos.length) return (!fiis && VENDA.aberta && vendaPodeEditar() ? htmlVendaAcoes() : '<p class="vazio">Nenhuma ação, fundo imobiliário, ETF ou BDR com código de negociação na carteira.</p>');
   if (!ST.imprimir && !AN.carregando && ativos.some(function (a) { return !AN.tentados[a.ticker]; })) setTimeout(carregarAnaliseAtivos, 0);
   var q = compacto(ST.busca), todas = rvLinhas().filter(function (l) { return !!l.fii === fiis; }), ls = todas;
   if (!todas.length) return (!fiis && VENDA.aberta && vendaPodeEditar() ? htmlVendaAcoes() : '<p class="vazio">' + (fiis ? 'Nenhum fundo imobiliário na carteira.' : 'Nenhuma ação, ETF ou BDR na carteira.') + '</p>');
