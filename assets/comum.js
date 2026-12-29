@@ -316,3 +316,35 @@ function crCarregarPermissoes(sb) {
 }
 window.crNormalizarPermissoes = crNormalizarPermissoes;
 window.crCarregarPermissoes = crCarregarPermissoes;
+
+// Codigo proprio do cliente (aprovado em 29/12/2026): o codigo da
+// conta mora na coluna clientes.codigo e o nome fica limpo. Registros
+// antigos, como carteiras salvas com o nome no formato codigo, barra,
+// nome, continuam legiveis pela reserva de leitura abaixo. Nome com
+// barra no meio preserva o restante depois da primeira barra.
+function crSepararCodigoNome(clienteOuNome) {
+  var codigo = '';
+  var nome = '';
+  if (clienteOuNome && typeof clienteOuNome === 'object') {
+    codigo = String(clienteOuNome.codigo || '').trim();
+    nome = String(clienteOuNome.nome || '');
+  } else {
+    nome = String(clienteOuNome || '');
+  }
+  var m = /^\s*([0-9]+)\s*\|\s*([\s\S]*)$/.exec(nome);
+  if (m && m[2].trim()) {
+    if (!codigo) codigo = m[1];
+    nome = m[2];
+  }
+  return { codigo: codigo, nome: nome.trim() };
+}
+function crNomeCliente(clienteOuNome) { return crSepararCodigoNome(clienteOuNome).nome; }
+function crCodigoCliente(clienteOuNome) { return crSepararCodigoNome(clienteOuNome).codigo; }
+function crRotuloCliente(clienteOuNome) {
+  var s = crSepararCodigoNome(clienteOuNome);
+  return s.nome + (s.codigo ? ' · código ' + s.codigo : ' · sem código');
+}
+window.crSepararCodigoNome = crSepararCodigoNome;
+window.crNomeCliente = crNomeCliente;
+window.crCodigoCliente = crCodigoCliente;
+window.crRotuloCliente = crRotuloCliente;

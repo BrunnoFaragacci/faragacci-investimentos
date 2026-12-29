@@ -49,3 +49,18 @@ master vira conjunto Master, comum vira Operacional só com os próprios
 clientes. Ninguém foi marcado como protegido sem confirmação de quem são
 as contas atuais. Aplicada no Supabase em 25/12/2026, exatamente como
 versionada aqui, depois de teste completo em transação com rollback.
+
+## Código próprio do cliente (29/12/2026)
+
+`20261229190000_codigo_clientes.sql` cria `clientes.codigo`, preenche a
+partir do trecho numérico antes da primeira barra do nome e mantém o
+nome intacto, para o site que já estava no ar seguir funcionando na
+transição. Índice por dono e código, sem unicidade: a tela avisa
+código repetido e pede confirmação, como aprovado. Gatilho mantém a
+coluna em dia para gravação no formato antigo.
+
+`20261229191000_codigo_clientes_limpar_nome.sql` só entra depois que o
+site novo estiver publicado lendo a coluna: limpa o nome dos clientes
+e das carteiras salvas, preservando o restante depois da primeira
+barra, e o gatilho passa a normalizar gravação no formato antigo.
+Rollback das duas fases descrito no topo de cada arquivo.

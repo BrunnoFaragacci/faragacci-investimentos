@@ -1101,7 +1101,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
   // cada ativo cujo preço de mercado já alcançou o alvo.
   function verificarPrecosAlvoAtingidos() {
     if (!supabaseClient || !sessaoAtual) return;
-    supabaseClient.from('precos_alvo').select('id,ticker,preco_alvo,cliente_id,clientes(nome,excluido_em)').then(function(r) {
+    supabaseClient.from('precos_alvo').select('id,ticker,preco_alvo,cliente_id,clientes(nome,codigo,excluido_em)').then(function(r) {
       if (r.error) { painelEstado.alertas = []; painelEstado.alertasErro = true; renderizarPainelTrabalho(); esconderId('alertas-precos'); return; }
       if (!r.data || !r.data.length) { painelEstado.alertas = []; painelEstado.alertasErro = false; renderizarPainelTrabalho(); esconderId('alertas-precos'); return; }
       var alvos = r.data.filter(function(a) { return !a.clientes || !a.clientes.excluido_em; });
@@ -1124,7 +1124,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
   }
   function renderizarAlertasPrecos(atingidos, mapaPrecos) {
     painelEstado.alertas = atingidos.map(function(a) {
-      return { ticker: a.ticker, preco_alvo: a.preco_alvo, cliente_id: a.cliente_id, atual: mapaPrecos[a.ticker], nome: (a.clientes && a.clientes.nome) || 'cliente' };
+      return { ticker: a.ticker, preco_alvo: a.preco_alvo, cliente_id: a.cliente_id, atual: mapaPrecos[a.ticker], nome: crNomeCliente(a.clientes || {}) || 'cliente', codigo: crCodigoCliente(a.clientes || {}) };
     });
     painelEstado.alertasErro = false;
     renderizarPainelTrabalho();
@@ -1133,7 +1133,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     var painel = document.getElementById('painel-trabalho');
     if (!atingidos.length || (painel && !painel.hidden)) { esconderId('alertas-precos'); return; }
     lista.innerHTML = atingidos.map(function(a) {
-      var nomeCliente = (a.clientes && a.clientes.nome) || 'cliente';
+      var nomeCliente = crNomeCliente(a.clientes || {}) || 'cliente';
       var atual = mapaPrecos[a.ticker];
       return '<div class="alerta-preco-item"><div class="alerta-preco-texto">🔔 <strong>' + crEscHtml(a.ticker) + '</strong> atingiu o preço-alvo de venda cadastrado para <strong>' + crEscHtml(nomeCliente) + '</strong></div><div class="alerta-preco-valores">Alvo: R$ ' + Number(a.preco_alvo).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · Atual: R$ ' + atual.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div></div>';
     }).join('');
@@ -1151,10 +1151,9 @@ h2{font-size:32px;letter-spacing:-.02em;}
   var painelEstado = { uid: null, alertas: null, alertasErro: false, cons: null, consErro: false, envios: null, enviosErro: false, recentes: null, recentesErro: false };
   var PAINEL_DIAS_DESATUALIZADA = 35;
 
-  function painelSepararConta(nome) {
-    var partes = String(nome || '').split('|');
-    if (partes.length < 2) return { conta: '', nome: String(nome || '').trim() };
-    return { conta: partes[0].trim(), nome: partes.slice(1).join('|').trim() };
+  function painelSepararConta(cliente) {
+    var s = crSepararCodigoNome(cliente || {});
+    return { conta: s.codigo, nome: s.nome };
   }
   function painelIniciais(nome) {
     var p = String(nome || '').replace(/[0-9]/g, '').trim().split(/\s+/).filter(Boolean);
@@ -1168,7 +1167,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     var pendentes = (clientes || []).map(function(c) {
       var upd = mapa[c.id] ? new Date(mapa[c.id]).getTime() : null;
       var dias = upd ? Math.floor((agora - upd) / 86400000) : null;
-      return { id: c.id, nome: c.nome, dias: dias };
+      return { id: c.id, nome: crNomeCliente(c), codigo: crCodigoCliente(c), dias: dias };
     }).filter(function(x) { return x.dias === null || x.dias > PAINEL_DIAS_DESATUALIZADA; });
     pendentes.sort(function(a, b) {
       if (a.dias === null && b.dias === null) return 0;
@@ -1219,7 +1218,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     else if (e.alertasErro) itens.push('<p class="painel-erro">Não foi possível conferir os preços-alvo agora.</p>');
     else e.alertas.slice(0, 4).forEach(function(a) {
       totalAtencao++;
-      itens.push('<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(a.cliente_id || '') + '" data-painel-nome="' + crEscHtml(a.nome) + '"><span><strong>' + crEscHtml(a.ticker) + '</strong> atingiu o preço-alvo de venda<small>' + crEscHtml(painelSepararConta(a.nome).nome) + ' · Alvo ' + painelMoeda(a.preco_alvo) + ' · Atual ' + painelMoeda(a.atual) + '</small></span><span class="painel-acao">Ver cliente →</span></button>');
+      itens.push('<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(a.cliente_id || '') + '" data-painel-nome="' + crEscHtml(a.nome) + '"><span><strong>' + crEscHtml(a.ticker) + '</strong> atingiu o preço-alvo de venda<small>' + crEscHtml(painelSepararConta(a).nome) + ' · Alvo ' + painelMoeda(a.preco_alvo) + ' · Atual ' + painelMoeda(a.atual) + '</small></span><span class="painel-acao">Ver cliente →</span></button>');
     });
     if (e.alertas && e.alertas.length > 4) { totalAtencao += e.alertas.length - 4; itens.push('<p class="painel-vazio">…e mais ' + (e.alertas.length - 4) + ' preços-alvo atingidos.</p>'); }
 
@@ -1233,7 +1232,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       if (e.cons.total > 0) {
         totalAtencao += e.cons.total;
         e.cons.itens.forEach(function(c) {
-          itens.push('<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(c.id) + '" data-painel-nome="' + crEscHtml(c.nome) + '"><span><strong>' + crEscHtml(painelSepararConta(c.nome).nome) + '</strong> com consolidação ' + (c.dias === null ? 'ainda não feita' : 'há ' + c.dias + ' dias sem atualizar') + '<small>Consolidação de Carteira</small></span><span class="painel-acao">Abrir →</span></button>');
+          itens.push('<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(c.id) + '" data-painel-nome="' + crEscHtml(c.nome) + '"><span><strong>' + crEscHtml(painelSepararConta(c).nome) + '</strong> com consolidação ' + (c.dias === null ? 'ainda não feita' : 'há ' + c.dias + ' dias sem atualizar') + '<small>Consolidação de Carteira</small></span><span class="painel-acao">Abrir →</span></button>');
         });
         if (e.cons.total > e.cons.itens.length) itens.push('<p class="painel-vazio">…e mais ' + (e.cons.total - e.cons.itens.length) + ' clientes com consolidação desatualizada (mais de ' + PAINEL_DIAS_DESATUALIZADA + ' dias).</p>');
       }
@@ -1268,7 +1267,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       else if (e.recentesErro) rec.innerHTML = '<p class="painel-erro">Não foi possível carregar os últimos clientes agora.</p>';
       else if (!e.recentes.length) rec.innerHTML = '<p class="painel-vazio">Nenhum cliente aberto ainda por aqui. Use a busca <strong>Ctrl K</strong> para abrir o primeiro.</p>';
       else rec.innerHTML = e.recentes.map(function(c) {
-        var sep = painelSepararConta(c.nome);
+        var sep = painelSepararConta(c);
         return '<button type="button" class="painel-item" data-painel-cliente="' + crEscHtml(c.id) + '" data-painel-nome="' + crEscHtml(c.nome) + '"><span class="painel-avatar" aria-hidden="true">' + crEscHtml(painelIniciais(sep.nome)) + '</span><span>' + crEscHtml(sep.nome) + '<small>' + (sep.conta ? 'Conta ' + crEscHtml(sep.conta) : 'Cliente') + '</small></span><span class="painel-acao">Abrir →</span></button>';
       }).join('');
     }
@@ -1287,7 +1286,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     renderizarPainelTrabalho();
 
     Promise.all([
-      supabaseClient.from('clientes').select('id,nome').eq('user_id', uid).is('excluido_em', null).order('nome', { ascending: true }).limit(1000),
+      supabaseClient.from('clientes').select('id,nome,codigo,apelido').eq('user_id', uid).is('excluido_em', null).order('nome', { ascending: true }).limit(1000),
       supabaseClient.from('consolidacao_atual').select('cliente_id,updated_at').eq('user_id', uid).limit(1000)
     ]).then(function(rs) {
       if (painelEstado.uid !== uid) return;
@@ -1975,11 +1974,10 @@ h2{font-size:32px;letter-spacing:-.02em;}
     var cacheClientes = { uid: null, quando: 0, lista: null, carregando: false, erro: false };
 
     function norm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-    // O cadastro guarda a conta no proprio nome, no formato "conta | Nome".
-    function separarConta(nome) {
-      var partes = String(nome || '').split('|');
-      if (partes.length < 2) return { conta: '', nome: String(nome || '').trim() };
-      return { conta: partes[0].trim(), nome: partes.slice(1).join('|').trim() };
+    // Codigo na coluna propria; formato antigo continua legivel.
+    function separarConta(cliente) {
+      var s = crSepararCodigoNome(cliente || {});
+      return { conta: s.codigo, nome: s.nome };
     }
     function iniciais(nome) {
       var p = String(nome || '').replace(/[0-9]/g, '').trim().split(/\s+/).filter(Boolean);
@@ -2009,7 +2007,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       }
       if (cacheClientes.carregando) return Promise.resolve(cacheClientes.lista || []);
       cacheClientes.carregando = true; cacheClientes.erro = false;
-      return supabaseClient.from('clientes').select('id,nome,apelido,curva_relacionamento')
+      return supabaseClient.from('clientes').select('id,nome,codigo,apelido,curva_relacionamento')
         .eq('user_id', uid).is('excluido_em', null).order('nome', { ascending: true }).limit(1000)
         .then(function(r) {
           cacheClientes.carregando = false;
@@ -2047,7 +2045,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
     }
 
     function itemClienteHtml(c, termo, k) {
-      var sep = separarConta(c.nome);
+      var sep = separarConta(c);
       var detalhe = (c.apelido ? 'Apelido ' + c.apelido + ' · ' : '') +
         (sep.conta ? 'Conta ' + sep.conta : 'Cliente') +
         (c.curva_relacionamento ? ' · Curva ' + c.curva_relacionamento : '');
@@ -2099,10 +2097,10 @@ h2{font-size:32px;letter-spacing:-.02em;}
       } else {
         if (sessaoAtual) {
           var clientes = (cacheClientes.lista || []).filter(function(c) {
-            var alvo = norm(c.nome + ' ' + (c.apelido || ''));
+            var alvo = norm(crNomeCliente(c) + ' ' + (c.apelido || '') + ' ' + crCodigoCliente(c));
             return partes.every(function(p) { return alvo.indexOf(p) !== -1; });
           }).sort(function(a, b) {
-            var na = norm(separarConta(a.nome).nome), nb = norm(separarConta(b.nome).nome);
+            var na = norm(separarConta(a).nome), nb = norm(separarConta(b).nome);
             return (na.indexOf(partes[0]) === 0 ? 0 : 1) - (nb.indexOf(partes[0]) === 0 ? 0 : 1);
           }).slice(0, LIMITE_CLIENTES);
           if (clientes.length) {
