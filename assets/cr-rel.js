@@ -235,29 +235,6 @@ var CR_REL = (function () {
     }
     return out;
   }
-  // relatório da Análise de Carteira: converte as seções escolhidas da tela
-  function relatorioAnalise(D, ids, itens, cliente, janela) {
-    var data = dataHoje(), ctx = { titulo: 'ANÁLISE DE CARTEIRA', rodape: (cliente || 'Análise de carteira'), data: data }, S = [], rotulos = [];
-    itens.forEach(function (item) {
-      var lista = Array.isArray(item.id) ? item.id : [item.id];
-      if (ids.indexOf(lista[0]) === -1) return;
-      lista.forEach(function (id) {
-        var el = D.getElementById(id);
-        if (!el || !visivel(el)) return;
-        var antes = S.length;
-        if (id === 'resumo-grid') quadrantesSlides(ctx, el).forEach(function (s) { S.push(s); });
-        else secaoSlides(ctx, item.rotulo, el).forEach(function (s) { S.push(s); });
-        if (S.length > antes && rotulos.indexOf(item.rotulo) === -1) rotulos.push(item.rotulo);
-      });
-    });
-    if (!S.length) { crToast('info', 'Nenhum conteúdo disponível para o relatório.'); return false; }
-    S.unshift(capa({ titulo: ['ANÁLISE', 'DE CARTEIRA'], cliente: cliente || 'Carteira analisada', linhas: [['Conteúdo', rotulos.join(', ')], ['Emitido em', data]] }));
-    S.push(fim({ marca: 'INFORMAÇÕES IMPORTANTES', titulo: ['SOBRE ESTA', 'ANÁLISE.'], data: data, itens: [
-      { t: 'Fontes e atraso', p: 'Cotações, indicadores e proventos vêm de fontes públicas e podem ter atraso em relação ao mercado.' },
-      { t: 'Valores editáveis', p: 'Os valores apresentados refletem a planilha enviada e eventuais ajustes feitos na própria análise.' },
-      { t: 'Sem recomendação', p: 'Material de caráter meramente informativo; não constitui oferta nem recomendação de compra ou venda de ativos.' }], aviso: 'Rentabilidade passada não garante resultados futuros.' }));
-    return abrir('Análise de carteira', S, janela, cliente);
-  }
-  return { barras: barras, esc: esc, css: css, kpis: kpis, sec: sec, donut: donut, tabela: tabela, slide: slide, capa: capa, fim: fim, abrir: abrir, dataHoje: dataHoje, secaoSlides: secaoSlides, relatorioAnalise: relatorioAnalise, CORES: CORES };
+  return { barras: barras, esc: esc, css: css, kpis: kpis, sec: sec, donut: donut, tabela: tabela, slide: slide, capa: capa, fim: fim, abrir: abrir, dataHoje: dataHoje, secaoSlides: secaoSlides, CORES: CORES };
 })();
 window.CR_REL = CR_REL;

@@ -1,7 +1,5 @@
 // Faragacci Investimentos — indicadores compartilhados (window.CR_IND),
-// usados pela Consolidação de Carteira via window.opener.CR_IND e pela
-// Análise de Carteira. Extraído do index.html no fatiamento (lote 7) para
-// a Análise poder sair da página principal sem quebrar a Consolidação.
+// usados pela Consolidação de Carteira via window.opener.CR_IND.
 'use strict';
 var __CR_SB_URL = 'https://segeufywrjmstfmfscdi.supabase.co';
 var __CR_SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZ2V1Znl3cmptc3RmbWZzY2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzY0OTgsImV4cCI6MjA5ODQxMjQ5OH0.TUrp35SEI2NXdU1ZY7IEcdRm8VLLfLwAVWUtqjafElI';
