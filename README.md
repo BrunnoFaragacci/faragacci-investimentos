@@ -5,7 +5,7 @@ Ferramenta interna de trabalho do Brunno (assessor de investimentos), publicada 
 ## Mapa do repositório
 
 - `index.html` — página principal: login, painel de trabalho, busca rápida Ctrl+K, notícias/mercado e os botões que abrem cada ferramenta. Não contém mais documentos embutidos.
-- `ferramentas/*.html` — cada ferramenta em arquivo próprio (27 no total), incluindo `consolidacao.html` (Consolidação de Carteira, com a seção de DARF) e `meus-clientes.html`. São abertas em aba nova pela página principal, no mesmo domínio.
+- `ferramentas/*.html` — cada ferramenta em arquivo próprio (26 no total), incluindo `consolidacao.html` (Consolidação de Carteira, com a seção de DARF) e `meus-clientes.html`. São abertas em aba nova pela página principal, no mesmo domínio.
 - `assets/comum.js` / `assets/comum.css` — código compartilhado: máscara de moeda, interceptador de autenticação das Edge Functions, `crEscHtml`, toasts (`crToast`) e base visual. Toda ferramenta carrega esses arquivos.
 - `assets/cr-rel.js` — módulo compartilhado dos relatórios em PDF (`window.CR_REL`).
 - `assets/cr-ind.js` — indicadores compartilhados (`window.CR_IND`), usados pela Consolidação.

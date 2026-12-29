@@ -309,8 +309,6 @@ h2{font-size:32px;letter-spacing:-.02em;}
           <button type="button" class="nav-dropdown-item" id="btn-nav-dividendos">Recuperação do IR sobre Dividendos ↗</button>
         </div>
       </div>
-      <!-- "Pesquisar ativo" ocultado do menu; a ferramenta permanece no código. Para reativar, remova o atributo hidden do botão abaixo. -->
-      <button type="button" class="btn-nav" id="btn-nav-pesquisa" hidden>Pesquisar ativo ↗</button>
       <button type="button" class="btn-nav" id="btn-nav-carteira-rec">Carteira Recomendada ↗</button>
       <button type="button" class="btn-nav" id="btn-nav-consolidacao">Consolidação de Carteira ↗</button>
       <button type="button" class="btn-nav" id="btn-nav-mapa-mental" hidden>Mapa Mental ↗</button>
@@ -989,8 +987,7 @@ h2{font-size:32px;letter-spacing:-.02em;}
       'btn-nav-simuladores': !logado || temPermissaoAtual('analises_ferramentas'),
       'btn-nav-renda-variavel': !logado || temPermissaoAtual('analises_ferramentas'),
       'btn-nav-cripto': !logado || temPermissaoAtual('analises_ferramentas'),
-      'btn-nav-renda-fixa': !logado || temPermissaoAtual('analises_ferramentas'),
-      'btn-nav-pesquisa': logado && temPermissaoAtual('analises_ferramentas')
+      'btn-nav-renda-fixa': !logado || temPermissaoAtual('analises_ferramentas')
     };
     Object.keys(mapa).forEach(function(id) {
       var el = document.getElementById(id);
@@ -1771,13 +1768,6 @@ h2{font-size:32px;letter-spacing:-.02em;}
     if (!win) { crToast('erro', 'Permita pop-ups para este site e tente novamente.'); return; }
   }
 
-  function abrirPesquisaAtivo() {
-    // Fatiamento (lote 5): a ferramenta vive em arquivo próprio, no mesmo
-    // domínio/caminho do site; a experiência de abertura é a mesma aba nova.
-    var win = window.open('ferramentas/pesquisa-ativos.html', '_blank');
-    if (!win) { crToast('erro', 'Permita pop-ups para este site e tente novamente.'); return; }
-  }
-
   /* ===================== EVENT LISTENERS ===================== */
 
   var _btnAtualizar = document.getElementById('btn-atualizar');
@@ -2227,7 +2217,6 @@ h2{font-size:32px;letter-spacing:-.02em;}
   document.getElementById('btn-nav-mapa-mental').addEventListener('click', abrirMapaMental);
   document.getElementById('btn-nav-nota-corretagem').addEventListener('click', abrirNotaCorretagem);
   document.getElementById('btn-nav-cetipados').addEventListener('click', abrirCetipados);
-  document.getElementById('btn-nav-pesquisa').addEventListener('click', abrirPesquisaAtivo);
   document.getElementById('btn-nav-carteira-rec').addEventListener('click', abrirCarteiraRecomendada);
   document.getElementById('btn-nav-cartoes').addEventListener('click', abrirComparacaoCartoes);
   document.getElementById('link-nav-medo-ganancia').addEventListener('click', abrirCripto);
