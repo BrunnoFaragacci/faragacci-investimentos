@@ -353,7 +353,7 @@ a{color:var(--orange);text-decoration:none;}a:hover{text-decoration:underline;}
             <div class="fii-met"><div class="fii-met-label">Volume (dia)</div><div id="fii2-vol" class="fii-met-valor">—</div></div>
             <div class="fii-met"><div class="fii-met-label">Liquidez diária</div><div id="fii2-liquidez" class="fii-met-valor">—</div></div>
             <div class="fii-met"><div class="fii-met-label">Valor de mercado</div><div id="fii2-mcap" class="fii-met-valor">—</div></div>
-            <div class="fii-met"><div class="fii-met-label">Vacância média</div><div id="fii2-vacancia" class="fii-met-valor">—</div></div>
+            <div class="fii-met"><div class="fii-met-label" title="Percentual de área vaga segundo o Investidor10, sem data de referência publicada pela fonte. Fundo de papel, FI-Infra e fundo de fundos não têm vacância própria.">Vacância física</div><div id="fii2-vacancia" class="fii-met-valor">—</div></div>
             <div class="fii-met"><div class="fii-met-label">Segmento</div><div id="fii2-segmento" class="fii-met-valor">—</div></div>
             <div class="fii-met"><div class="fii-met-label">Taxa de administração</div><div id="fii2-taxaadm" class="fii-met-valor">—</div></div>
           </div>
@@ -436,7 +436,7 @@ a{color:var(--orange);text-decoration:none;}a:hover{text-decoration:underline;}
             <tr><td class="rotulo">Dividend Yield (12m)</td><td id="comp-b-dy">—</td><td id="comp-c-dy">—</td></tr>
             <tr><td class="rotulo">Liquidez diária</td><td id="comp-b-liquidez">—</td><td id="comp-c-liquidez">Mercado de balcão organizado</td></tr>
             <tr><td class="rotulo">Taxa de administração (ano)</td><td id="comp-b-taxa">—</td><td id="comp-c-taxa">—</td></tr>
-            <tr><td class="rotulo">Vacância média</td><td id="comp-b-vacancia">—</td><td id="comp-c-vacancia">0%</td></tr>
+            <tr><td class="rotulo" title="Percentual de área vaga segundo o Investidor10, sem data de referência publicada pela fonte. Fundo de papel, FI-Infra e fundo de fundos não têm vacância própria.">Vacância física</td><td id="comp-b-vacancia">—</td><td id="comp-c-vacancia">—</td></tr>
             <tr><td class="rotulo">Valor de mercado</td><td id="comp-b-mcap">—</td><td id="comp-c-mcap">—</td></tr>
           </tbody>
         </table>
@@ -828,6 +828,23 @@ function buscarFundoCetipadoComp(){
   });
 }
 
+var vacanciaTipoFII = '';
+var vacanciaValorFII = '';
+function aplicarVacanciaFII(tipoFundo, valor){
+  if(tipoFundo) vacanciaTipoFII = tipoFundo;
+  if(valor !== undefined && valor !== null && String(valor).trim() !== '') vacanciaValorFII = valor;
+  var v = crVacanciaFII(vacanciaTipoFII, vacanciaValorFII);
+  var el = document.getElementById('fii2-vacancia');
+  if(el){
+    el.textContent = v.texto;
+    el.style.fontStyle = v.naoSeAplica ? 'italic' : '';
+    el.title = v.naoSeAplica
+      ? 'Fundo de papel, FI-Infra e fundo de fundos não têm vacância própria'
+      : 'Fonte: Investidor10, percentual de área vaga sem data de referência publicada pela fonte';
+  }
+  if(dadoBolsaComp){ dadoBolsaComp.vacancia = v.texto; dadoBolsaComp.vacanciaNaoSeAplica = v.naoSeAplica; }
+  return v;
+}
 function renderizarComparadorFII(){
   var tabela=document.getElementById('comp-tabela');
   if(!tabela)return;
@@ -845,9 +862,14 @@ function renderizarComparadorFII(){
   set('comp-b-taxa', b?(b.taxaAdm||'\u2014'):'\u2014');
   set('comp-c-taxa', c?fmtPctComp(c.taxaAdm):'\u2014');
   set('comp-b-vacancia', b?(b.vacancia||'\u2014'):'\u2014');
-  // Fundos cetipados não têm imóveis com vacância cadastrada nesta base;
-  // convencionou-se exibir 0% (sem vacância) em vez de "—" para este lado.
-  set('comp-c-vacancia','0%');
+  var elVacB = document.getElementById('comp-b-vacancia');
+  if(elVacB) elVacB.style.fontStyle = b && b.vacanciaNaoSeAplica ? 'italic' : '';
+  // Lado cetipado segue a mesma regra por tipo: sem vacancia cadastrada,
+  // papel, infra e fundo de fundos mostram nao se aplica, nunca 0%.
+  var vacCetipado = crVacanciaFII(c ? c.tipo : '', null);
+  set('comp-c-vacancia', c ? vacCetipado.texto : '\u2014');
+  var elVacC = document.getElementById('comp-c-vacancia');
+  if(elVacC) elVacC.style.fontStyle = c && vacCetipado.naoSeAplica ? 'italic' : '';
   set('comp-b-mcap', b?(b.valorMercado||'\u2014'):'\u2014');
 }
 
@@ -1051,9 +1073,8 @@ function aplicarDadosExtraInvestidor10(dados){
     elSeg.title = 'Fonte: Investidor10 (a Brapi costuma retornar categorias genéricas, ex.: "Multicategoria")';
   }
   var elVac = document.getElementById('fii2-vacancia');
-  if(elVac && dados.vacancia){
-    elVac.textContent = dados.vacancia;
-    elVac.title = 'Fonte: Investidor10 (o vacancyRate da Brapi mostrou-se não confiável — substituído sempre que o Investidor10 responde)';
+  if(elVac && (dados.tipoFundo || dados.vacancia)){
+    aplicarVacanciaFII(dados.tipoFundo || '', dados.vacancia || '');
   }
   var elLiq = document.getElementById('fii2-liquidez');
   if(elLiq && elLiq.textContent === '—' && dados.liquidezDiaria){
@@ -1094,7 +1115,7 @@ function aplicarDadosExtraInvestidor10(dados){
   if(dadoBolsaComp){
     dadoBolsaComp.taxaAdm  = elTx  ? elTx.textContent  : dadoBolsaComp.taxaAdm;
     dadoBolsaComp.segmento = elSeg ? elSeg.textContent  : dadoBolsaComp.segmento;
-    dadoBolsaComp.vacancia = elVac ? elVac.textContent : dadoBolsaComp.vacancia;
+    if(elVac) dadoBolsaComp.vacancia = elVac.textContent;
     dadoBolsaComp.liquidez = elLiq ? elLiq.textContent : dadoBolsaComp.liquidez;
     renderizarComparadorFII();
   }
@@ -1155,14 +1176,20 @@ function preencherImoveisFII(prop){
   var elVacancia = document.getElementById('fii2-vacancia');
   var lista = (prop && prop.properties) || [];
   if(elVacancia){
-    var comVacancia = lista.filter(function(im){ return typeof im.vacancyRate==='number'; });
-    if(comVacancia.length){
-      var somaVac = comVacancia.reduce(function(s,im){ return s+im.vacancyRate; },0);
-      elVacancia.textContent = fmtPct(somaVac/comVacancia.length);
-    } else {
-      elVacancia.textContent = '—';
+    // A media por imovel da Brapi/CVM so entra como reserva quando ainda
+    // nao ha tipo nem valor do Investidor10. Ela nunca sobrescreve o
+    // nao se aplica de papel, infra e fundo de fundos, nem o valor da
+    // fonte aplicado por aplicarVacanciaFII.
+    if(!vacanciaTipoFII && !vacanciaValorFII){
+      var comVacancia = lista.filter(function(im){ return typeof im.vacancyRate==='number'; });
+      if(comVacancia.length){
+        var somaVac = comVacancia.reduce(function(s,im){ return s+im.vacancyRate; },0);
+        aplicarVacanciaFII('', fmtPct(somaVac/comVacancia.length));
+      } else {
+        aplicarVacanciaFII('', '');
+      }
+      renderizarComparadorFII();
     }
-    if(dadoBolsaComp){ dadoBolsaComp.vacancia = elVacancia.textContent; renderizarComparadorFII(); }
   }
   if(!card) return;
   if(!lista.length){ card.style.display='none'; return; }
@@ -1722,6 +1749,7 @@ function renderizar(d, d2){
     // Mesmo critério do DY exibido acima: preferir o valor calculado a partir
     // do histórico real de proventos ao campo bruto (arredondado) da Brapi.
     var dyFinalComp = (yieldCalc !== null) ? yieldCalc/100 : dy;
+    vacanciaTipoFII = ''; vacanciaValorFII = '';
     dadoBolsaComp = {
       ticker: (d.symbol||'').toUpperCase(),
       nome: d.longName||d.shortName||d.symbol||'',

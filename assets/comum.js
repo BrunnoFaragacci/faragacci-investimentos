@@ -344,6 +344,28 @@ function crRotuloCliente(clienteOuNome) {
   var s = crSepararCodigoNome(clienteOuNome);
   return s.nome + (s.codigo ? ' · código ' + s.codigo : ' · sem código');
 }
+// Vacancia fisica de FII (correcao aprovada em 29/12/2026): a fonte
+// (Investidor10) preenche 0,00% para fundo de papel, FI-Infra e fundo de
+// fundos, onde o indicador nao se aplica. A exibicao depende do tipo:
+// tijolo mostra o valor, inclusive zero de ocupacao total; papel,
+// FI-Infra e fundo de fundos mostram nao se aplica; hibrido, outro e
+// tipo vazio ou desconhecido so mostram valor diferente de zero, porque
+// zero ali pode ser campo preenchido. Sem valor da fonte, traco, salvo
+// nos tipos em que nao se aplica. Retorna texto e marca de nao se aplica
+// para a tela aplicar italico discreto.
+function crVacanciaFII(tipoFundo, valor) {
+  var tipo = String(tipoFundo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  var texto = valor === null || valor === undefined ? '' : String(valor).trim();
+  var numero = texto ? Number(texto.replace(/[^0-9,.-]/g, '').replace(/\.(?=[0-9]{3}(?:[^0-9]|$))/g, '').replace(',', '.')) : NaN;
+  var semValor = !texto || texto === '-' || texto === '\u2014' || isNaN(numero);
+  var naoSeAplica = /papel|infra|fundo de fundos|fundos de fundos|\bfof\b/.test(tipo);
+  if (naoSeAplica) return { texto: 'N\u00e3o se aplica', naoSeAplica: true };
+  if (semValor) return { texto: '\u2014', naoSeAplica: false };
+  if (/tijolo/.test(tipo)) return { texto: texto, naoSeAplica: false };
+  if (numero === 0) return { texto: '\u2014', naoSeAplica: false };
+  return { texto: texto, naoSeAplica: false };
+}
+window.crVacanciaFII = crVacanciaFII;
 window.crSepararCodigoNome = crSepararCodigoNome;
 window.crNomeCliente = crNomeCliente;
 window.crCodigoCliente = crCodigoCliente;
