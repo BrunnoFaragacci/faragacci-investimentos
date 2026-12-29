@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-cr-ocultar>
+<html lang="pt-BR" data-cr-ocultar data-cr-no-calculo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -331,7 +331,16 @@ function sucCalcularTudo() {
     { nome: 'Previdência Privada', valor: prev.liquido },
     { nome: 'Seguro Resgatável', valor: seg.liquido }
   ];
-  var melhor = opcoes.reduce(function (a, b) { return b.valor > a.valor ? b : a; });
+  // No cálculo por cenário (aprovado em 29/12/2026): cenário fora sai
+  // da escolha do melhor, escolha no navegador por usuário.
+  var ncFora = [];
+  try {
+    var ncUsuario = window.crNoCalculo ? crNoCalculo.usuario() : 'sem-login';
+    ncFora = JSON.parse(localStorage.getItem('cr_nc_v1:' + ncUsuario + ':planejamento-sucessorio.html:cenarios') || '[]');
+    if (!Array.isArray(ncFora)) ncFora = [];
+  } catch (e) { ncFora = []; }
+  var opcoesNoCalculo = opcoes.filter(function (o) { return ncFora.indexOf(o.nome) === -1; });
+  var melhor = (opcoesNoCalculo.length ? opcoesNoCalculo : opcoes).reduce(function (a, b) { return b.valor > a.valor ? b : a; });
   var linhasResumo = [
     { nome: 'Sem planejamento (custo do inventário)', valor: sem.custoInventario, ref: true },
     { nome: 'Sem planejamento (valor líquido recebido)', valor: sem.liquido, ref: true },
@@ -340,14 +349,40 @@ function sucCalcularTudo() {
     { nome: 'Seguro Resgatável', valor: seg.liquido, ref: false }
   ];
   var corpoResumo = linhasResumo.map(function (l) {
-    var destaque = (!l.ref && l.nome === melhor.nome) ? ' class="calc-melhor"' : '';
-    return '<tr' + destaque + '><td>' + crEscHtml(l.nome) + '</td><td>' + sucFBRL(l.valor) + '</td></tr>';
+    var fora = ncFora.indexOf(l.nome) !== -1;
+    var destaque = (!l.ref && !fora && l.nome === melhor.nome) ? ' class="calc-melhor"' : '';
+    return '<tr' + (fora ? ' class="cr-nc-fora"' : destaque) + '><td>' + crEscHtml(l.nome) + (fora && window.crNoCalculo ? crNoCalculo.selo() : '') + '</td><td>' + sucFBRL(l.valor) + '</td>' +
+      (window.crNoCalculo ? crNoCalculo.celula({ tabela: 'cenarios', chave: l.nome, nome: l.nome, fora: fora, disabled: false }) : '') + '</tr>';
   }).join('');
-  document.getElementById('suc-resumo-tabela').innerHTML = '<table class="calc-tabela"><thead><tr><th>Cenário</th><th>Valor líquido (R$)</th></tr></thead><tbody>' + corpoResumo + '</tbody></table>';
+  var nForaCenarios = linhasResumo.filter(function (l) { return ncFora.indexOf(l.nome) !== -1; }).length;
+  document.getElementById('suc-resumo-tabela').innerHTML =
+    (nForaCenarios && window.crNoCalculo ? '<div style="display:flex;justify-content:flex-end;margin:0 0 10px;">' + crNoCalculo.mostrarTodos('cenarios', nForaCenarios, false) + '</div>' : '') +
+    '<table class="calc-tabela"><thead><tr><th>Cenário</th><th>Valor líquido (R$)</th>' + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>' + corpoResumo + '</tbody></table>';
   document.getElementById('suc-resumo-melhor-nome').textContent = melhor.nome;
   document.getElementById('suc-resumo-melhor-valor').textContent = sucFBRL(melhor.valor);
 }
 
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t || !t.closest) return;
+  var usuario = window.crNoCalculo ? crNoCalculo.usuario() : 'sem-login';
+  var chaveStorage = 'cr_nc_v1:' + usuario + ':planejamento-sucessorio.html:cenarios';
+  if (t.closest('[data-cr-nc-mostrar="cenarios"]')) {
+    try { localStorage.setItem(chaveStorage, '[]'); } catch (e) {}
+    sucCalcularTudo();
+    return;
+  }
+  var b = t.closest('[data-cr-nc-toggle][data-cr-nc-tabela="cenarios"]');
+  if (!b) return;
+  var lista = [];
+  try { lista = JSON.parse(localStorage.getItem(chaveStorage) || '[]'); } catch (e) {}
+  if (!Array.isArray(lista)) lista = [];
+  var nome = b.getAttribute('data-cr-nc-chave');
+  var i = lista.indexOf(nome);
+  if (i === -1) lista.push(nome); else lista.splice(i, 1);
+  try { localStorage.setItem(chaveStorage, JSON.stringify(lista)); } catch (e) {}
+  sucCalcularTudo();
+});
 document.getElementById('suc-calcular').addEventListener('click', sucCalcularTudo);
 sucCalcularTudo();
 </script>
