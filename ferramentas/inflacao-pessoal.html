@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cr-ocultar>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -125,9 +125,9 @@ td select.pend{border-color:var(--red);}
   <div class="card" id="c-res" hidden>
     <div class="passo"><i>3</i>Resultado<small id="res-info"></small></div>
     <div class="hero">
-      <div class="bloco dest"><div class="r">Sua inflação pessoal · 12 meses</div><div class="n" id="h-pessoal">—</div><div class="m" id="h-pessoal-m"></div></div>
-      <div class="bloco"><div class="r">IPCA oficial · IBGE</div><div class="n" id="h-oficial">—</div><div class="m" id="h-oficial-m"></div></div>
-      <div class="bloco"><div class="r">Diferença</div><div class="n" id="h-dif">—</div><div class="m" id="h-dif-m"></div></div>
+      <div class="bloco dest" data-cr-ocultar-card><div class="r">Sua inflação pessoal · 12 meses</div><div class="n" id="h-pessoal">—</div><div class="m" id="h-pessoal-m"></div></div>
+      <div class="bloco" data-cr-ocultar-card><div class="r">IPCA oficial · IBGE</div><div class="n" id="h-oficial">—</div><div class="m" id="h-oficial-m"></div></div>
+      <div class="bloco" data-cr-ocultar-card><div class="r">Diferença</div><div class="n" id="h-dif">—</div><div class="m" id="h-dif-m"></div></div>
     </div>
     <p class="frase" id="frase"></p>
     <div id="alerta-cls" class="alerta noprint" hidden></div>
@@ -146,7 +146,7 @@ td select.pend{border-color:var(--red);}
     <div class="noprint" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;"><button type="button" class="btn pri" id="btn-relatorio">Gerar relatório em PDF</button><button type="button" class="btn" id="btn-limpar">Limpar tudo</button></div>
   </div>
 
-  <div class="card fechado noprint" id="c-rev" hidden>
+  <div class="card fechado noprint" id="c-rev" data-sem-ocultar hidden>
     <div class="sec" data-tg="c-rev"><div class="passo">Conferir a classificação dos lançamentos <span class="tag" id="rev-tag"></span></div><button type="button" class="btn-mais" aria-expanded="false" title="Expandir">+</button></div>
     <div class="corpo-sec">
       <p class="msg" style="margin:0 0 12px;">Cada estabelecimento foi classificado automaticamente em um grupo do IPCA. Ajuste o que estiver incorreto: a mudança vale para todos os lançamentos do mesmo estabelecimento.</p>
@@ -458,10 +458,10 @@ function renderResultado() {
   document.getElementById('linhas').innerHTML = linhas;
   var pi = r.pessoal / 100, em12 = r.tot * (1 + pi), em10 = r.tot * Math.pow(1 + pi, 10), bruto = r.pessoal / 0.85;
   document.getElementById('impacto').innerHTML =
-    '<div class="it"><div class="r">Custo de vida hoje</div><div class="n">' + fmtRS(r.tot) + '</div><div class="m">por mês, nos grupos considerados.</div></div>' +
-    '<div class="it"><div class="r">Em 12 meses</div><div class="n">' + fmtRS(em12) + '</div><div class="m">' + fmtRS(em12 - r.tot) + ' a mais por mês para manter o mesmo padrão.</div></div>' +
-    '<div class="it"><div class="r">Em 10 anos</div><div class="n">' + fmtRS(em10) + '</div><div class="m">por mês, se a inflação pessoal se mantiver em ' + fmtP(r.pessoal, 2) + ' ao ano.</div></div>' +
-    '<div class="it"><div class="r">Retorno mínimo</div><div class="n">' + fmtP(bruto, 2) + '</div><div class="m">ao ano, bruto de Imposto de Renda, apenas para o patrimônio não perder poder de compra.</div></div>';
+    '<div class="it" data-cr-ocultar-card><div class="r">Custo de vida hoje</div><div class="n">' + fmtRS(r.tot) + '</div><div class="m">por mês, nos grupos considerados.</div></div>' +
+    '<div class="it" data-cr-ocultar-card><div class="r">Em 12 meses</div><div class="n">' + fmtRS(em12) + '</div><div class="m">' + fmtRS(em12 - r.tot) + ' a mais por mês para manter o mesmo padrão.</div></div>' +
+    '<div class="it" data-cr-ocultar-card><div class="r">Em 10 anos</div><div class="n">' + fmtRS(em10) + '</div><div class="m">por mês, se a inflação pessoal se mantiver em ' + fmtP(r.pessoal, 2) + ' ao ano.</div></div>' +
+    '<div class="it" data-cr-ocultar-card><div class="r">Retorno mínimo</div><div class="n">' + fmtP(bruto, 2) + '</div><div class="m">ao ano, bruto de Imposto de Renda, apenas para o patrimônio não perder poder de compra.</div></div>';
 }
 function renderRevisao() {
   var mapa = {}, ordem = [];

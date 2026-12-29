@@ -606,7 +606,7 @@ function abrirPreviaProventos(itens,semProvento){
   var casados=itens.filter(function(i){return i.fundo;});
   var naoCadastrados=itens.filter(function(i){return !i.fundo;});
   var overlay=document.createElement('div');
-  overlay.id='previa-proventos';
+  overlay.id='previa-proventos'; overlay.setAttribute('data-sem-ocultar','');
   overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;';
   var caixa=document.createElement('div');
   caixa.style.cssText='background:#fff;border-radius:14px;padding:24px;width:min(980px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25);';
@@ -885,10 +885,10 @@ function renderizarFocoDoMes(){
     +'<h2>'+crEscHtml(foco.nome||'—')+'</h2>'
     +'<div class="foco-ticker">'+crEscHtml(foco.ticker||'—')+'</div>'
     +'<div class="foco-stats">'
-    +'<div><div class="foco-stat-label">Dividend Yield (12m)</div><div class="foco-stat-valor">'+(dyFoco!==null?dyFoco.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—')+'</div></div>'
-    +'<div><div class="foco-stat-label">Segmento (comparação)</div><select id="foco-segmento-select" class="foco-segmento-select">'+opcoesSegmentoHtml+'</select></div>'
-    +(foco.taxa_administracao!==null&&foco.taxa_administracao!==undefined?'<div><div class="foco-stat-label">Taxa de administração</div><div class="foco-stat-valor">'+Number(foco.taxa_administracao).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'% a.a.</div></div>':'')
-    +(foco.gestora?'<div><div class="foco-stat-label">Gestora</div><div class="foco-stat-valor" style="font-size:14px;">'+foco.gestora+'</div></div>':'')
+    +'<div class="foco-stat"><div class="foco-stat-label">Dividend Yield (12m)</div><div class="foco-stat-valor">'+(dyFoco!==null?dyFoco.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—')+'</div></div>'
+    +'<div class="foco-stat"><div class="foco-stat-label">Segmento (comparação)</div><select id="foco-segmento-select" class="foco-segmento-select">'+opcoesSegmentoHtml+'</select></div>'
+    +(foco.taxa_administracao!==null&&foco.taxa_administracao!==undefined?'<div class="foco-stat"><div class="foco-stat-label">Taxa de administração</div><div class="foco-stat-valor">'+Number(foco.taxa_administracao).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'% a.a.</div></div>':'')
+    +(foco.gestora?'<div class="foco-stat"><div class="foco-stat-label">Gestora</div><div class="foco-stat-valor" style="font-size:14px;">'+foco.gestora+'</div></div>':'')
     +'</div>'
     +'<p class="foco-comp-titulo">FIIs listados em bolsa do mesmo segmento rendendo menos</p>'
     +'<div id="foco-comp-conteudo"><p class="foco-comp-vazio">Consultando cotações...</p></div>'

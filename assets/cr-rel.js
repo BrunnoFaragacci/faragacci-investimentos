@@ -128,7 +128,7 @@ var CR_REL = (function () {
   // ── Conversão de uma tela já montada (tabelas, gráficos e quadrantes) em páginas do relatório ──
   function visivel(el) {
     var v = el.ownerDocument.defaultView;
-    for (var e = el; e && e.nodeType === 1; e = e.parentNode) { if (e.hidden || v.getComputedStyle(e).display === 'none') return false; }
+    for (var e = el; e && e.nodeType === 1; e = e.parentNode) { if (e.hidden) return false; if (e.classList && e.classList.contains('cr-oc-oculto')) continue; if (v.getComputedStyle(e).display === 'none') return false; }
     return true;
   }
   function limpo(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
