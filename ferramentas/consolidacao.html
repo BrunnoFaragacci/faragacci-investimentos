@@ -1510,7 +1510,7 @@ function salvarCarteira() {
     cliente_id: CLI.id || null, cliente_nome: nomeClienteAtual() || null, conta: D.cab.conta || null, data_ref: iso,
     patrimonio: D.kpi.patrimonio, patrimonio_outras: outrasTot,
     rent_ano: D.kpi.per.ano ? D.kpi.per.ano.rent : null, rent_12m: D.kpi.per.m12 ? D.kpi.per.m12.rent : null,
-    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(CLI.id), noCalculo: ncDados(CLI.id), darfPrejuizo: darfPrejDados(CLI.id) }
+    dados: { versao: 1, D: D, outras: OUTRAS, perfis: dadosPerfis(), arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(CLI.id), noCalculo: ncDados(CLI.id), darfPrejuizo: darfPrejDados(CLI.id), rfTickers: rfTickersDados(CLI.id) }
   };
   dizer('Salvando...', false);
   var busca = iso ? sb.from('consolidacao_carteiras').select('id').eq('conta', D.cab.conta || '').eq('data_ref', iso) : null;
@@ -1534,7 +1534,7 @@ function abrirRegistro(id) {
   sb.from('consolidacao_carteiras').select('dados,cliente_id,cliente_nome,data_ref').eq('id', id).single().then(function (r) {
     var dd = r && r.data && r.data.dados;
     if (!r || r.error || !dd || !dd.D) { crToast('erro', 'Não foi possível abrir o registro' + (r && r.error ? ': ' + r.error.message : '.')); return; }
-    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, r.data.cliente_id || '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, r.data.cliente_id || ''); msgInst = { t: '', erro: false };
+    D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, r.data.cliente_id || '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, r.data.cliente_id || ''); rfTickersDefinir(dd.rfTickers, r.data.cliente_id || ''); msgInst = { t: '', erro: false };
     D.inst = D.inst || INST_PADRAO;
     var cadReg = CLIENTES.filter(function (x) { return x.id === r.data.cliente_id; })[0];
     CLI = cadReg ? cliDeCliente(cadReg) : (r.data.cliente_id ? { id: r.data.cliente_id, nome: nomeSemConta(r.data.cliente_nome), codigo: crCodigoCliente(r.data.cliente_nome), apelido: '', email: '' } : { id: '', nome: '', codigo: '', apelido: '', email: '' });
@@ -2996,7 +2996,7 @@ function dgSlides(d) {
           cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { var foraPdf = ncForaPos(x.p); return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.p.nome) + ncSeloPdf(foraPdf) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + fmtRS(x.p.saldo) + '</td><td>' + fmtRS(x.v) + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
           (pgC === nPgC - 1 ? '<tr class="sub"><td class="e" colspan="2"><b>Total no cálculo</b></td><td><b>' + fmtRS(soma(cupLista.filter(function (x) { return !ncForaPos(x.p); }), function (x) { return x.p.saldo; })) + '</b></td><td><b>' + fmtRS(soma(cupLista.filter(function (x) { return !ncForaPos(x.p); }), function (x) { return x.v; })) + '</b></td><td></td></tr>' : '') + '</tbody></table>' + (cupLista.some(function (x) { return ncForaPos(x.p); }) ? '<p class="nt">' + NC_NOTA_PDF + '</p>' : '');
         add('RENDA FIXA POR INDEXADOR · CUPONS POR ATIVO' + (nPgC > 1 ? ' · ' + (pgC + 1) + ' DE ' + nPgC : ''), 'Cupons pagos por título' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + ': ' + fmtRS(cupTot) + ' no total, em ' + cupLista.length + (cupLista.length === 1 ? ' título.' : ' títulos.'),
-          tabC + (pgC === nPgC - 1 ? '<p class="nt">Valores informados pelo assessor. Percentual calculado sobre o saldo bruto atual de cada título.</p>' : ''), '-');
+          tabC + (pgC === nPgC - 1 ? '<p class="nt">' + (cupLista.some(function (x) { return x.automatico; }) ? 'Títulos com ticker vinculado usam os juros já pagos desde a emissão, do informe mensal da CVM, sem duplicar com valor manual. Os demais valores foram informados pelo assessor. ' : 'Valores informados pelo assessor. ') + 'Percentual calculado sobre o saldo bruto atual de cada título.</p>' : ''), '-');
       }
     }
 
@@ -3532,7 +3532,7 @@ function gerarDiagnostico(d, lista, titulo) {
   setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 1500);
   return true;
 }
-document.getElementById('btn-diagnostico').addEventListener('click', abrirDiagnostico);
+document.getElementById('btn-diagnostico').addEventListener('click', function () { carregarRfTickers(); abrirDiagnostico(); });
 
 // ── Resumo do diagnóstico em uma imagem, para envio ao investidor ──
 function resumoLinhas(ctx, texto, largura, max) {
@@ -3917,7 +3917,7 @@ function entrarModoCliente(row) {
 function sairModoCliente() {
   MODO_CLIENTE = false;
   document.body.classList.remove('modo-cliente');
-  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ncDefinir(null, ''); CLI = { id: '', nome: '', codigo: '', apelido: '', email: '' };
+  D = null; R = null; OUTRAS = []; ARQS = {}; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ncDefinir(null, ''); rfTickersDefinir(null, ''); CLI = { id: '', nome: '', codigo: '', apelido: '', email: '' };
   zerarPerfis('');
   document.getElementById('in-cliente').value = '';
   sincronizarCamposCliente();
@@ -3955,7 +3955,7 @@ function atualizarRotuloCarregar() {
 }
 function limparCarteira() {
   clearTimeout(tGravar);
-  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ncDefinir(null, '');
+  D = null; R = null; OUTRAS = []; ARQS = {}; DONO = ''; TETOS = {}; PMEDIO = {}; IMPDIV = {}; darfDefinirPrej(null, ''); ncDefinir(null, ''); rfTickersDefinir(null, '');
   zerarPerfis('');
   msgInst = { t: '', erro: false }; ESTADO_GRAV = { t: '', erro: false };
   document.getElementById('painel').hidden = true;
@@ -3983,7 +3983,7 @@ function gravarConsolidacao() {
   var id = CLI.id, nome = CLI.nome;
   DONO = id;
   return Promise.resolve().then(function () {
-    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(id), noCalculo: ncDados(id), darfPrejuizo: darfPrejDados(id) }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
+    return sb.from('consolidacao_atual').upsert({ cliente_id: id, dados: { versao: 2, D: D, outras: OUTRAS, perfis: dadosPerfis(), cambio: ST.cambio || '', arquivos: dadosArquivos(), tetos: TETOS, precosMedios: PMEDIO, impostosDiv: IMPDIV, fundosFechadosOcultos: ffOcultosDados(id), noCalculo: ncDados(id), darfPrejuizo: darfPrejDados(id), rfTickers: rfTickersDados(id) }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
   }).then(function (r) {
     ESTADO_GRAV = r.error ? { t: 'Não foi possível salvar a consolidação: ' + r.error.message, erro: true } : { t: 'Dados salvos no site para ' + nome + ' em ' + dataHoraBR(new Date().toISOString()) + '. Os arquivos enviados não são armazenados.', erro: false };
     atualizarIndicadorGravacao();
@@ -3999,7 +3999,7 @@ function gerarResumoDe(id, nome) {
     var dd = r.data && r.data.dados;
     if (!dd || !dd.D) return null;
     MODO_CLIENTE = true; CLI = { id: '', nome: nomeSemConta(nome), codigo: crCodigoCliente(nome), apelido: '', email: '' }; DONO = '';
-    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, '');
+    D = dd.D; OUTRAS = dd.outras || []; TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, ''); rfTickersDefinir(dd.rfTickers, '');
     if (!D.vazia) D.inst = D.inst || INST_PADRAO;
     if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else zerarPerfis('');
     ST.cambio = dd.cambio || '';
@@ -4027,7 +4027,7 @@ function retomarUltimoCliente() {
   carregarConsolidacaoCliente(c.id, true);
 }
 function restaurarConsolidacao(dd) {
-  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, CLI.id || '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, CLI.id || ''); DONO = CLI.id || ''; msgInst = { t: '', erro: false };
+  D = dd.D; OUTRAS = dd.outras || []; restaurarArquivos(dd.arquivos); TETOS = dd.tetos || {}; PMEDIO = dd.precosMedios || {}; IMPDIV = dd.impostosDiv || {}; ncDefinir(dd.noCalculo, CLI.id || '', dd.fundosFechadosOcultos); darfDefinirPrej(dd.darfPrejuizo, CLI.id || ''); rfTickersDefinir(dd.rfTickers, CLI.id || ''); DONO = CLI.id || ''; msgInst = { t: '', erro: false };
   if (!D.vazia) D.inst = D.inst || INST_PADRAO;
   if (dd.perfis) aplicarPerfisSalvos(dd.perfis); else { zerarPerfis(CLI.id); if (CLI.id) carregarPerfilCliente(CLI.id); }
   if (dd.cambio) ST.cambio = dd.cambio;
@@ -4046,7 +4046,7 @@ function carregarConsolidacaoCliente(id, silencioso) {
     var st = document.getElementById('status');
     if (!dd || !dd.D) {
       carregarPerfilCliente(id);
-      if (temDados) { if (NC_DONO && NC_DONO !== id) ncDefinir(null, id); DONO = id; agendarGravacao(); agendarSalvarPerfil(); st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '.'; }
+      if (temDados) { if (NC_DONO && NC_DONO !== id) ncDefinir(null, id); if (RF_TICKERS_DONO && RF_TICKERS_DONO !== id) rfTickersDefinir(null, id); DONO = id; agendarGravacao(); agendarSalvarPerfil(); st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '.'; }
       else { st.style.color = 'var(--ink-soft)'; st.textContent = 'Nenhuma consolidação salva para ' + CLI.nome + '. Carregue os arquivos do cliente.'; }
       atualizarRotuloCarregar();
       return;
@@ -4056,6 +4056,7 @@ function carregarConsolidacaoCliente(id, silencioso) {
       if (silencioso) return;
       // reimportar não desfaz a ocultação salva deste cliente
       if (!Object.keys(NC_TABELAS).length || (NC_DONO && NC_DONO !== id)) ncDefinir(dd.noCalculo, id, dd.fundosFechadosOcultos);
+      if (!Object.keys(RF_TICKERS).length || (RF_TICKERS_DONO && RF_TICKERS_DONO !== id)) rfTickersDefinir(dd.rfTickers, id);
       DONO = id; agendarGravacao(); agendarSalvarPerfil();
       st.style.color = 'var(--green)'; st.textContent = '✓ Arquivos carregados vinculados a ' + CLI.nome + '; a consolidação salva foi atualizada.';
       atualizarRotuloCarregar();
@@ -5655,7 +5656,7 @@ function massaRegistro(cli, dd) {
   var d = dd.D, k = d.kpi || { per: {} }, per = k.per || {}, iso = dataRefISO(d);
   return { cliente_id: cli.id, cliente_nome: crNomeCliente(cli), conta: (d.cab && d.cab.conta) || null, data_ref: iso, patrimonio: k.patrimonio, patrimonio_outras: massaValorOutras(dd.outras),
     rent_ano: per.ano ? per.ano.rent : null, rent_12m: per.m12 ? per.m12.rent : null,
-    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {}, fundosFechadosOcultos: ffNormalizarOcultos(dd.fundosFechadosOcultos), noCalculo: ncNormalizarTabelas(dd.noCalculo, dd.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(dd.darfPrejuizo) } };
+    dados: { versao: 1, D: d, outras: dd.outras || [], perfis: dd.perfis, arquivos: dd.arquivos || [], tetos: dd.tetos || {}, precosMedios: dd.precosMedios || {}, impostosDiv: dd.impostosDiv || {}, fundosFechadosOcultos: ffNormalizarOcultos(dd.fundosFechadosOcultos), noCalculo: ncNormalizarTabelas(dd.noCalculo, dd.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(dd.darfPrejuizo), rfTickers: rfTickerNormalizar(dd.rfTickers) } };
 }
 function massaHistorico(cli, dd, substituir) {
   var iso = dataRefISO(dd.D);
@@ -5678,7 +5679,7 @@ function massaAplicar(cli, item) {
     if (antigo) ['sucessao', 'tesouro', 'tesouroItens', 'cupons'].forEach(function (k) { if (antigo[k] !== undefined && novo[k] === undefined) novo[k] = antigo[k]; });
     var conta = novo.cab.conta;
     var dd = { versao: 2, D: novo, outras: ((velho && velho.outras) || []).filter(function (o) { return o.conta !== conta; }), perfis: velho ? velho.perfis : undefined,
-      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {}, fundosFechadosOcultos: ffNormalizarOcultos(velho && velho.fundosFechadosOcultos), noCalculo: ncNormalizarTabelas(velho && velho.noCalculo, velho && velho.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(velho && velho.darfPrejuizo) };
+      cambio: velho ? velho.cambio || '' : '', arquivos: (velho && velho.arquivos) || [], tetos: (velho && velho.tetos) || {}, precosMedios: (velho && velho.precosMedios) || {}, impostosDiv: (velho && velho.impostosDiv) || {}, fundosFechadosOcultos: ffNormalizarOcultos(velho && velho.fundosFechadosOcultos), noCalculo: ncNormalizarTabelas(velho && velho.noCalculo, velho && velho.fundosFechadosOcultos), darfPrejuizo: darfNormalizarPrej(velho && velho.darfPrejuizo), rfTickers: rfTickerNormalizar(velho && velho.rfTickers) };
     var guardarAnterior = antigo && !antigo.vazia ? massaHistorico(cli, velho, false) : Promise.resolve();
     return guardarAnterior.then(function () {
       return sb.from('consolidacao_atual').upsert({ cliente_id: cli.id, dados: dd, updated_at: new Date().toISOString() }, { onConflict: 'user_id,cliente_id' });
@@ -6586,9 +6587,19 @@ function cuponsInfo(d) {
 }
 // cupons por título da carteira atual (somente os preenchidos)
 function cuponsPorAtivo(d) {
-  var c = cuponsInfo(d), rf = (R && R.rf) || [], vistos = {};
-  return rf.filter(function (p) { var v = c.porAtivo[p.nome]; if (!(v > 0) || vistos[p.nome]) return false; vistos[p.nome] = 1; return true; })
-    .map(function (p) { return { p: p, v: c.porAtivo[p.nome] }; });
+  var c = cuponsInfo(d), rf = (R && R.rf) || [], vistos = {}, saida = [];
+  rf.forEach(function (p) {
+    if (vistos[p.nome]) return;
+    var aut = rfAutomatico(p);
+    if (aut && aut.juros > 0) {
+      vistos[p.nome] = 1;
+      saida.push({ p: p, v: aut.juros, automatico: true, ticker: aut.ticker, estimado: !!aut.dados.juros_estimado });
+      return;
+    }
+    var v = c.porAtivo[p.nome];
+    if (v > 0) { vistos[p.nome] = 1; saida.push({ p: p, v: v }); }
+  });
+  return saida;
 }
 // total: a soma por ativo, quando houver; caso contrário, o valor total informado
 function cuponsTotal(d) {
@@ -6607,7 +6618,7 @@ function cuponsBloco() {
     : cuponsCampo('Valor total de cupons pagos (R$)', 'valor', cpFmt(c.valor), 'Ex.: 12.345,67');
   var h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:620px;">' + total +
     cuponsCampo('Período (opcional)', 'periodo', c.periodo, 'Ex.: últimos 12 meses') + '</div>';
-  return h + '<p class="nota">Informe o total da carteira ou, na tabela de títulos acima, o cupom de cada título (botão “+ Cupom”); quando houver valores por título, o total passa a ser a soma deles. Os valores aparecem no diagnóstico em PDF. Sem valores preenchidos, o diagnóstico não menciona cupons.</p>';
+  return h + '<p class="nota">Informe o total da carteira ou, na tabela de títulos acima, o cupom de cada título (botão “+ Cupom”); quando houver valores por título, o total passa a ser a soma deles. Os valores aparecem no diagnóstico em PDF. Em CRA e CRI com ticker vinculado e quantidade na posição, o diagnóstico usa os juros automáticos da CVM desde a emissão, sem somar o valor manual do mesmo título. Sem valores preenchidos e sem ticker, o diagnóstico não menciona cupons.</p>';
 }
 document.addEventListener('change', function (ev) {
   var el = ev.target, k = el && el.getAttribute ? el.getAttribute('data-cp') : null;
@@ -6628,6 +6639,10 @@ document.addEventListener('change', function (ev) {
 });
 // cupom de um título: valor registrado ou botão para registrar
 function celCupom(p) {
+  var aut = rfAutomatico(p);
+  if (aut && aut.juros > 0) {
+    return '<td style="white-space:nowrap;"><span class="chip sel" title="Cupom automático pelo ticker ' + esc(aut.ticker) + ', desde a emissão. O valor manual não é somado para não duplicar.">automático</span></td>';
+  }
   var v = cuponsInfo(D).porAtivo[p.nome];
   return '<td style="white-space:nowrap;"><button type="button" class="btn btn-peq" data-cp-btn="' + esc(p.nome) + '" title="Registrar os cupons pagos por este título">' + (v > 0 ? fmtRS(v) + ' ✎' : '+ Cupom') + '</button></td>';
 }
@@ -6643,6 +6658,219 @@ document.addEventListener('click', function (ev) {
   if (v > 0) c.porAtivo[nome] = v; else delete c.porAtivo[nome];
   try { var ch = cpChave(D); if (ch) localStorage.setItem(ch, JSON.stringify(c)); } catch (e) {}
   reanalisar();
+}, true);
+// ── Ticker na renda fixa: CRA e CRI identificados pelo código de 11
+// caracteres no CRA e 10 no CRI, com juros e amortização já pagos desde a emissão vindos do
+// informe mensal da CVM, sincronizado semanalmente no servidor para um
+// cache compartilhado por ticker. O vínculo ticker e título fica no
+// pacote do cliente, reaplicado na reimportação por papel, emissor e
+// vencimento, com trava de dono para não vazar entre clientes.
+var RF_TICKERS = {}, RF_TICKERS_DONO = '';
+var RFTK = { dados: {}, buscando: {}, tentou: {}, detalhe: '', erro: '' };
+function rfTickerNormalizar(dados) {
+  var saida = {};
+  if (dados && typeof dados === 'object' && !Array.isArray(dados)) {
+    Object.keys(dados).forEach(function (k) {
+      var t = String(dados[k] || '').trim().toUpperCase();
+      if (k && /^([A-Z]{3}[A-Z0-9]{8}|[0-9][A-Z0-9]{9})$/.test(t)) saida[k] = t;
+    });
+  }
+  return saida;
+}
+function rfTickersDefinir(dados, dono) {
+  RF_TICKERS = rfTickerNormalizar(dados);
+  RF_TICKERS_DONO = dono || '';
+  RFTK.detalhe = '';
+}
+function rfTickersDados(id) {
+  if (RF_TICKERS_DONO && id && RF_TICKERS_DONO !== id) return {};
+  return rfTickerNormalizar(RF_TICKERS);
+}
+function rfChavePos(p) { return compacto(ncNomePos(p)); }
+function rfPapel(p) { return String((p && p.papel) || '').toUpperCase(); }
+function rfTickerDe(p) {
+  if (!p || (rfPapel(p) !== 'CRA' && rfPapel(p) !== 'CRI')) return '';
+  var t = RF_TICKERS[rfChavePos(p)] || '';
+  if (!t && p.ticker && /^([A-Z]{3}[A-Z0-9]{8}|[0-9][A-Z0-9]{9})$/.test(String(p.ticker).toUpperCase())) t = String(p.ticker).toUpperCase();
+  return t;
+}
+function rfPodeEditar() { return !MODO_CLIENTE && PODE_CONSOLIDAR; }
+function rfFmtData(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+}
+function rfFmtMes(iso) {
+  var m = /^(\d{4})-(\d{2})/.exec(String(iso || ''));
+  return m ? m[2] + '/' + m[1] : '';
+}
+// Divergência entre o cadastro do cliente e a base da CVM: avisa, sem
+// sobrescrever taxa nem vencimento cadastrados.
+function rfDivergencia(p, d) {
+  if (!d) return '';
+  var avisos = [];
+  var mv = /^(\d{4})-(\d{2})/.exec(String(d.vencimento || ''));
+  if (mv && p.venc && (Number(mv[1]) !== p.venc.a || Number(mv[2]) !== p.venc.m)) {
+    avisos.push('vencimento na CVM em ' + rfFmtData(d.vencimento));
+  }
+  function pct(txt) { var m = /(\d+(?:[.,]\d+)?)\s*%/.exec(String(txt || '')); return m ? Number(m[1].replace(',', '.')) : null; }
+  var pc = pct(p.taxa), pb = pct(d.taxa_texto);
+  if (pc !== null && pb !== null && Math.abs(pc - pb) > 1) {
+    avisos.push('taxa na CVM: ' + d.taxa_texto);
+  }
+  return avisos.join(' · ');
+}
+function rfAutomatico(p) {
+  var t = rfTickerDe(p);
+  if (!t) return null;
+  var d = RFTK.dados[t];
+  if (!d || !(p.qtd > 0)) return null;
+  return { ticker: t, dados: d, juros: Number(d.juros_pagos_unidade || 0) * p.qtd, amort: Number(d.amortizacao_paga_unidade || 0) * p.qtd };
+}
+function rfCelulaTicker(p) {
+  var papel = rfPapel(p);
+  if (papel === 'DEB') return '<td class="e"><span class="chip">debênture: etapa 2</span></td>';
+  if (papel !== 'CRA' && papel !== 'CRI') return '<td class="e" style="color:var(--ink-soft);">não se aplica</td>';
+  var t = rfTickerDe(p), d = t ? RFTK.dados[t] : null;
+  var estado = '';
+  if (!t) estado = '<div style="font-size:11px;color:var(--ink-soft);">sem ticker</div>';
+  else if (RFTK.buscando[t]) estado = '<div style="font-size:11px;color:var(--ink-soft);">buscando na base da CVM...</div>';
+  else if (!d) estado = '<div style="font-size:11px;color:var(--red);">não encontrado na base da CVM</div>';
+  else {
+    var div = rfDivergencia(p, d);
+    estado = '<div style="font-size:11px;color:var(--green);">encontrado · atualiza sozinho</div>' +
+      (div ? '<div style="font-size:11px;color:#9a6a00;">conferir: ' + esc(div) + '</div>' : '');
+  }
+  if (!rfPodeEditar()) {
+    return '<td class="e" style="white-space:nowrap;">' + (t ? '<b>' + esc(t) + '</b>' : '<span style="color:var(--ink-soft);">sem ticker</span>') + estado + '</td>';
+  }
+  return '<td class="e" style="white-space:nowrap;"><input type="text" data-rf-ticker="' + esc(rfChavePos(p)) + '" value="' + esc(t) + '" placeholder="Ex.: CRA024002S3" maxlength="11" autocomplete="off" spellcheck="false" title="Código do CRA, com 11 caracteres, ou do CRI, com 10 caracteres. Apague para remover o vínculo." style="width:118px;padding:5px 7px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-size:12px;text-transform:uppercase;">' + estado + '</td>';
+}
+function rfCelulaPago(p, campo) {
+  var papel = rfPapel(p);
+  if (papel !== 'CRA' && papel !== 'CRI') return '<td style="color:var(--ink-soft);">-</td>';
+  var t = rfTickerDe(p);
+  if (!t) return '<td style="color:var(--ink-soft);">-</td>';
+  var d = RFTK.dados[t];
+  if (!d) return '<td style="color:var(--ink-soft);">' + (RFTK.buscando[t] ? 'buscando...' : '-') + '</td>';
+  var unidade = Number(d[campo] || 0);
+  var est = d.juros_estimado ? ' <span class="chip" title="Parte dos pagamentos foi estimada pela agenda e pela taxa, porque a securitizadora não informou o valor da série no informe.">estimado</span>' : '';
+  var detalhe = campo === 'juros_pagos_unidade' ? '<div><button type="button" class="btn btn-peq" data-rf-detalhe="' + esc(t) + '">Detalhe</button></div>' : '';
+  if (p.qtd > 0) {
+    return '<td style="white-space:nowrap;">' + fmtRS(unidade * p.qtd) + est + '<div style="font-size:11px;color:var(--ink-soft);">' + fmtRS(unidade) + ' por unidade · desde a emissão</div>' + detalhe + '</td>';
+  }
+  return '<td style="white-space:nowrap;">' + fmtRS(unidade) + ' <span style="font-size:11px;color:var(--ink-soft);">por unidade</span>' + est + '<div style="font-size:11px;color:var(--ink-soft);">sem quantidade na posição</div>' + detalhe + '</td>';
+}
+function rfDetalheBloco() {
+  var t = RFTK.detalhe, d = t ? RFTK.dados[t] : null;
+  if (!d) return '';
+  var p = ((R && R.rf) || []).filter(function (x) { return rfTickerDe(x) === t; })[0];
+  var pags = Array.isArray(d.pagamentos) ? d.pagamentos : [];
+  var linhas = pags.map(function (x) {
+    return '<tr><td class="e">' + rfFmtMes(x.referencia) + '</td><td>' + fmtRS(x.juros_unidade) + '</td><td>' + fmtRS(x.amort_unidade) + '</td><td class="e">' + (x.estimado ? 'estimado pela agenda e pela taxa' : 'informado no informe') + '</td></tr>';
+  }).join('');
+  var ident = [d.tipo, d.nome_emissao, d.numero_emissao ? 'emissão ' + d.numero_emissao : '', d.serie ? 'série ' + d.serie : '', d.emissora].filter(Boolean).join(' · ');
+  return '<div style="margin-top:14px;border:1.5px solid var(--line);border-radius:10px;padding:14px;">' +
+    '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;"><b>' + esc(t) + '</b><button type="button" class="btn btn-peq" data-rf-detalhe="">Fechar detalhe</button></div>' +
+    '<p class="nota">' + esc(ident) + (d.taxa_texto ? ' · Taxa na CVM: ' + esc(d.taxa_texto) : '') + (d.periodicidade ? ' · Pagamento ' + esc(String(d.periodicidade).toLowerCase()) : '') +
+    (d.data_emissao ? ' · Emissão em ' + rfFmtData(d.data_emissao) : '') + (d.vencimento ? ' · Vencimento em ' + rfFmtData(d.vencimento) : '') + '.</p>' +
+    '<p class="nota">Juros já pagos desde a emissão: <b>' + fmtRS(d.juros_pagos_unidade) + ' por unidade</b>' +
+    (p && p.qtd > 0 ? ' (' + fmtRS(Number(d.juros_pagos_unidade || 0) * p.qtd) + ' na posição de ' + p.qtd + ' unidade(s))' : ' (sem quantidade na posição, o total não é calculado)') +
+    '. Amortização já paga: <b>' + fmtRS(d.amortizacao_paga_unidade) + ' por unidade</b>' +
+    (p && p.qtd > 0 ? ' (' + fmtRS(Number(d.amortizacao_paga_unidade || 0) * p.qtd) + ' na posição)' : '') + '.' +
+    (d.proximo_pagamento ? ' Próximo pagamento pela agenda: ' + rfFmtData(d.proximo_pagamento) + '.' : '') + '</p>' +
+    (linhas ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Mês do informe</th><th>Juros por unidade</th><th>Amortização por unidade</th><th class="e">Origem</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="vazio">Nenhum pagamento registrado no informe até aqui.</p>') +
+    '<p class="nota">Fonte: informe mensal de ' + esc(d.tipo || 'CRA e CRI') + ' da CVM em dados abertos' +
+    (d.referencia ? ', referência de ' + rfFmtMes(d.referencia) : '') +
+    (d.atualizado_em ? ', sincronizado em ' + dataHoraBR(d.atualizado_em) : '') +
+    '. A sincronização é semanal e o valor é desde a emissão, não desde a compra. Não é cotação em tempo real nem PU.' +
+    (d.juros_estimado ? ' Pagamentos marcados como estimados foram calculados pela agenda e pela taxa porque a securitizadora não informou o valor da série no informe.' : '') + '</p></div>';
+}
+function rfSincronizar(tipo) {
+  if (!sb) return Promise.resolve();
+  return sb.auth.getSession().then(function (s) {
+    var token = s && s.data && s.data.session && s.data.session.access_token;
+    if (!token) return null;
+    function chamar(corpo) {
+      return fetch(SB_URL + '/functions/v1/cra-cri-cvm-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, 'apikey': SB_KEY },
+        body: JSON.stringify(corpo)
+      }).catch(function () { return null; });
+    }
+    if (tipo !== 'cri') return chamar({ tipo: tipo });
+    // CRI sincroniza um ano por vez no servidor, do mais antigo ao atual.
+    var anoAtual = new Date().getFullYear(), fila = Promise.resolve();
+    for (var a = anoAtual - 4; a <= anoAtual; a++) {
+      (function (ano) { fila = fila.then(function () { return chamar({ tipo: 'cri', ano: ano }); }); })(a);
+    }
+    return fila;
+  }).catch(function () { return null; });
+}
+function carregarRfTickers() {
+  if (!sb || !R) return;
+  var tickers = [];
+  (R.rf || []).forEach(function (p) { var t = rfTickerDe(p); if (t && tickers.indexOf(t) === -1) tickers.push(t); });
+  var faltam = tickers.filter(function (t) { return !RFTK.dados[t] && !RFTK.buscando[t]; });
+  if (!faltam.length) return;
+  faltam.forEach(function (t) { RFTK.buscando[t] = 1; });
+  sb.from('cra_cri_cvm_cache').select('*').in('ticker', faltam).then(function (r) {
+    var achados = {};
+    ((r && r.data) || []).forEach(function (d) { RFTK.dados[d.ticker] = d; achados[d.ticker] = 1; });
+    var naoAchados = faltam.filter(function (t) { return !achados[t]; });
+    var tipos = [];
+    naoAchados.forEach(function (t) { var tipo = t.indexOf('CRA') === 0 ? 'cra' : 'cri'; if (!RFTK.tentou[tipo] && tipos.indexOf(tipo) === -1) tipos.push(tipo); });
+    if (!tipos.length) {
+      faltam.forEach(function (t) { delete RFTK.buscando[t]; });
+      if (ST.aba === 'rf') render();
+      return;
+    }
+    // Cache ainda sem o ativo: sincroniza a base uma vez nesta sessão e
+    // consulta de novo. Depois disso, a atualização é semanal no servidor.
+    tipos.forEach(function (tipo) { RFTK.tentou[tipo] = 1; });
+    if (ST.aba === 'rf') render();
+    Promise.all(tipos.map(rfSincronizar)).then(function () {
+      return sb.from('cra_cri_cvm_cache').select('*').in('ticker', naoAchados);
+    }).then(function (r2) {
+      ((r2 && r2.data) || []).forEach(function (d) { RFTK.dados[d.ticker] = d; });
+    }).catch(function () {}).then(function () {
+      faltam.forEach(function (t) { delete RFTK.buscando[t]; });
+      if (ST.aba === 'rf') render();
+    });
+  }).catch(function () {
+    faltam.forEach(function (t) { delete RFTK.buscando[t]; });
+    if (ST.aba === 'rf') render();
+  });
+}
+document.addEventListener('change', function (ev) {
+  var el = ev.target, chave = el && el.getAttribute ? el.getAttribute('data-rf-ticker') : null;
+  if (!chave || !D) return;
+  ev.stopPropagation();
+  var valor = String(el.value || '').trim().toUpperCase();
+  if (!valor) {
+    delete RF_TICKERS[chave];
+    RF_TICKERS_DONO = CLI.id || RF_TICKERS_DONO;
+    agendarGravacao();
+    render();
+    return;
+  }
+  if (!/^([A-Z]{3}[A-Z0-9]{8}|[0-9][A-Z0-9]{9})$/.test(valor)) {
+    crToast('erro', 'Ticker inválido. Use o código do CRA, com 11 caracteres como CRA024002S3, ou o código do CRI, com 10 caracteres.');
+    render();
+    return;
+  }
+  RF_TICKERS[chave] = valor;
+  RF_TICKERS_DONO = CLI.id || RF_TICKERS_DONO;
+  delete RFTK.dados[valor];
+  agendarGravacao();
+  carregarRfTickers();
+  render();
+}, true);
+document.addEventListener('click', function (ev) {
+  var el = ev.target && ev.target.closest ? ev.target.closest('[data-rf-detalhe]') : null;
+  if (!el) return;
+  ev.stopPropagation(); ev.preventDefault();
+  RFTK.detalhe = el.getAttribute('data-rf-detalhe') || '';
+  render();
 }, true);
 // ── Indicadores fundamentalistas dos emissores (mesmas fontes da análise de renda fixa do site) ──
 var IND = { chave: '', bancos: null, cp: null, carregando: false, erro: '', prom: null };
@@ -7130,6 +7358,7 @@ document.addEventListener('click', function (ev) {
   }).catch(function (e) { if (document.body.contains(cap)) document.body.removeChild(cap); fim(); crToast('erro', 'Não foi possível gerar a imagem: ' + e.message); });
 });
 PAGINAS.rf = function () {
+  carregarRfTickers();
   var F = filtrados(null).filter(function (p) { return p.tipo === 'rf'; });
   F.sort(function (a, b) { return (a.venc ? a.venc.a * 12 + a.venc.m : 1e9) - (b.venc ? b.venc.a * 12 + b.venc.m : 1e9); });
   F.forEach(function (p) { p.foraNC = ncForaPos(p); });
@@ -7140,20 +7369,22 @@ PAGINAS.rf = function () {
   var vProx = soma(prox, function (p) { return p.saldo; });
   var k = '<div class="kpis">' + kpi('Renda fixa direta', fmtBRL(tot), noCalculoRF.length + ' título(s)' + (nForaRF ? ' · ' + nForaRF + ' fora do cálculo' : '') + ' · ' + fmtP(R.total > 0 ? tot / R.total * 100 : 0, 1) + ' do patrimônio') +
     kpi('Vencem em 12 meses', fmtRS(vProx), fmtP(tot > 0 ? vProx / tot * 100 : 0, 1) + ' da renda fixa · a reinvestir') +
-    kpi('Rentabilidade no ano', fmtP(mediaPond(noCalculoRF, 'ano')), 'Média ponderada · ' + fmtP(mediaPond(noCalculoRF, 'acdi'), 0) + ' do CDI') + '</div>';
+    kpi('Rentabilidade no ano', fmtP(mediaPond(noCalculoRF, 'ano')), 'Média ponderada · ' + fmtP(mediaPond(noCalculoRF, 'acdi'), 0) + ' do CDI') +
+    kpi('Juros já pagos desde a emissão', fmtRS(soma(noCalculoRF, function (p) { var a = rfAutomatico(p); return a ? a.juros : 0; })), (function () { var v = noCalculoRF.filter(function (p) { return rfTickerDe(p); }).length; var e = noCalculoRF.filter(function (p) { return (rfPapel(p) === 'CRA' || rfPapel(p) === 'CRI'); }).length; return v + ' de ' + e + ' CRA e CRI com ticker · informe mensal da CVM, atualização semanal'; })()) +
+    kpi('Amortização já paga desde a emissão', fmtRS(soma(noCalculoRF, function (p) { var a = rfAutomatico(p); return a ? a.amort : 0; })), 'Só títulos com ticker e quantidade na posição') + '</div>';
   var emiF = {};
   noCalculoRF.forEach(function (p) { var k2 = p.emissor || p.nome; var e = emiF[k2] || (emiF[k2] = { fgc: 0, sem: 0 }); if (/^(LCA|LCI|LCD|CDB|LC|LF|RDB|LIG)$/.test(p.papel || '')) e.fgc += p.saldo; else e.sem += p.saldo; });
   var fgcNota = Object.keys(emiF).map(function (k2) { var e = emiF[k2]; return '<span class="chip' + (e.fgc > 250000 ? ' sel' : '') + '">' + esc(k2) + ': ' + (e.fgc > 0 ? (e.fgc > 250000 ? 'acima do teto do FGC' : 'dentro do teto do FGC') : '') + (e.sem > 0 ? (e.fgc > 0 ? ' · ' : '') + 'sem garantia do FGC' : '') + '</span>'; }).join(' ');
-  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Título</th><th class="e">Emissor</th><th class="e">Taxa</th><th class="e">Vencimento</th><th>Prazo</th><th>Saldo bruto</th><th>% carteira</th><th>Rent. ano</th><th>% CDI (ano)</th><th>Cupons</th><th></th>' + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>';
+  var t = '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Título</th><th class="e">Emissor</th><th class="e">Taxa</th><th class="e">Vencimento</th><th>Prazo</th><th>Saldo bruto</th><th>% carteira</th><th>Rent. ano</th><th>% CDI (ano)</th><th class="e">Ticker</th><th>Juros já pagos</th><th>Amortização já paga</th><th>Cupons</th><th></th>' + (window.crNoCalculo ? crNoCalculo.cabecalho() : '') + '</tr></thead><tbody>';
   F.forEach(function (p, i) {
     var prazo = p.meses === null ? '' : (p.meses < 0 ? 'vencido' : (p.meses === 0 ? 'este mês' : p.meses + ' m'));
-    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + (p.foraNC ? ' cr-nc-fora' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.papel || '') + ncSelo(p.foraNC) + '</td><td class="e">' + esc(p.emissor || p.nome) + '</td><td class="e">' + esc(p.taxa || '') + '</td><td class="e">' + fmtVenc(p) + '</td><td>' + prazo + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td><td class="' + clsv(p.ano) + '">' + fmtP(p.ano) + '</td><td>' + fmtP(p.acdi) + '</td>' + celCupom(p) + celAcoesPos(p) + ncInterruptor('renda-fixa', p.ticker || '', ncNomePos(p), p.foraNC) + '</tr>';
+    t += '<tr class="clic ' + (i % 2 ? 'zebra' : '') + (selecionado('ativo', p.nome) ? ' selrow' : '') + (p.foraNC ? ' cr-nc-fora' : '') + '"' + dF('ativo', p.nome) + '><td class="e">' + esc(p.papel || '') + ncSelo(p.foraNC) + '</td><td class="e">' + esc(p.emissor || p.nome) + '</td><td class="e">' + esc(p.taxa || '') + '</td><td class="e">' + fmtVenc(p) + '</td><td>' + prazo + '</td><td>' + fmtBRL(p.saldo) + '</td><td>' + fmtP(p.pct) + '</td><td class="' + clsv(p.ano) + '">' + fmtP(p.ano) + '</td><td>' + fmtP(p.acdi) + '</td>' + rfCelulaTicker(p) + rfCelulaPago(p, 'juros_pagos_unidade') + rfCelulaPago(p, 'amortizacao_paga_unidade') + celCupom(p) + celAcoesPos(p) + ncInterruptor('renda-fixa', p.ticker || '', ncNomePos(p), p.foraNC) + '</tr>';
   });
   t += '</tbody></table></div>';
   var h = k + '<div class="barra-sl" style="margin-top:12px;"><button type="button" class="btn btn-peq" data-pos-novo="rf">+ Adicionar título</button>' + ncBotaoMostrar('renda-fixa', nForaRF) + '</div><div class="tiles">';
   h += tile('t6', 'Vencimentos por ano', barrasDim('ano'), 'clique para filtrar');
   h += tile('t6', 'Emissores', barrasDim('emi') + '<div style="margin-top:10px;">' + fgcNota + '</div><p class="nota">Teto do FGC: R$ 250.000 por CPF e por conglomerado financeiro, limitado a R$ 1 milhão a cada quatro anos. CRA, CRI e debêntures não contam com a garantia do FGC.</p>', 'clique para filtrar');
-  h += tile('t12', 'Títulos', F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>');
+  h += tile('t12', 'Títulos', (F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>') + rfDetalheBloco() + '<p class="nota">Em CRA e CRI, informe o ticker na linha do título, com 11 caracteres no CRA e 10 no CRI. Juros e amortização já pagos desde a emissão passam a atualizar sozinhos pelo informe mensal da CVM, com sincronização semanal no servidor. O valor é desde a emissão, não desde a compra, e não é cotação em tempo real nem PU. Debênture entra na etapa 2 e título bancário não se aplica: nesses, o cupom manual continua valendo.</p>');
   h += tile('t12', 'Cupons pagos', cuponsBloco());
   h += tile('t12', 'Indicadores fundamentalistas dos emissores', indicadoresBloco());
   return h + '</div>';

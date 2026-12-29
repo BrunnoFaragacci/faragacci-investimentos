@@ -54,6 +54,7 @@ aqui, faça o deploy da função correspondente.
 | `mapa-calor-historico` | Site e pg_cron a cada 3 min (`mapa-calor-historico`) | Usuário logado ou `x-cron-secret` | false |
 | `tesouro-direto-sync` | pg_cron dias úteis 21:00 UTC (`tesouro-direto-sync-diario`) | `x-cron-secret` (ou usuário logado) | false |
 | `fii-composicao-cvm-sync` | pg_cron segundas 07:00 UTC (`fii-composicao-cvm-sync-semanal`) | `x-cron-secret` (ou usuário logado) | false |
+| `cra-cri-cvm-sync` | pg_cron segundas 07:30 UTC para CRA (`cra-cri-cvm-sync-semanal`) e 07:45 UTC para CRI (`cri-cvm-sync-semanal`); site chama uma vez quando o ticker ainda não está no cache | `x-cron-secret` (ou usuário logado) | false |
 | `credito-privado-sync` | Sem chamador conhecido (não está no site nem no pg_cron; provavelmente disparo manual) | `x-cron-secret` ou usuário logado | false |
 | `xp-multiplos-sync` | Sem chamador conhecido (não está no site nem no pg_cron; provavelmente disparo manual) | `x-cron-secret` ou usuário logado | true |
 | `admin-usuarios` | Site (Gerenciar usuários, só master) | Usuário logado com permissão `gerenciar_usuarios`, conferida no banco via `is_master()` | true |
