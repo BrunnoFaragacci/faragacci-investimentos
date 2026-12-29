@@ -376,8 +376,10 @@ window.crRotuloCliente = crRotuloCliente;
 // Olho discreto oculta o quadrante de indicador, seta no titulo recolhe
 // a tabela mantendo a contagem de linhas. A escolha fica no navegador,
 // por tela e usuario, com padrao tudo visivel. Ocultar e so exibicao:
-// calculo, salvamento, exportacao, PDF, imagem e envio nao mudam, e
-// card oculto continua contando nos totais. Card de formulario ou de
+// calculo, salvamento e envio nao mudam, e card oculto continua
+// contando nos totais. Print e impressao direta mostram apenas o que
+// nao esta oculto, em todo o site. Documento gerado dos dados, como
+// PDF, resumo em imagem e Excel, continua completo. Card de formulario ou de
 // acao, tabela de documento e previa de e-mail ficam fora.
 function crOcultarExibir() {
   if (!document.documentElement.hasAttribute('data-cr-ocultar')) return;
@@ -455,7 +457,7 @@ function crOcultarExibir() {
   if (!document.getElementById('cr-oc-style')) {
     var st = document.createElement('style');
     st.id = 'cr-oc-style';
-    st.textContent = '.cr-oc-card{position:relative;}.cr-oc-olho{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border:none;border-radius:50%;background:transparent;color:#8A8A8A;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.55;}.cr-oc-olho:hover,.cr-oc-olho:focus-visible{opacity:1;background:rgba(0,0,0,.06);color:#111;outline:2px solid #B8863E;outline-offset:1px;}.cr-oc-oculto{display:none!important;}.cr-oc-tab-barra{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 8px;padding:2px 0;}.cr-oc-tab-btn{display:inline-flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:inherit;padding:8px 6px;min-height:36px;text-align:left;max-width:100%;}.cr-oc-tab-btn:focus-visible{outline:2px solid #B8863E;outline-offset:2px;border-radius:8px;}.cr-oc-seta{display:inline-block;transition:transform .15s;font-size:11px;color:#B8863E;flex-shrink:0;}.cr-oc-tab-btn[aria-expanded="false"] .cr-oc-seta{transform:rotate(-90deg);}.cr-oc-tab-cont{font-size:12px;font-weight:500;color:#8A8A8A;white-space:nowrap;}.cr-oc-barra{position:fixed;left:16px;bottom:16px;z-index:9000;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 32px);background:#111;color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 18px 44px rgba(0,0,0,.22);font-family:Poppins,Inter,"Segoe UI",Arial,sans-serif;font-size:12.5px;}.cr-oc-barra .cr-oc-rot{font-weight:700;color:#E8C98A;padding:0 4px;white-space:nowrap;}.cr-oc-barra button{background:#262626;color:#fff;border:1px solid #3A3A3A;border-radius:999px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;min-height:34px;}.cr-oc-barra button:hover{background:#333;}.cr-oc-barra button:focus-visible{outline:2px solid #E8C98A;outline-offset:2px;}.cr-oc-barra .cr-oc-ocultos{color:#E8C98A;font-weight:700;white-space:nowrap;padding:0 2px;}@media (max-width:640px){.cr-oc-barra{left:8px;bottom:8px;right:8px;max-width:none;}.cr-oc-barra .cr-oc-rot{display:none;}}@media print{.cr-oc-olho,.cr-oc-tab-barra,.cr-oc-barra{display:none!important;}}';
+    st.textContent = '.cr-oc-card{position:relative;}.cr-oc-olho{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border:none;border-radius:50%;background:transparent;color:#8A8A8A;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.55;}.cr-oc-olho:hover,.cr-oc-olho:focus-visible{opacity:1;background:rgba(0,0,0,.06);color:#111;outline:2px solid #B8863E;outline-offset:1px;}.cr-oc-oculto{display:none!important;}.cr-oc-tab-barra{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 8px;padding:2px 0;}.cr-oc-tab-btn{display:inline-flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:inherit;padding:8px 6px;min-height:36px;text-align:left;max-width:100%;}.cr-oc-tab-btn:focus-visible{outline:2px solid #B8863E;outline-offset:2px;border-radius:8px;}.cr-oc-seta{display:inline-block;transition:transform .15s;font-size:11px;color:#B8863E;flex-shrink:0;}.cr-oc-tab-btn[aria-expanded="false"] .cr-oc-seta{transform:rotate(-90deg);}.cr-oc-tab-cont{font-size:12px;font-weight:500;color:#8A8A8A;white-space:nowrap;}.cr-oc-barra{position:fixed;left:16px;bottom:16px;z-index:9000;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 32px);background:#111;color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 18px 44px rgba(0,0,0,.22);font-family:Poppins,Inter,"Segoe UI",Arial,sans-serif;font-size:12.5px;}.cr-oc-barra .cr-oc-rot{font-weight:700;color:#E8C98A;padding:0 4px;white-space:nowrap;}.cr-oc-barra button{background:#262626;color:#fff;border:1px solid #3A3A3A;border-radius:999px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;min-height:34px;}.cr-oc-barra button:hover{background:#333;}.cr-oc-barra button:focus-visible{outline:2px solid #E8C98A;outline-offset:2px;}.cr-oc-barra .cr-oc-ocultos{color:#E8C98A;font-weight:700;white-space:nowrap;padding:0 2px;}@media (max-width:640px){.cr-oc-barra{left:8px;bottom:8px;right:8px;max-width:none;}.cr-oc-barra .cr-oc-rot{display:none;}}@media print{.cr-oc-olho,.cr-oc-barra{display:none!important;}.cr-oc-tab-barra{display:none!important;}.cr-oc-tab-barra.cr-oc-recolhida{display:flex!important;}.cr-oc-tab-barra.cr-oc-recolhida .cr-oc-seta{display:none!important;}.cr-oc-tab-barra.cr-oc-recolhida .cr-oc-tab-btn{cursor:default;}}';
     (document.head || document.documentElement).appendChild(st);
   }
   var barra = null;
@@ -510,8 +512,10 @@ function crOcultarExibir() {
     document.querySelectorAll('[data-cr-oc-tabela]').forEach(function (alvo) {
       var recolhida = estado.tabelas.indexOf(alvo.getAttribute('data-cr-oc-tabela')) !== -1;
       alvo.classList.toggle('cr-oc-oculto', recolhida);
-      var btn = alvo.previousElementSibling && alvo.previousElementSibling.querySelector
-        ? alvo.previousElementSibling.querySelector('.cr-oc-tab-btn') : null;
+      var barraTab = alvo.previousElementSibling && alvo.previousElementSibling.classList &&
+        alvo.previousElementSibling.classList.contains('cr-oc-tab-barra') ? alvo.previousElementSibling : null;
+      if (barraTab) barraTab.classList.toggle('cr-oc-recolhida', recolhida);
+      var btn = barraTab ? barraTab.querySelector('.cr-oc-tab-btn') : null;
       if (btn) btn.setAttribute('aria-expanded', recolhida ? 'false' : 'true');
     });
     atualizarBarra();
@@ -607,13 +611,40 @@ function crOcultarExibir() {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   window.crOcultarAplicar = aplicar;
-  // Documento gerado a partir de clone da tela sai completo: remove
-  // controles e desfaz o oculto apenas no clone.
+  // Documento gerado a partir de clone da tela, como Excel exportado,
+  // sai completo: remove controles e desfaz o oculto apenas no clone.
   window.crOcultarLimparClone = function (raiz) {
     if (!raiz || !raiz.querySelectorAll) return raiz;
     raiz.querySelectorAll('.cr-oc-olho,.cr-oc-tab-barra,.cr-oc-barra').forEach(function (x) { x.remove(); });
     if (raiz.classList) raiz.classList.remove('cr-oc-oculto');
     raiz.querySelectorAll('.cr-oc-oculto').forEach(function (x) { x.classList.remove('cr-oc-oculto'); });
+    return raiz;
+  };
+  // Print de secao mostra apenas o que nao esta oculto, padrao do site
+  // inteiro: quadrante oculto e tabela recolhida saem do clone, os
+  // controles nunca aparecem e a tabela recolhida deixa so titulo e
+  // contagem, como esta visivel na tela. Retorna null quando a raiz do
+  // print e a propria tabela recolhida, para a tela avisar e nao gerar
+  // imagem vazia.
+  window.crOcultarPrepararPrintClone = function (raiz) {
+    if (!raiz || !raiz.querySelectorAll) return raiz;
+    if (raiz.classList && raiz.classList.contains('cr-oc-oculto')) return null;
+    raiz.querySelectorAll('.cr-oc-olho,.cr-oc-barra').forEach(function (x) { x.remove(); });
+    raiz.querySelectorAll('.cr-oc-tab-barra').forEach(function (barraTab) {
+      var alvo = barraTab.nextElementSibling;
+      var recolhida = barraTab.classList.contains('cr-oc-recolhida') ||
+        (alvo && alvo.classList && alvo.classList.contains('cr-oc-oculto'));
+      if (!recolhida) { barraTab.remove(); return; }
+      var btn = barraTab.querySelector('.cr-oc-tab-btn');
+      if (btn) {
+        var titulo = document.createElement('div');
+        titulo.className = 'cr-oc-tab-btn';
+        titulo.style.cursor = 'default';
+        btn.querySelectorAll('.cr-oc-tab-tit,.cr-oc-tab-cont').forEach(function (x) { titulo.appendChild(x); });
+        btn.replaceWith(titulo);
+      }
+    });
+    raiz.querySelectorAll('.cr-oc-oculto').forEach(function (x) { x.remove(); });
     return raiz;
   };
   window.crOcultarVarrer = varrer;
