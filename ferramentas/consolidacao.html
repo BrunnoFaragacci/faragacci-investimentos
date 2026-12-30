@@ -3004,10 +3004,10 @@ function dgSlides(d) {
       var nPgC = Math.ceil(cupLista.length / 12);
       for (var pgC = 0; pgC < nPgC; pgC++) {
         var tabC = '<table class="tab-dg"><thead><tr><th class="e">Título</th><th class="e">Vencimento</th><th>Saldo bruto</th><th>Cupons pagos</th><th>% do saldo</th></tr></thead><tbody>' +
-          cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { var foraPdf = !x.orfao && ncForaPos(x.p); return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.p.nome) + (x.orfao ? '<br><small>fora da carteira atual</small>' : '') + ncSeloPdf(foraPdf) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + (x.orfao ? '—' : fmtRS(x.p.saldo)) + '</td><td>' + fmtRS(x.v) + (x.automatico && x.manual > 0 ? '<br><small>manual ' + fmtRS(x.manual) + ' não somado</small>' : '') + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
+          cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { var foraPdf = !x.orfao && ncForaPos(x.p); return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.p.nome) + (x.orfao ? '<br><small>fora da carteira atual</small>' : '') + ncSeloPdf(foraPdf) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + (x.orfao ? '—' : fmtRS(x.p.saldo)) + '</td><td>' + fmtRS(x.v) + (x.estimado ? '<br><small>estimado</small>' : '') + (x.automatico && x.manual > 0 ? '<br><small>manual ' + fmtRS(x.manual) + ' não somado</small>' : '') + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
           (pgC === nPgC - 1 ? '<tr class="sub"><td class="e" colspan="2"><b>Total de cupons</b></td><td><b>' + fmtRS(soma(cupLista, function (x) { return x.p.saldo; })) + '</b></td><td><b>' + fmtRS(cupTot) + '</b></td><td></td></tr>' : '') + '</tbody></table>' + (cuponsPartesNota(cuponsResumo(D)) ? '<p class="nt">O total de cupons ' + cuponsPartesNota(cuponsResumo(D)) + '.</p>' : '');
         add('RENDA FIXA POR INDEXADOR · CUPONS POR ATIVO' + (nPgC > 1 ? ' · ' + (pgC + 1) + ' DE ' + nPgC : ''), 'Cupons pagos por título' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + ': ' + fmtRS(cupTot) + ' no total, em ' + cupLista.length + (cupLista.length === 1 ? ' título.' : ' títulos.'),
-          tabC + (pgC === nPgC - 1 ? '<p class="nt">' + (cupLista.some(function (x) { return x.automatico; }) ? 'Títulos com ticker vinculado usam os juros já pagos desde a emissão, do informe mensal da CVM, sem duplicar com valor manual. Os demais valores foram informados pelo assessor. ' : 'Valores informados pelo assessor. ') + 'Percentual calculado sobre o saldo bruto atual de cada título.</p>' : ''), '-');
+          tabC + (pgC === nPgC - 1 ? '<p class="nt">' + (cupLista.some(function (x) { return x.automatico; }) ? 'Títulos com ticker vinculado usam os juros já pagos desde a emissão, do informe mensal da CVM, sem duplicar com valor manual. Valor marcado como estimado foi calculado pela agenda de pagamentos e pela taxa quando o informe veio zerado para a série. Os demais valores foram informados pelo assessor. ' : 'Valores informados pelo assessor. ') + 'Percentual calculado sobre o saldo bruto atual de cada título.</p>' : ''), '-');
       }
     }
 
@@ -6612,8 +6612,9 @@ function cupomManual(p) {
 // vale o cupom manual lançado pelo assessor. Nunca soma os dois.
 function jurosPagosPos(p) {
   var aut = rfAutomatico(p), man = cupomManual(p);
-  if (aut && aut.juros > 0) return { v: aut.juros, automatico: true, manual: man, ticker: aut.ticker, estimado: !!aut.dados.juros_estimado };
+  if (aut && aut.juros > 0 && !aut.estimadoLocal) return { v: aut.juros, automatico: true, manual: man, ticker: aut.ticker, estimado: !!aut.dados.juros_estimado, unidade: aut.unidade, qtd: aut.qtd, qtdEstimada: aut.qtdEstimada };
   if (man > 0) return { v: man, automatico: false, manual: man };
+  if (aut && aut.juros > 0) return { v: aut.juros, automatico: true, manual: man, ticker: aut.ticker, estimado: true, estimadoLocal: true, unidade: aut.unidade, qtd: aut.qtd, qtdEstimada: aut.qtdEstimada };
   return null;
 }
 // cupons por título da carteira atual (somente os preenchidos).
@@ -6708,7 +6709,7 @@ document.addEventListener('change', function (ev) {
 // cupom de um título: valor registrado ou botão para registrar
 function celCupom(p) {
   var aut = rfAutomatico(p), v = cupomManual(p);
-  if (aut && aut.juros > 0) {
+  if (aut && aut.juros > 0 && !aut.estimadoLocal) {
     var manual = v > 0
       ? (rfPodeEditar()
         ? ' <button type="button" class="btn btn-peq" data-cp-btn="' + esc(p.nome) + '" title="Cupom manual lançado por você. Não é somado aos juros automáticos para não duplicar. Clique para editar.">manual ' + fmtRS(v) + ' ✎</button>'
@@ -6792,12 +6793,68 @@ function rfDivergencia(p, d) {
   }
   return avisos.join(' · ');
 }
+// Taxa anual estimada a partir da taxa da posicao, so para estimar
+// cupom quando o informe da CVM vem zerado. CDI e IPCA por aproximacao.
+function rfTaxaAnualPos(p) {
+  var txt = String((p && p.taxa) || '');
+  var m = /(\d+(?:[.,]\d+)?)\s*%/.exec(txt);
+  if (!m) return null;
+  var v = Number(m[1].replace(',', '.'));
+  if (!(v > 0)) return null;
+  var t = txt.toUpperCase();
+  if (/CDI|DI\b/.test(t)) return /\+/.test(t) && v < 30 ? 1.1365 * (1 + v / 100) - 1 : 0.1365 * (v / 100);
+  if (/IPCA/.test(t)) return /\+/.test(t) && v < 30 ? 1.05 * (1 + v / 100) - 1 : 0.05 * (v / 100);
+  return v / 100;
+}
+function rfPeriodosAno(periodicidade) {
+  var t = String(periodicidade || '').toLowerCase();
+  if (/mensal/.test(t)) return 12;
+  if (/trimestral/.test(t)) return 4;
+  if (/semestral/.test(t)) return 2;
+  if (/anual/.test(t)) return 1;
+  return 0;
+}
+// Quantidade da posicao: a importada, ou estimada pelo saldo dividido
+// pelo valor por unidade na CVM, rotulada estimada onde aparece.
+function rfQtdPos(p, d) {
+  if (p && p.qtd > 0) return { qtd: p.qtd, estimada: false };
+  if (!p || !(p.saldo > 0) || !d) return { qtd: 0, estimada: false };
+  var qc = Number(d.quantidade_certificados || 0);
+  var unidadeAtual = qc > 0 && Number(d.valor_certificados || 0) > 0 ? Number(d.valor_certificados) / qc : 0;
+  var nominal = qc > 0 && Number(d.valor_integralizado || 0) > 0 ? Number(d.valor_integralizado) / qc : 1000;
+  var base = unidadeAtual > 0 ? unidadeAtual : nominal;
+  return base > 0 ? { qtd: p.saldo / base, estimada: true } : { qtd: 0, estimada: false };
+}
+// Cupom por unidade estimado pela agenda e pela taxa da posicao, desde
+// a emissao ate hoje, quando o informe da CVM vem zerado para a serie.
+// Rotulado estimado onde aparece; nao inventa amortizacao.
+function rfJurosEstimadoUnidade(p, d) {
+  var per = rfPeriodosAno(d && d.periodicidade);
+  var taxa = rfTaxaAnualPos(p);
+  var emissao = /^\d{4}-\d{2}/.exec(String((d && d.data_emissao) || ''));
+  if (!per || taxa === null || !emissao) return 0;
+  var qc = Number(d.quantidade_certificados || 0);
+  var nominal = qc > 0 && Number(d.valor_integralizado || 0) > 0 ? Number(d.valor_integralizado) / qc : 1000;
+  var hoje = new Date();
+  var fimA = hoje.getFullYear(), fimM = hoje.getMonth() + 1;
+  var mv = /^(\d{4})-(\d{2})/.exec(String(d.vencimento || ''));
+  if (mv && (Number(mv[1]) < fimA || (Number(mv[1]) === fimA && Number(mv[2]) < fimM))) { fimA = Number(mv[1]); fimM = Number(mv[2]); }
+  var meses = (fimA - Number(emissao[0].slice(0, 4))) * 12 + (fimM - Number(emissao[0].slice(5, 7)));
+  var n = Math.floor(meses / (12 / per));
+  if (!(n > 0)) return 0;
+  return nominal * (Math.pow(1 + taxa, 1 / per) - 1) * n;
+}
 function rfAutomatico(p) {
   var t = rfTickerDe(p);
   if (!t) return null;
   var d = RFTK.dados[t];
-  if (!d || !(p.qtd > 0)) return null;
-  return { ticker: t, dados: d, juros: Number(d.juros_pagos_unidade || 0) * p.qtd, amort: Number(d.amortizacao_paga_unidade || 0) * p.qtd };
+  if (!d) return null;
+  var q = rfQtdPos(p, d);
+  if (!(q.qtd > 0)) return null;
+  var unidadeFonte = Number(d.juros_pagos_unidade || 0);
+  var estimadoLocal = !(unidadeFonte > 0);
+  var unidade = estimadoLocal ? rfJurosEstimadoUnidade(p, d) : unidadeFonte;
+  return { ticker: t, dados: d, juros: unidade * q.qtd, amort: Number(d.amortizacao_paga_unidade || 0) * q.qtd, unidade: unidade, qtd: q.qtd, qtdEstimada: q.estimada, estimadoLocal: estimadoLocal && unidade > 0 };
 }
 function rfCelulaTicker(p) {
   var papel = rfPapel(p);
@@ -6824,12 +6881,13 @@ function rfCelulaPago(p, campo) {
     if (jp && !jp.automatico) {
       return '<td style="white-space:nowrap;">' + fmtRS(jp.v) + '<div style="font-size:11px;color:var(--ink-soft);">cupom manual informado</div></td>';
     }
-    if (jp && jp.automatico && jp.manual > 0) {
+    if (jp && jp.automatico) {
       var d0 = RFTK.dados[jp.ticker] || {};
-      var est0 = d0.juros_estimado ? ' <span class="chip" title="Parte dos pagamentos foi estimada pela agenda e pela taxa, porque a securitizadora não informou o valor da série no informe.">estimado</span>' : '';
+      var est0 = jp.estimado ? ' <span class="chip" title="' + (jp.estimadoLocal ? 'O informe da CVM veio zerado para esta série. Valor estimado pela agenda de pagamentos e pela taxa da posição, desde a emissão.' : 'Parte dos pagamentos foi estimada pela agenda e pela taxa, porque a securitizadora não informou o valor da série no informe.') + '">estimado</span>' : '';
       return '<td style="white-space:nowrap;">' + fmtRS(jp.v) + est0 +
-        '<div style="font-size:11px;color:var(--ink-soft);">' + fmtRS(d0.juros_pagos_unidade) + ' por unidade · desde a emissão</div>' +
-        '<div style="font-size:11px;color:var(--ink-soft);">manual ' + fmtRS(jp.manual) + ' não somado</div>' +
+        '<div style="font-size:11px;color:var(--ink-soft);">' + fmtRS(jp.unidade) + ' por unidade · desde a emissão</div>' +
+        (jp.qtdEstimada ? '<div style="font-size:11px;color:var(--ink-soft);">quantidade estimada pelo saldo</div>' : '') +
+        (jp.manual > 0 ? '<div style="font-size:11px;color:var(--ink-soft);">manual ' + fmtRS(jp.manual) + ' não somado</div>' : '') +
         '<div><button type="button" class="btn btn-peq" data-rf-detalhe="' + esc(jp.ticker) + '">Detalhe</button></div></td>';
     }
   }
@@ -6842,8 +6900,9 @@ function rfCelulaPago(p, campo) {
   var unidade = Number(d[campo] || 0);
   var est = d.juros_estimado ? ' <span class="chip" title="Parte dos pagamentos foi estimada pela agenda e pela taxa, porque a securitizadora não informou o valor da série no informe.">estimado</span>' : '';
   var detalhe = campo === 'juros_pagos_unidade' ? '<div><button type="button" class="btn btn-peq" data-rf-detalhe="' + esc(t) + '">Detalhe</button></div>' : '';
-  if (p.qtd > 0) {
-    return '<td style="white-space:nowrap;">' + fmtRS(unidade * p.qtd) + est + '<div style="font-size:11px;color:var(--ink-soft);">' + fmtRS(unidade) + ' por unidade · desde a emissão</div>' + detalhe + '</td>';
+  var qPos = rfQtdPos(p, d);
+  if (qPos.qtd > 0) {
+    return '<td style="white-space:nowrap;">' + fmtRS(unidade * qPos.qtd) + est + '<div style="font-size:11px;color:var(--ink-soft);">' + fmtRS(unidade) + ' por unidade · desde a emissão</div>' + (qPos.estimada ? '<div style="font-size:11px;color:var(--ink-soft);">quantidade estimada pelo saldo</div>' : '') + detalhe + '</td>';
   }
   return '<td style="white-space:nowrap;">' + fmtRS(unidade) + ' <span style="font-size:11px;color:var(--ink-soft);">por unidade</span>' + est + '<div style="font-size:11px;color:var(--ink-soft);">sem quantidade na posição</div>' + detalhe + '</td>';
 }
@@ -6855,15 +6914,16 @@ function rfDetalheBloco() {
   var linhas = pags.map(function (x) {
     return '<tr><td class="e">' + rfFmtMes(x.referencia) + '</td><td>' + fmtRS(x.juros_unidade) + '</td><td>' + fmtRS(x.amort_unidade) + '</td><td class="e">' + (x.estimado ? 'estimado pela agenda e pela taxa' : 'informado no informe') + '</td></tr>';
   }).join('');
+  var autD = p ? rfAutomatico(p) : null;
   var ident = [d.tipo, d.nome_emissao, d.numero_emissao ? 'emissão ' + d.numero_emissao : '', d.serie ? 'série ' + d.serie : '', d.emissora].filter(Boolean).join(' · ');
   return '<div style="margin-top:14px;border:1.5px solid var(--line);border-radius:10px;padding:14px;">' +
     '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;"><b>' + esc(t) + '</b><button type="button" class="btn btn-peq" data-rf-detalhe="">Fechar detalhe</button></div>' +
     '<p class="nota">' + esc(ident) + (d.taxa_texto ? ' · Taxa na CVM: ' + esc(d.taxa_texto) : '') + (d.periodicidade ? ' · Pagamento ' + esc(String(d.periodicidade).toLowerCase()) : '') +
     (d.data_emissao ? ' · Emissão em ' + rfFmtData(d.data_emissao) : '') + (d.vencimento ? ' · Vencimento em ' + rfFmtData(d.vencimento) : '') + '.</p>' +
-    '<p class="nota">Juros já pagos desde a emissão: <b>' + fmtRS(d.juros_pagos_unidade) + ' por unidade</b>' +
-    (p && p.qtd > 0 ? ' (' + fmtRS(Number(d.juros_pagos_unidade || 0) * p.qtd) + ' na posição de ' + p.qtd + ' unidade(s))' : ' (sem quantidade na posição, o total não é calculado)') +
+    '<p class="nota">Juros já pagos desde a emissão: <b>' + fmtRS(autD ? autD.unidade : d.juros_pagos_unidade) + ' por unidade</b>' + (autD && autD.estimadoLocal ? ' (estimado pela agenda e pela taxa da posição, porque o informe da CVM veio zerado para esta série)' : '') +
+    (autD ? ' (' + fmtRS(autD.juros) + ' na posição' + (autD.qtdEstimada ? ', com quantidade estimada pelo saldo' : ' de ' + autD.qtd + ' unidade(s)') + ')' : ' (sem quantidade na posição, o total não é calculado)') +
     '. Amortização já paga: <b>' + fmtRS(d.amortizacao_paga_unidade) + ' por unidade</b>' +
-    (p && p.qtd > 0 ? ' (' + fmtRS(Number(d.amortizacao_paga_unidade || 0) * p.qtd) + ' na posição)' : '') + '.' +
+    (autD ? ' (' + fmtRS(autD.amort) + ' na posição)' : '') + '.' +
     (d.proximo_pagamento ? ' Próximo pagamento pela agenda: ' + rfFmtData(d.proximo_pagamento) + '.' : '') + '</p>' +
     (linhas ? '<div class="tabela-wrap"><table class="tb"><thead><tr><th class="e">Mês do informe</th><th>Juros por unidade</th><th>Amortização por unidade</th><th class="e">Origem</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="vazio">Nenhum pagamento registrado no informe até aqui.</p>') +
     '<p class="nota">Fonte: informe mensal de ' + esc(d.tipo || 'CRA e CRI') + ' da CVM em dados abertos' +
@@ -7483,7 +7543,7 @@ PAGINAS.rf = function () {
   var totalCuponsLinha = resumoCup.total > 0
     ? '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg-soft, #F6F6F6);font-size:14px;"><span><b>Total de cupons</b>' + (partesCup ? ' <span style="color:var(--ink-soft);font-size:12px;">(' + partesCup + ')</span>' : '') + (Math.round(exibidoCup) !== Math.round(resumoCup.total) ? ' <span style="color:var(--ink-soft);font-size:12px;">Nas linhas exibidas no cálculo: ' + fmtRS(exibidoCup) + '.</span>' : '') + '</span><b>' + fmtRS(resumoCup.total) + '</b></div>'
     : '';
-  h += tile('t12', 'Títulos', (F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>') + totalCuponsLinha + rfDetalheBloco() + '<p class="nota">Em CRA e CRI, informe o ticker na linha do título, com 11 caracteres no CRA e 10 no CRI. Juros e amortização já pagos desde a emissão passam a atualizar sozinhos pelo informe mensal da CVM, com sincronização semanal no servidor. O valor é desde a emissão, não desde a compra, e não é cotação em tempo real nem PU. Debênture entra na etapa 2 e título bancário não se aplica: nesses, e onde não houver automático válido, o cupom manual aparece na coluna Juros já pagos, no total abaixo da tabela e no indicador do topo.</p>');
+  h += tile('t12', 'Títulos', (F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>') + totalCuponsLinha + rfDetalheBloco() + '<p class="nota">Em CRA e CRI, informe o ticker na linha do título, com 11 caracteres no CRA e 10 no CRI. Juros e amortização já pagos desde a emissão passam a atualizar sozinhos pelo informe mensal da CVM, com sincronização semanal no servidor. O valor é desde a emissão, não desde a compra, e não é cotação em tempo real nem PU. Debênture entra na etapa 2 e título bancário não se aplica: nesses, e onde não houver automático válido, o cupom manual aparece na coluna Juros já pagos, no total abaixo da tabela e no indicador do topo. Quando o informe da CVM vem zerado para a série, o cupom é estimado pela agenda e pela taxa da posição e aparece marcado como estimado, com quantidade estimada pelo saldo quando a importação não traz a quantidade.</p>');
   h += tile('t12', 'Cupons pagos', cuponsBloco());
   h += tile('t12', 'Indicadores fundamentalistas dos emissores', indicadoresBloco());
   return h + '</div>';
