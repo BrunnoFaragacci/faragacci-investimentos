@@ -104,6 +104,13 @@ svg text{font-family:'Inter','Segoe UI',sans-serif;}
 table.tb input.in-crit{width:100%;min-width:160px;}
 table.tb.tb-div input.in-crit{width:64px;min-width:64px;padding:5px 7px;font-size:12px;text-align:right;}
 table.tb.tb-div th{white-space:normal;vertical-align:bottom;}
+/* Ticker da renda fixa: largura e altura reservadas para a coluna nao
+   mudar de tamanho entre os estados, e fonte de 16px no toque para o
+   celular nao dar zoom automatico ao focar o campo. */
+.rf-ticker-cel{white-space:nowrap;cursor:default;}
+.rf-ticker-input{width:118px;padding:5px 7px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-size:12px;text-transform:uppercase;}
+.rf-ticker-estado{font-size:11px;width:118px;white-space:normal;line-height:1.3;min-height:29px;}
+@media (pointer:coarse){.rf-ticker-input{width:136px;font-size:16px;}.rf-ticker-estado{width:136px;}}
 .ff-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:4px 0 26px;}
 .ff-card{border:1px solid var(--line);border-radius:16px;background:#fff;padding:20px 22px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 28px rgba(0,0,0,.08);}
 .ff-card.verde{border-color:#bbf7d0;background:linear-gradient(135deg,#f0fdf4,#dcfce7);}
@@ -6732,18 +6739,18 @@ function rfCelulaTicker(p) {
   if (papel !== 'CRA' && papel !== 'CRI') return '<td class="e" style="color:var(--ink-soft);">não se aplica</td>';
   var t = rfTickerDe(p), d = t ? RFTK.dados[t] : null;
   var estado = '';
-  if (!t) estado = '<div style="font-size:11px;color:var(--ink-soft);">sem ticker</div>';
-  else if (RFTK.buscando[t]) estado = '<div style="font-size:11px;color:var(--ink-soft);">buscando na base da CVM...</div>';
-  else if (!d) estado = '<div style="font-size:11px;color:var(--red);">não encontrado na base da CVM</div>';
+  if (!t) estado = '<div class="rf-ticker-estado" style="color:var(--ink-soft);">sem ticker</div>';
+  else if (RFTK.buscando[t]) estado = '<div class="rf-ticker-estado" style="color:var(--ink-soft);">buscando na base da CVM...</div>';
+  else if (!d) estado = '<div class="rf-ticker-estado" style="color:var(--red);">não encontrado na base da CVM</div>';
   else {
     var div = rfDivergencia(p, d);
-    estado = '<div style="font-size:11px;color:var(--green);">encontrado · atualiza sozinho</div>' +
-      (div ? '<div style="font-size:11px;color:#9a6a00;">conferir: ' + esc(div) + '</div>' : '');
+    estado = '<div class="rf-ticker-estado" style="color:var(--green);">encontrado · atualiza sozinho' +
+      (div ? '<div style="color:#9a6a00;">conferir: ' + esc(div) + '</div>' : '') + '</div>';
   }
   if (!rfPodeEditar()) {
-    return '<td class="e" style="white-space:nowrap;">' + (t ? '<b>' + esc(t) + '</b>' : '<span style="color:var(--ink-soft);">sem ticker</span>') + estado + '</td>';
+    return '<td class="e rf-ticker-cel">' + (t ? '<b>' + esc(t) + '</b>' : '<span style="color:var(--ink-soft);">sem ticker</span>') + estado + '</td>';
   }
-  return '<td class="e" style="white-space:nowrap;"><input type="text" data-rf-ticker="' + esc(rfChavePos(p)) + '" value="' + esc(t) + '" placeholder="Ex.: CRA024002S3" maxlength="11" autocomplete="off" spellcheck="false" title="Código do CRA, com 11 caracteres, ou do CRI, com 10 caracteres. Apague para remover o vínculo." style="width:118px;padding:5px 7px;border:1.5px solid var(--line);border-radius:7px;font-family:inherit;font-size:12px;text-transform:uppercase;">' + estado + '</td>';
+  return '<td class="e rf-ticker-cel"><input type="text" class="rf-ticker-input" data-rf-ticker="' + esc(rfChavePos(p)) + '" value="' + esc(t) + '" placeholder="Ex.: CRA024002S3" maxlength="11" autocomplete="off" spellcheck="false" title="Código do CRA, com 11 caracteres, ou do CRI, com 10 caracteres. Apague para remover o vínculo.">' + estado + '</td>';
 }
 function rfCelulaPago(p, campo) {
   var papel = rfPapel(p);
@@ -8428,9 +8435,23 @@ function montarPagina(p) {
       '<p class="resumo" style="color:var(--red);">' + esc(e && e.message ? e.message : String(e)) + '</p></div></div>';
   }
 }
+// Redesenho na mesma aba nao move a tela: rolagem da pagina e das
+// tabelas, foco, valor digitado e cursor do campo ticker sao
+// preservados. Sem isso, confirmar o ticker ou a busca assincrona na
+// CVM trocava o conteudo, zerava a rolagem horizontal da tabela e
+// derrubava o foco, e a tela pulava. Troca de aba nao carrega a
+// rolagem da aba anterior.
+var ULTIMA_ABA_RENDER = '';
 function render() {
   if (!D || !R) return;
   var foco = document.activeElement && document.activeElement.id === 'in-busca' ? document.activeElement.selectionStart : null;
+  var ativo = document.activeElement;
+  var focoTicker = !ST.imprimir && ativo && ativo.getAttribute && ativo.getAttribute('data-rf-ticker')
+    ? { chave: ativo.getAttribute('data-rf-ticker'), valor: ativo.value, inicio: ativo.selectionStart, fim: ativo.selectionEnd }
+    : null;
+  var rolagem = !ST.imprimir && ULTIMA_ABA_RENDER === ST.aba
+    ? { x: window.scrollX || 0, y: window.scrollY || 0, tabelas: Array.prototype.map.call(document.querySelectorAll('#conteudo .tabela-wrap'), function (w) { return { x: w.scrollLeft, y: w.scrollTop }; }) }
+    : null;
   var cliente = nomeSemConta(document.getElementById('in-cliente').value);
   document.getElementById('cab').innerHTML = '<div><h2 id="tit-cliente">' + esc(cliente ? 'Carteira de ' + cliente : 'Carteira do cliente') + '</h2></div>' + htmlIndicadoresCab();
   if (!abasVisiveis().some(function (a) { return a[0] === ST.aba; }) && (ST.aba === 'tesouro' || ST.aba === 'troca' || ST.aba === 'darf')) ST.aba = 'geral';
@@ -8438,6 +8459,22 @@ function render() {
   document.getElementById('filtros').innerHTML = (ST.imprimir || ['geral', 'alocacao', 'inst', 'posicoes', 'rf', 'credito'].indexOf(ST.aba) !== -1) ? htmlFiltros() : '';
   var paginas = ST.imprimir ? abasVisiveis().filter(function (a) { return a[0] !== 'troca' && a[0] !== 'darf'; }).map(function (a) { return a[0]; }) : [ST.aba];
   document.getElementById('conteudo').innerHTML = paginas.map(function (p) { return (ST.imprimir ? '<h3 class="tit-pagina">' + esc((ABAS.filter(function (a) { return a[0] === p; })[0] || [])[1] || p) + '</h3>' : '') + montarPagina(p); }).join('');
+  ULTIMA_ABA_RENDER = ST.aba;
+  if (rolagem) {
+    Array.prototype.forEach.call(document.querySelectorAll('#conteudo .tabela-wrap'), function (w, i) {
+      var antes = rolagem.tabelas[i];
+      if (antes) { w.scrollLeft = antes.x; w.scrollTop = antes.y; }
+    });
+    if ((window.scrollX || 0) !== rolagem.x || (window.scrollY || 0) !== rolagem.y) window.scrollTo(rolagem.x, rolagem.y);
+  }
+  if (focoTicker) {
+    var novo = document.querySelector('[data-rf-ticker="' + focoTicker.chave + '"]');
+    if (novo) {
+      if (novo.value !== focoTicker.valor) novo.value = focoTicker.valor;
+      novo.focus({ preventScroll: true });
+      try { novo.setSelectionRange(focoTicker.inicio, focoTicker.fim); } catch (e) {}
+    }
+  }
   if (foco !== null) { var b = document.getElementById('in-busca'); if (b) { b.focus(); try { b.setSelectionRange(foco, foco); } catch (e) {} } }
 }
 function recalcularAlertas() { R.alertas = montarAlertas(R, D); }
@@ -8446,6 +8483,10 @@ document.addEventListener('click', function (ev) {
   var t = ev.target;
   function ach(sel) { return t && t.closest ? t.closest(sel) : null; }
   var el;
+  // Campo de edicao dentro de linha clicavel: o clique e para digitar,
+  // nao para alternar o filtro da linha. Sem esta guarda, clicar no
+  // ticker filtrava pelo ativo, redesenhava a tela e derrubava o foco.
+  if (ach('input,select,textarea,.rf-ticker-cel')) return;
   if (aplicarAcaoCriterio(t) || aplicarAcaoInst(t) || aplicarAcaoHist(t) || aplicarAcaoPerfil(t) || aplicarAcaoCotacao(t) || aplicarAcaoBT(t) || aplicarAcaoTesouro(t) || aplicarAcaoTroca(t) || aplicarAcaoPos(t) || aplicarAcaoInteresse(t) || aplicarAcaoVenda(t) || aplicarAcaoDarf(t)) return;
   if ((el = ach('[data-rm]'))) { var pr = el.getAttribute('data-rm'), ix = pr.indexOf('|'); alternar(pr.slice(0, ix), pr.slice(ix + 1)); render(); return; }
   if ((el = ach('[data-limpar]'))) { ST.f = {}; render(); return; }
