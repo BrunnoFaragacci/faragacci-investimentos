@@ -7304,7 +7304,7 @@ PAGINAS.fechados = function () {
   var mostrarTodos = ncBotaoMostrar('fechados', T.nOcultos);
   var cab = ['Fundo', 'Data da aplicação', 'Qtd. cotas', 'Valor da cota', 'Valor aplicado', 'Valorização', 'Valor líquido', 'Dia pag. rendimento', 'Último dividendo pago', 'Yield (mês)'].map(function (t) { return '<th>' + t + '</th>'; }).join('') + (window.crNoCalculo ? crNoCalculo.cabecalho() : '');
   var temIpca = T.linhas.some(function (x) { return x.ipca; });
-  return '<div id="ff-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="ff-captura">📷 Tirar print</button></div>' + aviso + semCalculo + '<div class="ff-barras">' + barras + '</div>' +
+  return '<div id="ff-captura">' + cards + '<div class="ff-topo"><div><h2 class="ff-tit">Fundos Fechados</h2><h3 class="ff-sub">Por classe de ativo</h3></div><button type="button" class="ff-btn" data-ff-print="ff-captura">📷 Tirar print</button></div>' + mostrarTodos + semCalculo + '<div class="ff-barras">' + barras + '</div>' +
     '<div class="ff-wrap"><table class="ff-tab"><thead><tr>' + cab + '</tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     (temIpca ? '<div class="ff-leg"><span class="ff-ipca">IPCA+</span> fundos com este selo rendem a variação do IPCA todo mês, além do pagamento do dividendo.</div>' : '') + '</div>';
 };
@@ -8412,6 +8412,22 @@ document.addEventListener('click', function (ev) {
   ST.aba = ult && g.subs.some(function (a) { return a[0] === ult; }) ? ult : g.subs[0][0];
   render();
 });
+// Defesa da navegação: cada aba monta isolada. Se uma falhar, o erro
+// aparece naquela aba em vez de congelar o conteúdo anterior disfarçado
+// de aba nova, e as outras abas continuam montando, inclusive na
+// impressão de todas as páginas.
+function montarPagina(p) {
+  try {
+    return PAGINAS[p]();
+  } catch (e) {
+    if (window.console && console.error) console.error('Falha ao montar a aba ' + p + ':', e);
+    var rot = (ABAS.filter(function (a) { return a[0] === p; })[0] || [])[1] || p;
+    return '<div class="tiles"><div class="tile t12" role="alert"><h3>Não foi possível montar a aba ' + esc(rot) + '</h3>' +
+      '<p class="resumo">Algo falhou ao montar esta aba, então o conteúdo anterior não foi mantido no lugar dela. ' +
+      'As outras abas continuam disponíveis. Recarregue a página e, se persistir, anote o detalhe abaixo.</p>' +
+      '<p class="resumo" style="color:var(--red);">' + esc(e && e.message ? e.message : String(e)) + '</p></div></div>';
+  }
+}
 function render() {
   if (!D || !R) return;
   var foco = document.activeElement && document.activeElement.id === 'in-busca' ? document.activeElement.selectionStart : null;
@@ -8421,7 +8437,7 @@ function render() {
   document.getElementById('abas').innerHTML = htmlAbasGrupos();
   document.getElementById('filtros').innerHTML = (ST.imprimir || ['geral', 'alocacao', 'inst', 'posicoes', 'rf', 'credito'].indexOf(ST.aba) !== -1) ? htmlFiltros() : '';
   var paginas = ST.imprimir ? abasVisiveis().filter(function (a) { return a[0] !== 'troca' && a[0] !== 'darf'; }).map(function (a) { return a[0]; }) : [ST.aba];
-  document.getElementById('conteudo').innerHTML = paginas.map(function (p) { return (ST.imprimir ? '<h3 class="tit-pagina">' + ABAS.filter(function (a) { return a[0] === p; })[0][1] + '</h3>' : '') + PAGINAS[p](); }).join('');
+  document.getElementById('conteudo').innerHTML = paginas.map(function (p) { return (ST.imprimir ? '<h3 class="tit-pagina">' + esc((ABAS.filter(function (a) { return a[0] === p; })[0] || [])[1] || p) + '</h3>' : '') + montarPagina(p); }).join('');
   if (foco !== null) { var b = document.getElementById('in-busca'); if (b) { b.focus(); try { b.setSelectionRange(foco, foco); } catch (e) {} } }
 }
 function recalcularAlertas() { R.alertas = montarAlertas(R, D); }
