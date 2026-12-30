@@ -3004,8 +3004,8 @@ function dgSlides(d) {
       var nPgC = Math.ceil(cupLista.length / 12);
       for (var pgC = 0; pgC < nPgC; pgC++) {
         var tabC = '<table class="tab-dg"><thead><tr><th class="e">Título</th><th class="e">Vencimento</th><th>Saldo bruto</th><th>Cupons pagos</th><th>% do saldo</th></tr></thead><tbody>' +
-          cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { var foraPdf = ncForaPos(x.p); return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.p.nome) + ncSeloPdf(foraPdf) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + fmtRS(x.p.saldo) + '</td><td>' + fmtRS(x.v) + (x.automatico && x.manual > 0 ? '<br><small>manual ' + fmtRS(x.manual) + ' não somado</small>' : '') + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
-          (pgC === nPgC - 1 ? '<tr class="sub"><td class="e" colspan="2"><b>Total no cálculo</b></td><td><b>' + fmtRS(soma(cupLista.filter(function (x) { return !ncForaPos(x.p); }), function (x) { return x.p.saldo; })) + '</b></td><td><b>' + fmtRS(soma(cupLista.filter(function (x) { return !ncForaPos(x.p); }), function (x) { return x.v; })) + '</b></td><td></td></tr>' : '') + '</tbody></table>' + (cupLista.some(function (x) { return ncForaPos(x.p); }) ? '<p class="nt">' + NC_NOTA_PDF + '</p>' : '');
+          cupLista.slice(pgC * 12, (pgC + 1) * 12).map(function (x) { var foraPdf = !x.orfao && ncForaPos(x.p); return '<tr' + (foraPdf ? ' style="opacity:.45"' : '') + '><td class="e">' + esc(x.p.nome) + (x.orfao ? '<br><small>fora da carteira atual</small>' : '') + ncSeloPdf(foraPdf) + '</td><td class="e">' + (fmtVenc(x.p) || '—') + '</td><td>' + (x.orfao ? '—' : fmtRS(x.p.saldo)) + '</td><td>' + fmtRS(x.v) + (x.automatico && x.manual > 0 ? '<br><small>manual ' + fmtRS(x.manual) + ' não somado</small>' : '') + '</td><td>' + (x.p.saldo > 0 ? dgPct(x.v / x.p.saldo * 100, 2) : '—') + '</td></tr>'; }).join('') +
+          (pgC === nPgC - 1 ? '<tr class="sub"><td class="e" colspan="2"><b>Total de cupons</b></td><td><b>' + fmtRS(soma(cupLista, function (x) { return x.p.saldo; })) + '</b></td><td><b>' + fmtRS(cupTot) + '</b></td><td></td></tr>' : '') + '</tbody></table>' + (cuponsPartesNota(cuponsResumo(D)) ? '<p class="nt">O total de cupons ' + cuponsPartesNota(cuponsResumo(D)) + '.</p>' : '');
         add('RENDA FIXA POR INDEXADOR · CUPONS POR ATIVO' + (nPgC > 1 ? ' · ' + (pgC + 1) + ' DE ' + nPgC : ''), 'Cupons pagos por título' + (cup.periodo ? ' (' + esc(cup.periodo) + ')' : '') + ': ' + fmtRS(cupTot) + ' no total, em ' + cupLista.length + (cupLista.length === 1 ? ' título.' : ' títulos.'),
           tabC + (pgC === nPgC - 1 ? '<p class="nt">' + (cupLista.some(function (x) { return x.automatico; }) ? 'Títulos com ticker vinculado usam os juros já pagos desde a emissão, do informe mensal da CVM, sem duplicar com valor manual. Os demais valores foram informados pelo assessor. ' : 'Valores informados pelo assessor. ') + 'Percentual calculado sobre o saldo bruto atual de cada título.</p>' : ''), '-');
       }
@@ -6616,36 +6616,77 @@ function jurosPagosPos(p) {
   if (man > 0) return { v: man, automatico: false, manual: man };
   return null;
 }
-// cupons por título da carteira atual (somente os preenchidos)
+// cupons por título da carteira atual (somente os preenchidos).
+// Cupom manual lançado em título que não está mais na carteira atual
+// entra como linha própria, para o valor lançado nunca sumir do total.
 function cuponsPorAtivo(d) {
-  var rf = (R && R.rf) || [], vistos = {}, saida = [];
+  var rf = (R && R.rf) || [], vistos = {}, nomes = {}, saida = [];
   rf.forEach(function (p) {
+    nomes[compacto(p.nome || '')] = 1;
     if (vistos[p.nome]) return;
     var jp = jurosPagosPos(p);
     if (jp) { vistos[p.nome] = 1; saida.push({ p: p, v: jp.v, automatico: jp.automatico, manual: jp.manual, ticker: jp.ticker, estimado: jp.estimado }); }
   });
+  var por = cuponsInfo(d).porAtivo || {};
+  Object.keys(por).forEach(function (k) {
+    if (por[k] > 0 && !nomes[compacto(k)]) {
+      saida.push({ p: { nome: k, saldo: 0, venc: null, tipo: 'rf' }, v: por[k], automatico: false, manual: por[k], orfao: true });
+    }
+  });
   return saida;
 }
-// total: a soma por ativo, quando houver; caso contrário, o valor total informado
+// Fonte única do total de cupons, igual no indicador do topo, no bloco
+// Cupons pagos, abaixo da tabela de títulos e no diagnóstico em PDF:
+// soma por título quando houver lançamento por título ou automático,
+// incluindo título fora do cálculo e cupom de título fora da carteira
+// atual, sempre com a parte de cada um indicada. Sem valor por título,
+// vale o total manual informado no bloco, que nunca é somado aos
+// valores por título para não duplicar.
+function cuponsResumo(d) {
+  var lista = cuponsPorAtivo(d);
+  var fora = soma(lista.filter(function (x) { return !x.orfao && ncForaPos(x.p); }), function (x) { return x.v; });
+  var orfaos = soma(lista.filter(function (x) { return x.orfao; }), function (x) { return x.v; });
+  var totalTitulos = soma(lista, function (x) { return x.v; });
+  var valorBloco = cuponsInfo(d).valor > 0 ? cuponsInfo(d).valor : null;
+  return {
+    lista: lista,
+    total: lista.length ? totalTitulos : valorBloco,
+    foraDoCalculo: fora,
+    orfaos: orfaos,
+    valorBloco: valorBloco,
+    valorBlocoNaoSomado: lista.length && valorBloco ? valorBloco : null
+  };
+}
 function cuponsTotal(d) {
-  var l = cuponsPorAtivo(d);
-  if (l.length) return soma(l, function (x) { return x.v; });
-  return cuponsInfo(d).valor;
+  return cuponsResumo(d).total;
+}
+// indicação das partes do total que não estão nas linhas no cálculo
+function cuponsPartesNota(resumo) {
+  var partes = [];
+  if (resumo.foraDoCalculo > 0) partes.push('inclui ' + fmtRS(resumo.foraDoCalculo) + ' de título fora do cálculo');
+  if (resumo.orfaos > 0) partes.push('inclui ' + fmtRS(resumo.orfaos) + ' lançado em título que não está na carteira atual');
+  return partes.join(' · ');
 }
 function cpFmt(v) { return v === null || v === undefined ? '' : v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function cuponsCampo(rot, chave, valor, ajuda) {
   return '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">' + rot + '<input type="text" data-cp="' + chave + '" value="' + esc(valor) + '" placeholder="' + ajuda + '"' + (rfPodeEditar() ? '' : ' disabled') + ' autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;"></label>';
 }
 function cuponsBloco() {
-  var c = cuponsInfo(D), lista = cuponsPorAtivo(D);
+  var c = cuponsInfo(D), resumo = cuponsResumo(D), lista = resumo.lista;
   var total = lista.length
-    ? '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">Valor total de cupons pagos (R$)<div style="margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:var(--bg-soft, #F6F6F6);">' + cpFmt(cuponsTotal(D)) + ' <small style="font-weight:400;">(soma dos ativos)</small></div></label>'
+    ? '<label style="display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);">Valor total de cupons pagos (R$)<div style="margin-top:5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:var(--bg-soft, #F6F6F6);">' + cpFmt(resumo.total) + ' <small style="font-weight:400;">(soma dos ativos)</small></div></label>'
     : cuponsCampo('Valor total de cupons pagos (R$)', 'valor', cpFmt(c.valor), 'Ex.: 12.345,67');
   var h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:620px;">' + total +
     cuponsCampo('Período (opcional)', 'periodo', c.periodo, 'Ex.: últimos 12 meses') + '</div>';
-  var totalManualEscondido = (lista.length && c.valor > 0)
-    ? '<p class="nota">Valor total manual informado: <b>' + fmtRS(c.valor) + '</b>. Como há valores por título, o total usado é a soma dos ativos, sem somar esse valor.</p>' : '';
-  return h + totalManualEscondido + '<p class="nota">Informe o total da carteira ou, na tabela de títulos acima, o cupom de cada título (botão “+ Cupom”); quando houver valores por título, o total passa a ser a soma deles. O valor lançado aparece na coluna Juros já pagos, no indicador do topo da aba e no diagnóstico em PDF. Em CRA e CRI com ticker vinculado, quantidade na posição e juros automáticos da CVM, a tela e o diagnóstico usam o automático desde a emissão, sem somar o valor manual do mesmo título, que continua visível ao lado. Sem automático válido, vale o cupom manual.</p>';
+  var partes = cuponsPartesNota(resumo);
+  var totalVisivel = resumo.total > 0
+    ? '<p style="margin:12px 0 0;font-size:14px;">Total de cupons: <b>' + fmtRS(resumo.total) + '</b>' + (partes ? ' <span style="color:var(--ink-soft);font-size:12px;">(' + partes + ')</span>' : '') + '</p>' : '';
+  var orfaosLista = lista.filter(function (x) { return x.orfao; });
+  var orfaosNota = orfaosLista.length
+    ? '<p class="nota">Cupom lançado em título que não está na carteira atual: ' + orfaosLista.map(function (x) { return '<b>' + esc(x.p.nome) + '</b> (' + fmtRS(x.v) + ')'; }).join(', ') + '. O valor continua no total. Se o título voltou com outro nome, lance o cupom na linha atual e apague o lançamento antigo pelo botão de cupom do título correspondente.</p>' : '';
+  var totalManualEscondido = resumo.valorBlocoNaoSomado
+    ? '<p class="nota">Valor total manual informado: <b>' + fmtRS(resumo.valorBlocoNaoSomado) + '</b>. Como há valores por título, o total usado é a soma dos ativos, sem somar esse valor.</p>' : '';
+  return h + totalVisivel + orfaosNota + totalManualEscondido + '<p class="nota">Informe o total da carteira ou, na tabela de títulos acima, o cupom de cada título (botão “+ Cupom”); quando houver valores por título, o total passa a ser a soma deles. O total aparece abaixo da tabela de títulos, no indicador do topo da aba, neste bloco e no diagnóstico em PDF, sempre o mesmo valor. Em CRA e CRI com ticker vinculado, quantidade na posição e juros automáticos da CVM, a tela e o diagnóstico usam o automático desde a emissão, sem somar o valor manual do mesmo título, que continua visível ao lado. Sem automático válido, vale o cupom manual.</p>';
 }
 document.addEventListener('change', function (ev) {
   var el = ev.target, k = el && el.getAttribute ? el.getAttribute('data-cp') : null;
@@ -7416,11 +7457,7 @@ PAGINAS.rf = function () {
   var k = '<div class="kpis">' + kpi('Renda fixa direta', fmtBRL(tot), noCalculoRF.length + ' título(s)' + (nForaRF ? ' · ' + nForaRF + ' fora do cálculo' : '') + ' · ' + fmtP(R.total > 0 ? tot / R.total * 100 : 0, 1) + ' do patrimônio') +
     kpi('Vencem em 12 meses', fmtRS(vProx), fmtP(tot > 0 ? vProx / tot * 100 : 0, 1) + ' da renda fixa · a reinvestir') +
     kpi('Rentabilidade no ano', fmtP(mediaPond(noCalculoRF, 'ano')), 'Média ponderada · ' + fmtP(mediaPond(noCalculoRF, 'acdi'), 0) + ' do CDI') +
-    kpi('Juros já pagos', fmtRS((function () {
-      var porTitulo = soma(noCalculoRF, function (p) { var jp = jurosPagosPos(p); return jp ? jp.v : 0; });
-      if (!cuponsPorAtivo(D).length && cuponsInfo(D).valor > 0) return cuponsInfo(D).valor;
-      return porTitulo;
-    })()), (function () { var v = noCalculoRF.filter(function (p) { return rfTickerDe(p); }).length; var e = noCalculoRF.filter(function (p) { return (rfPapel(p) === 'CRA' || rfPapel(p) === 'CRI'); }).length; return v + ' de ' + e + ' CRA e CRI com ticker · automático desde a emissão ou cupom manual, sem duplicar'; })()) +
+    kpi('Total de cupons', fmtRS(cuponsResumo(D).total || 0), (function () { var v = noCalculoRF.filter(function (p) { return rfTickerDe(p); }).length; var e = noCalculoRF.filter(function (p) { return (rfPapel(p) === 'CRA' || rfPapel(p) === 'CRI'); }).length; var partes = cuponsPartesNota(cuponsResumo(D)); return v + ' de ' + e + ' CRA e CRI com ticker · automático desde a emissão ou cupom manual, sem duplicar' + (partes ? ' · ' + partes : ''); })()) +
     kpi('Amortização já paga desde a emissão', fmtRS(soma(noCalculoRF, function (p) { var a = rfAutomatico(p); return a ? a.amort : 0; })), 'Só títulos com ticker e quantidade na posição') + '</div>';
   var emiF = {};
   noCalculoRF.forEach(function (p) { var k2 = p.emissor || p.nome; var e = emiF[k2] || (emiF[k2] = { fgc: 0, sem: 0 }); if (/^(LCA|LCI|LCD|CDB|LC|LF|RDB|LIG)$/.test(p.papel || '')) e.fgc += p.saldo; else e.sem += p.saldo; });
@@ -7434,7 +7471,19 @@ PAGINAS.rf = function () {
   var h = k + '<div class="barra-sl" style="margin-top:12px;"><button type="button" class="btn btn-peq" data-pos-novo="rf">+ Adicionar título</button>' + ncBotaoMostrar('renda-fixa', nForaRF) + '</div><div class="tiles">';
   h += tile('t6', 'Vencimentos por ano', barrasDim('ano'), 'clique para filtrar');
   h += tile('t6', 'Emissores', barrasDim('emi') + '<div style="margin-top:10px;">' + fgcNota + '</div><p class="nota">Teto do FGC: R$ 250.000 por CPF e por conglomerado financeiro, limitado a R$ 1 milhão a cada quatro anos. CRA, CRI e debêntures não contam com a garantia do FGC.</p>', 'clique para filtrar');
-  h += tile('t12', 'Títulos', (F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>') + rfDetalheBloco() + '<p class="nota">Em CRA e CRI, informe o ticker na linha do título, com 11 caracteres no CRA e 10 no CRI. Juros e amortização já pagos desde a emissão passam a atualizar sozinhos pelo informe mensal da CVM, com sincronização semanal no servidor. O valor é desde a emissão, não desde a compra, e não é cotação em tempo real nem PU. Debênture entra na etapa 2 e título bancário não se aplica: nesses, e onde não houver automático válido, o cupom manual aparece na coluna Juros já pagos e no indicador do topo.</p>');
+  var resumoCup = cuponsResumo(D);
+  var vistosCup = {}, exibidoCup = 0;
+  F.forEach(function (p) {
+    if (vistosCup[p.nome]) return;
+    vistosCup[p.nome] = 1;
+    var jp = jurosPagosPos(p);
+    if (jp && !p.foraNC) exibidoCup += jp.v;
+  });
+  var partesCup = cuponsPartesNota(resumoCup);
+  var totalCuponsLinha = resumoCup.total > 0
+    ? '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg-soft, #F6F6F6);font-size:14px;"><span><b>Total de cupons</b>' + (partesCup ? ' <span style="color:var(--ink-soft);font-size:12px;">(' + partesCup + ')</span>' : '') + (Math.round(exibidoCup) !== Math.round(resumoCup.total) ? ' <span style="color:var(--ink-soft);font-size:12px;">Nas linhas exibidas no cálculo: ' + fmtRS(exibidoCup) + '.</span>' : '') + '</span><b>' + fmtRS(resumoCup.total) + '</b></div>'
+    : '';
+  h += tile('t12', 'Títulos', (F.length ? t : '<p class="vazio">Nenhum título de renda fixa para os filtros selecionados.</p>') + totalCuponsLinha + rfDetalheBloco() + '<p class="nota">Em CRA e CRI, informe o ticker na linha do título, com 11 caracteres no CRA e 10 no CRI. Juros e amortização já pagos desde a emissão passam a atualizar sozinhos pelo informe mensal da CVM, com sincronização semanal no servidor. O valor é desde a emissão, não desde a compra, e não é cotação em tempo real nem PU. Debênture entra na etapa 2 e título bancário não se aplica: nesses, e onde não houver automático válido, o cupom manual aparece na coluna Juros já pagos, no total abaixo da tabela e no indicador do topo.</p>');
   h += tile('t12', 'Cupons pagos', cuponsBloco());
   h += tile('t12', 'Indicadores fundamentalistas dos emissores', indicadoresBloco());
   return h + '</div>';
